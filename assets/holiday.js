@@ -1,5 +1,5 @@
 /* MISMO holidays: December's santa hat, snow and Santa, and the calendar for the other holidays (occasions.js),
-   for every internal tool on resources.mismo.org (not MyMISMO).
+   for every internal tool on resources.mismo.org (MyMISMO: the snow only).
    ----------------------------------------------------------------------------------------------
    One shared copy. Every internal page loads it through /assets/session.js (or with its own line,
    <script src="/assets/holiday.js" defer></script>, where a page doesn't load session.js).
@@ -14,7 +14,7 @@
      the swing back. Never for anyone whose computer asks for reduced motion.
    Outside December nothing happens at all.
 
-   Internal MISMO tools only (Jonna, Nov 26, 2026; MyMISMO left out Nov 28, 2026, see LEFT_OUT): never the website or anything attached
+   Internal MISMO tools only (Jonna, Nov 26, 2026; MyMISMO gets the snow only, Nov 28, 2026, see SNOW_ONLY): never the website or anything attached
    to it, such as forms, applications, work-product downloads or the prospectus.
 
    An app with a loading screen marks both logos with data-mismo-logo (MyMISMO): the hat is on the
@@ -97,24 +97,20 @@
     if (t.getUTCMonth() === 0) return 'newyear';
     return null;
   }
-  /* Left out entirely, previews included (Jonna, Nov 28, 2026): MyMISMO gets no hat, snow or Santa. Its
-     own older December hat (html[data-season]) is switched off here too until MyMISMO removes it. */
-  var LEFT_OUT = ['/mymismo/'];
-  for (var lo = 0; lo < LEFT_OUT.length; lo++) {
-    if ((location.pathname + '/').indexOf(LEFT_OUT[lo]) === 0) {
-      window.MismoHoliday = { on: false, occasion: '', preview: false, leftOut: true, version: '2026-11-28d', calendar: { occasionOn: occasionOn, U: U } };
-      var de = document.documentElement, off = function () { if (de.hasAttribute('data-season')) de.removeAttribute('data-season'); };
-      off(); try { new MutationObserver(off).observe(de, { attributes: true, attributeFilter: ['data-season'] }); } catch (e) {}
-      return;
-    }
-  }
+  /* Snow only (Jonna, Nov 28, 2026): MyMISMO gets December's snow and nothing else: no hat, no Santa,
+     and none of the other holidays, previews included. Its own older December hat (html[data-season])
+     is switched off too, like everywhere else. */
+  var SNOW_ONLY = ['/mymismo/'], snowOnly = false;
+  for (var so = 0; so < SNOW_ONLY.length; so++) if ((location.pathname + '/').indexOf(SNOW_ONLY[so]) === 0) snowOnly = true;
   var ask = (location.search.match(/[?&]holiday=([a-z0-9]+)/i) || [])[1] || '';
   ask = ask.toLowerCase();
   var stored = ''; try { stored = localStorage.getItem('mismo.holiday') || ''; } catch (e) {}
   var preview = ask === 'preview' || ask === 'sleigh' || (!ask && stored === 'preview');
   var occ = preview ? 'christmas' : (ask && ask !== 'christmas' ? ask : (ask === 'christmas' ? 'christmas' : occasionOn(etToday())));
-  window.MismoHoliday = { on: !!occ, occasion: occ || '', preview: !!ask || preview, version: '2026-11-28d', calendar: { occasionOn: occasionOn, U: U } };
+  window.MismoHoliday = { on: !!occ, occasion: occ || '', preview: !!ask || preview, version: '2026-11-28e', calendar: { occasionOn: occasionOn, U: U } };
+  if (snowOnly) window.MismoHoliday.snowOnly = true;
   if (!occ) return;
+  if (snowOnly && occ !== 'christmas') { window.MismoHoliday.on = false; return; }
   if (occ !== 'christmas') {
     /* the other holidays: their own file, loaded only today */
     if (!document.querySelector('script[src*="/assets/occasions.js"]')) {
@@ -709,9 +705,9 @@
     var tries = 0;
     /* apps draw their masthead after sign-in or after loading: keep looking for a little while */
     /* and keep looking after the first hat, so a masthead drawn after a loading screen gets one too */
-    (function place() { hat(first); if (tries++ < 360) setTimeout(place, 500); })();   /* up to 3 minutes */
+    if (!snowOnly) (function place() { hat(first); if (tries++ < 360) setTimeout(place, 500); })();   /* up to 3 minutes */
     setTimeout(snow, 700);
-    sleighWatch();
+    if (!snowOnly) sleighWatch();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();
