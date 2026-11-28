@@ -683,7 +683,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
   const get=async p=>{const r=await fetch(URL(p),{headers:{Authorization:"Bearer "+tok()},cache:"no-store"});if(!r.ok)throw new Error(p+" "+r.status);const j=await r.json();return {data:j&&j.data,sha:j&&j.sha};};
   const put=async(p,content,sha)=>fetch(URL(p),{method:"PUT",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok()},body:JSON.stringify({content,sha:sha||undefined})});
   const slug=v=>String(v||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
-  const PRE={members:"m",square:"sq",free:"free",iif:"iif"},idOf=(k,x)=>x.id||PRE[k]+"-"+(x.cid||slug(x.name));
+  const PRE={members:"m",square:"sq",free:"free",iif:"iif",fix:"fix"},idOf=(k,x)=>x.id||PRE[k]+"-"+(x.cid||slug(x.name));
   /* a set-up built from the application alone, the same shape Member 360 sends (Jonna, Nov 22, 2026) */
   function deskAppItem(a){const A=a.addr||{},B=a.billAddr||{},line=o=>[o.street,o.suite].filter(Boolean).join(", ");
     const from=String(a.submittedAt||"").slice(0,10)||today(),[y,m,d]=from.split("-").map(Number);
@@ -735,7 +735,7 @@ async function load(){say("Opening the Membership Desk…","Loading what's waiti
         if(since&&String(a.submittedAt||"")<since)return;
         appItems.push(deskAppItem(a));have.add(a.id);});}catch(e){console.error("desk applications",e);}
     window.DESK={asOf:today(),cu:((CUd&&CUd.data&&CUd.data.items)||[]),people:((PPd&&PPd.data)||{}),inv:((I&&I.data&&I.data.items)||[]),pip:t.pip||[],invPaid:t.invPaid||{},
-      todo:{square:keep("square",s.pending),members:keep("members",(tt.members||[]).concat(appItems)),free:keep("free",tt.free),iif:keep("iif",tt.iif)},
+      todo:{square:keep("square",s.pending),members:keep("members",(tt.members||[]).concat(appItems)),free:keep("free",tt.free),iif:keep("iif",tt.iif),fix:keep("fix",tt.fix)},
       done:{square:s.done||[],squareWaitingPay:s.waitingPay||[],iif:td.iif||[],members:td.members||[],freeActive:td.freeActive||0},
       cases:C.data||{asOf:today(),total:0,months:{},topicsY:{},channelY:{},byY:{},sameDay:0,closed:0,list:{T:[],C:[],B:[],R:[]}},
       mine:items.slice().sort((a,b)=>String(b.at).localeCompare(String(a.at))).map(x=>({x:{kind:x.kind,name:x.name,id:x.id,level:x.level,special:x.special,price:x.price},cid:x.cid,order:x.order,person:x.person,note:x.note,at:x.at,by:x.by,byName:x.byName,entry:x.entry}))};
@@ -766,7 +766,8 @@ const KINDS={
  square:{name:"Square Set-Up",plural:"Square Set-Ups",k:"#74bfeb",from:"MISMO Money",what:"Paid through Square for a special rate. The company's IIF quotation is already in Aptify: update it to the amount paid and ship it."},
  members:{name:"New Member",plural:"New Members",k:"#5fd39a",from:"Member 360",what:"Signed by the MISMO team. Set the company up in Aptify with the level and dates shown."},
  free:{name:"Free Membership",plural:"Free Memberships",k:"#b79cff",from:"Member 360",what:"A complimentary membership. Set it up in Aptify with no invoice."},
- iif:{name:"IIF Lender",plural:"IIF Lenders",k:"#f0b94a",from:"Member 360",what:"Paid $1,000 or more to the Innovation Investment Fund. The IIF quotation is already in Aptify: update it to the amount paid and ship it to turn the lender on as a MISMO member."}};
+ fix:{name:"Aptify Fix",plural:"Aptify Fixes",k:"#ff8a65",from:"Member 360",what:"Something in Aptify to correct, such as a duplicate company or an extra quotation. The steps are written out; follow them, then select Mark Done."},
+  iif:{name:"IIF Lender",plural:"IIF Lenders",k:"#f0b94a",from:"Member 360",what:"Paid $1,000 or more to the Innovation Investment Fund. The IIF quotation is already in Aptify: update it to the amount paid and ship it to turn the lender on as a MISMO member."}};
 const slug=v=>String(v||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 const TODO=[];Object.keys(KINDS).forEach(k=>(D.todo[k]||[]).forEach(x=>TODO.push(Object.assign({kind:k,id:(k==="members"?"m":k==="square"?"sq":k)+"-"+(x.cid||slug(x.name))},x))));
 const FIN=(D.mine||[]).slice();/* finished on this desk, newest first (from the shared record) */
@@ -1006,6 +1007,8 @@ function openPane(x){cur=x;const K=KINDS[x.kind];$("pane-t").textContent=x.name;
  const B=$("pane-b");B.textContent="";
  const kv=(rows)=>h("div",{class:"kv"},...rows.flatMap(r=>[h("div",null,r[0]),h("div",null,r[1])]));
  const left=h("div",{class:"pcol"});B.appendChild(left);
+  /* an Aptify fix from Member 360: what is wrong, the steps to take in Aptify, and Mark Done (Jonna, Nov 28, 2026: Docs Direct's duplicate company) */
+  if(x.kind==="fix"){const F=x.fix||{};left.appendChild(h("div",{class:"sect"},h("h3",null,"What Is Wrong"),kv([["Company",x.name],["Aptify Company ID",x.cid||"Not known"]].concat((F.facts||[]).filter(f=>Array.isArray(f)&&f[0]).map(f=>[String(f[0]),String(f[1]==null?"":f[1])])))));left.appendChild(h("div",{class:"sect"},h("h3",null,"What to Do in Aptify"),h("ol",{style:"margin:0;padding:12px 14px 12px 34px;font-size:13.5px;line-height:1.55;color:var(--ink-2)"},...(F.steps||[]).map(t=>h("li",{style:"margin:0 0 6px"},String(t))))));const fn=h("textarea",{id:"f-note",rows:"2",placeholder:"What you did, or anything MISMO should know"}),fs=h("span",{class:"saynote"},"Saves with your name and the date. Aptify stays the record.");left.appendChild(h("div",{class:"sect"},h("h3",null,"When It's Done"),h("div",{style:"padding:12px 14px;display:grid;gap:10px"},fn,h("div",{style:"display:flex;align-items:center;gap:12px;flex-wrap:wrap"},h("button",{type:"button",class:"btn",onclick:()=>markDone(x,x.cid||"","","",fn.value.trim(),"","")},"Mark Done"),fs))));$("pane").classList.add("on");$("pane").setAttribute("aria-hidden","false");return;}
  /* a Square set-up shows every section of MISMO Money's set-up email, as MISMO Money sends them (Jonna, Nov 5, 2026) */
  /* Square deals ship the IIF quotation already in Aptify for the amount paid (Jonna, Nov 6, 2026) */
  if(x.kind==="square"&&Array.isArray(x.details))x.details=x.details.map(sec=>Array.isArray(sec)&&Array.isArray(sec[1])?[sec[0],sec[1].map(r=>Array.isArray(r)&&r[0]==="Product"?["Product","Innovation Investment Fee: update the IIF quotation already in Aptify to the amount paid and ship it"]:r)]:sec);
@@ -1052,7 +1055,7 @@ let last=null,tt=0;
 function markDone(x,cid,order,person,note,start,end){const i=TODO.indexOf(x);if(i<0)return;const me=(window.__deskMe&&window.__deskMe())||{};const f={x,cid,order,person,note,start:start||"",end:end||"",at:new Date().toISOString(),by:me.email||"",byName:me.name||""};
  TODO.splice(i,1);last={x,i,f};FIN.unshift(f);closePane();renderAll();
  window.__deskSave(f).then(ok=>{if(!ok)throw new Error("not saved");}).catch(e=>{console.error("desk save",e);const k=FIN.indexOf(f);if(k>=0)FIN.splice(k,1);if(!TODO.includes(x))TODO.splice(Math.min(i,TODO.length),0,x);renderAll();$("toast-t").textContent="That didn't save. Please try again.";$("toast").classList.add("on");clearTimeout(tt);tt=setTimeout(()=>$("toast").classList.remove("on"),6000);});
- $("toast-u").hidden=false;$("toast-t").textContent=x.name+" marked set up";$("toast").classList.add("on");clearTimeout(tt);tt=setTimeout(()=>$("toast").classList.remove("on"),6000);}
+ $("toast-u").hidden=false;$("toast-t").textContent=x.name+(x.kind==="fix"?" marked done":" marked set up");$("toast").classList.add("on");clearTimeout(tt);tt=setTimeout(()=>$("toast").classList.remove("on"),6000);}
 $("toast-u").addEventListener("click",()=>{if(!last)return;const L=last;TODO.splice(L.i,0,L.x);FIN.splice(FIN.indexOf(L.f),1);last=null;$("toast").classList.remove("on");renderAll();window.__deskUndo(L.f).catch(e=>console.error("desk undo",e));});
 
 /* ---------- Completed: a page at a time ---------- */
@@ -1179,7 +1182,7 @@ function renderCases(keep){const C=D.cases,yr=TODAY.slice(0,4),ytd=caseYTD(),cm=
 /* ---------- Help: the whole process, one topic at a time ---------- */
 const HELP=[
  {id:"start",k:"#74bfeb",name:"How It Works",lead:"Everything that needs setting up in Aptify for MISMO comes to this page, oldest first. You set it up in Aptify as usual, then come back here and record the Aptify IDs, so MISMO Money, Member 360 and the MISMO team all see it's done. No emails back and forth.",
-  steps:[["Find What's Waiting","Square set-ups also arrive as an email from MISMO Money to membership@mismo.org, with an Open in the Membership Desk button. New members, free memberships and IIF lenders appear on Home, under Your To Do, on their own."],
+  steps:[["Find What's Waiting","Square set-ups also arrive as an email from MISMO Money to membership@mismo.org, with an Open in the Membership Desk button. New members, free memberships, IIF lenders and Aptify fixes (something in Aptify to correct, with the steps written out) appear on Home, under Your To Do, on their own."],
    ["Open It","The email button, or selecting it under Your To Do on Home, opens that exact item, with everything you need on the left: company, level, price, special rate and membership dates. Sign in with your own MISMO sign-in if asked."],
    ["Set It Up in Aptify","Add or find the company in Aptify and create the membership order with the level, price and dates shown. Put any special rate (TMC, Broker, ACUMA) in the order line's description. For Square set-ups and IIF lenders, update the IIF quotation already in Aptify to the amount paid and ship it instead."],
    ["Record the IDs and Mark Set Up","Back here, enter the Aptify Company ID (required), the Aptify order number and, if you added a person, the Aptify Person ID. Select Mark Set Up. It moves to Completed."]],
