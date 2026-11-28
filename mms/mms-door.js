@@ -35,6 +35,9 @@
   try {
     if (/[?&]tour=1(&|$)/.test(location.search) && window.parent !== window && window.parent.__tourSeed) {
       window.__mmsSeed = JSON.parse(JSON.stringify(window.parent.__tourSeed)); window.__mmsTourMode = true;
+      /* no holiday hats or snow in the tour: its 2027 clock would put a New Year's hat or a santa hat on the logo (Nov 28, Jonna) */
+      if (!window.MismoHoliday) window.MismoHoliday = { on: false };
+      try { var hs = document.createElement('style'); hs.textContent = '.mismo-hat,.mo-hat,.mismo-bobble,.mismo-snow,.mo-sky,.ms-sky,.ms-fly,.ms-flight,.ms-santa,.mo-ears,.mo-costume,.mo-gh,.mo-bubble,.ms-bubble{display:none!important}'; (document.head || document.documentElement).appendChild(hs); } catch (e) {}
       /* the tour never writes browser storage: the shared sign-in (session.js) also loads in here, and on the tour's 2027
          clock it would think the person's sign-in had run out and remove it, signing them out of every tab (Nov 27, Jonna) */
       try { var SP = Storage.prototype; SP.setItem = function () {}; SP.removeItem = function () {}; SP.clear = function () {}; } catch (e) {}
