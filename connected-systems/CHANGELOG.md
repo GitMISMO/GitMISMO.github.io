@@ -1,5 +1,7 @@
 # Connected Systems: Changes
 
+- **Nov 28, 2026** — Full-screen map: tapping a box no longer covers half the map. Its lines light up across the whole map and its name sits in a slim bar along the bottom (the map moves up to make room); Details opens its full story beside the map, Map or Back returns, × lets go.
+- **Nov 28, 2026** — Full-screen map: Fit always brings back the whole map (it also undoes a zoom the phone made on its own) and says so, and while the map is full screen only the map zooms, not the page.
 - **Nov 27, 2026** — A phone version: no left menu on a phone; a tab bar along the bottom (Map, Stories, On Its Own, Security and More, which holds every other page, Search and Dark Mode). The System Map fits the screen, and turning the phone sideways opens the whole map full screen: pinch to zoom, drag to move, double-tap to zoom, tap a box for its story (a side panel), Fit and Key buttons, Back to leave. Upright, Full Screen opens it too. The four headline numbers sit two by two. Help explains it.
 - **Nov 26, 2026** — Masthead matches the other MISMO tools (CN-053): Certification Management's measurements exactly (68px bar, the logo box and logo in the same spot, the thinner divider and the lighter name), with the left menu lined up under it. The older December hat is gone; the shared holiday look does December now.
 - **Nov 25, 2026** — The browser's Back button works (CN-033): it goes to the last page you were on and closes an open panel or list first; Forward goes again. It never undoes a change. Help says so too.
