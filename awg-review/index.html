@@ -703,6 +703,9 @@ em,i,cite,address,dfn{font-style:normal}
     if(!(/[?&]tour=1(&|$)/.test(location.search)||location.href==='about:srcdoc')) return;
     var T=P.__tourPortal(PROJ)||{}, F=JSON.parse(JSON.stringify(T.files||{}));
     window.__tourMode=true;
+    /* no holiday hats or snow in the tour: its 2027 clock would put a New Year's hat or a santa hat on the logo (Nov 28, Jonna) */
+    window.MismoHoliday={on:false};
+    try{ var hs=document.createElement('style'); hs.textContent='.mismo-hat,.mo-hat,.mismo-bobble,.mismo-snow,.mo-sky,.ms-sky,.ms-fly,.ms-flight,.ms-santa,.mo-ears,.mo-costume,.mo-gh,.mo-bubble,.ms-bubble{display:none!important}'; (document.head||document.documentElement).appendChild(hs); }catch(e){}
     try{ var SP=Storage.prototype; SP.setItem=function(){}; SP.removeItem=function(){}; SP.clear=function(){}; }catch(e){}
     /* the tour's clock: the journey's (or, while recording, the recorder's) */
     (function(){ var RD=Date; function now(){ var c=P.__tourClock; return c?c.base+(RD.now()-c.at):P.Date.now(); }
