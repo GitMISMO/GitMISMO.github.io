@@ -2191,7 +2191,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-11-28T16:48:04Z',fp:'d763eda0'};
+window.__mmsBuild={at:'2026-11-28T17:11:32Z',fp:'3e790cd7'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -9072,6 +9072,45 @@ async function mediaBack(){
   catch(e){ console.warn('media back',e); return 'fail'; } finally{ mediaBackBusy=false; } }
 const _runAutoMB=runAutomations;
 runAutomations=async function(){ await _runAutoMB(); try{ await mediaBack(); }catch(e){} };
+/* ---------- every MMS email in the branded look (Nov 28, 2026, Jonna: "shouldn't all emails be branded") ----------
+   Stage emails and the digest were already branded. Every other email the MMS sends (a new architecture task, a
+   facilitator's ask and its answer, IM and AWG decisions, target and comment-period reminders, and the rest) used to
+   go as plain text. Now any email filed without its own design gets the same MISMO look: the logo bar, the subject
+   as the title, the words as written (links clickable), and a button that opens the MMS. The plain words stay with
+   it, for email programs that show text only. */
+function mailBrandHtml(m){
+  if(!window.MMSDigest||!MMSDigest.html||!m) return '';
+  const subject=String(m.subject||''), body=String(m.body||'').replace(/\r/g,'').trim();
+  if(!subject&&!body) return '';
+  const linkify=s=>esc(s).replace(/https?:\/\/[^\s<>"')]+[^\s<>"').,;:!?]/g,u=>'<a href="'+u+'" target="_blank" style="color:#2477b8;text-decoration:underline">'+u+'</a>');
+  /* the button: the first MMS link in the email (the line that only gives that link becomes the button) */
+  const mmsRe=/https:\/\/resources\.mismo\.org\/mms\/[^\s<>"')]*[^\s<>"').,;:!?]/;
+  const hit=body.match(mmsRe)||[];
+  let href=hit[0]||'';
+  if(!href&&m.kind==='arch') href='https://resources.mismo.org/mms/#arch';
+  if(!href&&m.ticket&&S.tickets&&S.tickets[m.ticket]) href='https://resources.mismo.org/mms/#wr='+encodeURIComponent(m.ticket);
+  if(!href) href='https://resources.mismo.org/mms/';
+  const label=/#wr=/.test(href)?'Open the Work Request':/#arch$/.test(href)?'Open Architecture Help':'Open the MMS';
+  let paras=body.split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean);
+  /* "Open it in the MISMO Manufacturing System: <link>" says what the button does: drop that line */
+  paras=paras.filter(p=>!(hit[0]&&p.includes(hit[0])&&p.replace(hit[0],'').replace(/[\s:.]/g,'').length<70&&/^open|^see|^view/i.test(p)));
+  const P=p=>linkify(p).replace(/\n/g,'<br>');
+  /* "Hi Mark." on its own line, then the email's own words, a paragraph each */
+  const intro=paras.map(p=>'<div style="margin-top:10px">'+P(p)+'</div>').join(''), more='';
+  /* "Hi Meghan." when it goes to one person the MMS knows */
+  const to=(m.to||[]).filter(Boolean);
+  let first='';
+  if(to.length===1){ const all=[...((S.people&&S.people.facilitators)||[]),...Object.values((S.people&&S.people.roles)||{}).flat()];
+    const p=all.find(x=>x&&x.email&&String(x.email).toLowerCase()===String(to[0]).toLowerCase()); if(p&&p.name) first=String(p.name).split(/\s+/)[0]; }
+  const wr=(subject.match(/\bWR\d{4}_\d+[A-Za-z0-9_-]*/)||[])[0]||(m.ticket&&S.tickets&&S.tickets[m.ticket]?S.tickets[m.ticket].wr:'');
+  const arch=(subject.match(/\bATB\d+/)||[])[0]||'';
+  return MMSDigest.html({ title:subject, dateLine:wr||arch||'MISMO Work Requests', first:first||'there',
+    intro:intro+more, button:{href,label}, footer:'Sent by the MMS.', sections:[] });
+}
+const _queueMailBrand=queueMail;
+queueMail=async function(m){
+  if(m&&!m.html&&!m.noBrand){ try{ const h=mailBrandHtml(m); if(h) m=Object.assign({},m,{html:h}); }catch(e){ console.warn('mail brand',e); } }
+  return _queueMailBrand(m); };
 /* ---------- Cards line up (Nov 19) ----------
    Jonna: "balance and uniformity to the boxes and buttons". In the lanes (My Queue, the
    Review Desk and the other lane views) every card with a step button is as tall as the
