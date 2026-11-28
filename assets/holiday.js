@@ -102,7 +102,7 @@
   var stored = ''; try { stored = localStorage.getItem('mismo.holiday') || ''; } catch (e) {}
   var preview = ask === 'preview' || ask === 'sleigh' || (!ask && stored === 'preview');
   var occ = preview ? 'christmas' : (ask && ask !== 'christmas' ? ask : (ask === 'christmas' ? 'christmas' : occasionOn(etToday())));
-  window.MismoHoliday = { on: !!occ, occasion: occ || '', preview: !!ask || preview, version: '2026-11-28b', calendar: { occasionOn: occasionOn, U: U } };
+  window.MismoHoliday = { on: !!occ, occasion: occ || '', preview: !!ask || preview, version: '2026-11-28c', calendar: { occasionOn: occasionOn, U: U } };
   if (!occ) return;
   if (occ !== 'christmas') {
     /* the other holidays: their own file, loaded only today */
@@ -181,15 +181,24 @@
     /* brim (45% of the drawing's width) a little wider than the O; a big loading-screen logo gets a big hat */
     var wid = Math.max(40, Math.min(Math.max(110, L.width * 0.55), oWidth * 1.12 / 0.45));
     /* a button just right of the logo (MyMISMO's scan button on a phone): the hat shrinks so its bobble
-       stays clear of it, but its brim never gets narrower than the O (Jonna, Nov 28, 2026) */
-    var room = roomRight(logo, host, L);
-    if (room) wid = Math.max(oWidth / 0.45, Math.min(wid, (room - 8 - (oLeft + oWidth * 0.56)) / 0.72));
+       stays clear of it, its brim no narrower than nine-tenths of the O (Jonna, Nov 28, 2026) */
+    var room = roomRight(logo, host, L), anchor = oLeft + oWidth * 0.56;
     var hgt = wid / 1.2;
     var set = function (k, v) { h.style.setProperty(k, v, 'important'); };
     set('width', wid + 'px'); set('height', hgt + 'px');
     /* brim centred just right of the O's middle, its lower edge resting over the top of the O */
     set('left', (oLeft - P.left + oWidth * 0.56 - wid * 0.325) + 'px');
     set('top', (L.top - P.top + L.height * 0.2 - hgt * 0.83) + 'px');
+    /* measured as drawn (it's tipped, so it reaches further right than its box): shrink once to fit */
+    if (room) {
+      var R = h.getBoundingClientRect().right, fits = (room - 8 - anchor) / Math.max(1, R - anchor);
+      if (fits < 1) {
+        wid = Math.max(oWidth * 0.9 / 0.45, wid * fits); hgt = wid / 1.2;
+        set('width', wid + 'px'); set('height', hgt + 'px');
+        set('left', (oLeft - P.left + oWidth * 0.56 - wid * 0.325) + 'px');
+        set('top', (L.top - P.top + L.height * 0.2 - hgt * 0.83) + 'px');
+      }
+    }
   }
 
   /* the left edge of the nearest button or link to the right of the logo, on the same line (0 if none) */
