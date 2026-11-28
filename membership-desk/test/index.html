@@ -1339,7 +1339,7 @@ $("pip-add").addEventListener("click",()=>openInv(null));
 details or roles, or someone who has left. Each one is saved to data/contactupdates with who sent it and when (kept, never deleted:
 one sent by mistake is withdrawn). Member 360 puts it on the company's record as soon as it's open (and every 5 minutes while it
 stays open) and reports back in data/people, which also lists each member's and prospect's current contacts for the form. ---------- */
-const CU_ITEMS=(D.cu||[]).slice(),PEOPLE=D.people||{},CO=(PEOPLE.companies||[]),APPLIED=PEOPLE.applied||{};
+const CU_ITEMS=(D.cu||[]).slice(),PEOPLE=D.people||{},CO=(PEOPLE.companies||(function(){/* Member 360 sends the full company list as one packed line when, laid out, it would pass the save relay's 1 MB (Jonna, Nov 28, 2026) */try{return JSON.parse(PEOPLE.companiesPacked||"[]");}catch(e){return [];}})()),APPLIED=PEOPLE.applied||{};
 const CU_ROLES=["Primary","Alternate","Billing","Marketing","Voting Rep","Voting Alternate","Compliance","Authorized Signer","IIF Primary","IIF Secondary","IIF Billing","IIF Rep"];
 const CU_ACT={add:"Add Someone New",change:"Change Someone's Details or Roles",left:"Someone Has Left the Company"};
 function cuList(){return CU_ITEMS.slice().sort((a,b)=>String(b.at).localeCompare(String(a.at)));}
