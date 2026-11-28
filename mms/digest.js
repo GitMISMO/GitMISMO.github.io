@@ -79,7 +79,7 @@
   function diff(a, b) { var x = U(a), y = U(b); return (x && y) ? Math.round((y - x) / 864e5) : null; }
   function f(s) { var d = U(s); return d ? MON[d.getUTCMonth()] + ' ' + d.getUTCDate() : ''; }
   function fl(s) { var d = U(s); return d ? DOW[d.getUTCDay()] + ', ' + MON[d.getUTCMonth()] + ' ' + d.getUTCDate() : ''; }
-  function ageTxt(n) { if (n == null) return ''; if (n < 60) return n + ' day' + (n === 1 ? '' : 's'); if (n < 365) return Math.round(n / 30.4) + ' months'; return (n / 365).toFixed(1).replace(/\.0$/, '') + ' years'; }
+  function ageTxt(n) { if (n == null) return ''; if (n < 60) return n + ' day' + (n === 1 ? '' : 's'); if (n < 365) return Math.round(n / 30.4) + ' months'; const y = (n / 365).toFixed(1).replace(/\.0$/, ''); return y + (y === '1' ? ' year' : ' years'); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function same(a, b) { a = String(a || '').trim().toLowerCase(); b = String(b || '').trim().toLowerCase(); if (!a || !b) return false; if (a === b) return true; var fa = a.split(/\s+/), fb = b.split(/\s+/); return fa.length === 1 ? fa[0] === fb[0] : (fb.length === 1 ? fb[0] === fa[0] : false); }
 

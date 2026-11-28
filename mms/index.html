@@ -2191,7 +2191,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-11-28T02:52:55Z',fp:'08db3dca'};
+window.__mmsBuild={at:'2026-11-28T14:33:32Z',fp:'4ff331ae'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -3613,7 +3613,7 @@ function wireArch(m){
   function diff(a, b) { var x = U(a), y = U(b); return (x && y) ? Math.round((y - x) / 864e5) : null; }
   function f(s) { var d = U(s); return d ? MON[d.getUTCMonth()] + ' ' + d.getUTCDate() : ''; }
   function fl(s) { var d = U(s); return d ? DOW[d.getUTCDay()] + ', ' + MON[d.getUTCMonth()] + ' ' + d.getUTCDate() : ''; }
-  function ageTxt(n) { if (n == null) return ''; if (n < 60) return n + ' day' + (n === 1 ? '' : 's'); if (n < 365) return Math.round(n / 30.4) + ' months'; return (n / 365).toFixed(1).replace(/\.0$/, '') + ' years'; }
+  function ageTxt(n) { if (n == null) return ''; if (n < 60) return n + ' day' + (n === 1 ? '' : 's'); if (n < 365) return Math.round(n / 30.4) + ' months'; const y = (n / 365).toFixed(1).replace(/\.0$/, ''); return y + (y === '1' ? ' year' : ' years'); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function same(a, b) { a = String(a || '').trim().toLowerCase(); b = String(b || '').trim().toLowerCase(); if (!a || !b) return false; if (a === b) return true; var fa = a.split(/\s+/), fb = b.split(/\s+/); return fa.length === 1 ? fa[0] === fb[0] : (fb.length === 1 ? fb[0] === fa[0] : false); }
 
@@ -4016,7 +4016,7 @@ function avHue(n){ let h=0; for(const c of String(n||'')) h=(h*31+c.charCodeAt(0
 function av(n,cls){ return '<span class="av'+(cls?' '+cls:'')+'" style="--av:'+(n?avHue(n):'#7794aa')+'" title="'+esc(n||'Unassigned')+'">'+esc(n?initials(n):'?')+'</span>'; }
 const firstName=n=>String(n||'').split(' ')[0];
 const ATT_TIP={late:'Target to Submit to IM has passed',soon:'Comment period ends within 7 days',stall:'Sitting 45+ days in one step',post:'Approved for comment, not on the website yet'};
-function ageLong(n){ if(n==null) return ''; if(n<60) return n+' day'+(n===1?'':'s'); if(n<365) return Math.round(n/30.4)+' months'; return (n/365).toFixed(1).replace(/\.0$/,'')+' years'; }
+function ageLong(n){ if(n==null) return ''; if(n<60) return n+' day'+(n===1?'':'s'); if(n<365) return Math.round(n/30.4)+' months'; const y=(n/365).toFixed(1).replace(/\.0$/,''); return y+(y==='1'?' year':' years'); }
 function ageTxt(n){ if(n==null) return ''; if(n<60) return n+'d'; if(n<365) return Math.round(n/30.4)+' mo'; return (n/365).toFixed(1).replace(/\.0$/,'')+' yr'; }
 function heatLevel(t){ const a=stageAge(t); if(a==null||t.state!=='active') return -1; if(pastTarget(t)) return 2; if(stalled(t)) return 1;
   const lim=t.stage==='work'?((typeof sizeImDays==='function'?sizeImDays(t):SIZE_DAYS[t.size]||120)):(t.stage==='comment'?(+t.commentDays||30):21); return a>lim*.6?1:0; }
@@ -9803,13 +9803,15 @@ if(S.tour){
     load(o){ o=o||{}; if(o.today) window.__mmsTourToday=o.today; if(o.mem){ Store.mem=clone(o.mem); pq(); S.rvfb=clone(Store.mem.rvfeedback||{}); fire();
         /* the live MMS sends its emails through the email flow; the practice data has no flow, so say what the live page says (nothing is sent: the tour never presses Send) */
         S.notify=Object.assign({},S.notify||{},{flowUrl:(S.notify&&S.notify.flowUrl)||'https://flow.tour/mail'}); }
+      /* a search typed in an earlier step doesn't stay in the rail */
+      try{ const q=$('#rail-q'); if(q&&q.value){ q.value=''; q.dispatchEvent(new Event('input',{bubbles:true})); q.blur(); } }catch(e){}
       if(o.me) S.me=Object.assign({},o.me); S.viewAs=''; computeRole(); try{ renderWho(); }catch(e){}   /* the name in the top right is the step's person */
       const mr=$('#modal-root'); if(mr) mr.innerHTML='';
       if(S.panel) closePanel();
       if(o.view) go(o.view); else renderAll();
       if(o.open){ if(o.tab) S.ptab=o.tab; openPanel(o.open); if(o.tab){ S.ptab=o.tab; renderPanel(); } }
       return true; },
-    go:v=>go(v),
+    go:v=>{ try{ const q=$('#rail-q'); if(q&&q.value){ q.value=''; q.dispatchEvent(new Event('input',{bubbles:true})); q.blur(); } }catch(e){} go(v); },
     open:(id,tab)=>{ if(tab) S.ptab=tab; openPanel(id); if(tab){ S.ptab=tab; renderPanel(); } },
     tab:k=>{ S.ptab=k; renderPanel(); },
     close:()=>{ const mr=$('#modal-root'); if(mr) mr.innerHTML=''; if(S.panel) closePanel(); },
