@@ -2191,7 +2191,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-11-28T16:18:01Z',fp:'b8f0054b'};
+window.__mmsBuild={at:'2026-11-28T16:48:04Z',fp:'d763eda0'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -2859,7 +2859,7 @@ function stageActions(t){
     case 'approved': add('Start Work →',()=>startWork(t),'pri'); break;
     case 'cfp': add('Call for Participation Published →',()=>cfpDone(t),'pri'); break;
     case 'kickoff': add('Record '+g+' Decision',()=>decide(t),'pri'); break;
-    case 'work': add('Submit for AI Review →',()=>submitAI(t),'pri'); add('Change Target Date',()=>changeTarget(t)); if(S.isStaff&&!(t.cfp&&t.cfp.needed)&&typeof askCfp==='function') add('Ask for a Call for Participation',()=>askCfp(t),'ghost'); break;
+    case 'work': add('Submit for AI Review →',()=>submitAI(t),'pri'); add('Change Target Date',()=>changeTarget(t)); if((S.isStaff||isMine(t))&&!(t.cfp&&t.cfp.needed)&&typeof askCfp==='function') add('Ask for a Call for Participation',()=>askCfp(t),'ghost'); break;
     case 'aireview':
       add(sub==='reviewed'?'Run AI Review Again':'Run AI Review',()=>aiReview(t),sub==='reviewed'?'':'pri');
       /* AI Review never holds a work request back (Nov 20): Send to IM Review is always there, whatever the review said or whether it ran */
@@ -6614,7 +6614,7 @@ async function hubAutoStart(){ if(!S.canWrite||!S.isStaff||S.partial||!S.autoOn|
     await move(x,nextStage(x,'kickoff'),{text:'Work started on its own from the Initiative Hub request ('+P.h[1]+', '+P.h[2]+'). Target to Submit to IM '+fmt(P.target),toast:t.wr+' started'}); } }
 const _hubSyncStart=hubSync;
 hubSync=async function(){ await _hubSyncStart(); try{ await hubAutoStart(); }catch(e){ console.warn('hub start',e); } };
-/* staff can still send it for a Call for Participation */
+/* the facilitator (or MISMO staff) can still send it for a Call for Participation (facilitator added Nov 28, Jonna) */
 async function askCfp(t){ const v=await modal({title:'Ask for a Call for Participation',text:esc(t.name)+'. MISMO Media drafts and publishes it; the work request waits in Call for Participation until it is published.',ok:'Ask MISMO Media',body:fld('Note',ta('note',''))});
   if(!v) return; const x=clone(t); x.cfp={needed:true}; await move(x,'cfp',{text:'Call for Participation requested from MISMO Media',note:v.note}); }
 
@@ -7912,7 +7912,7 @@ const RC2_GROUPS=[
     ['MISMO.org','The public website','https://www.mismo.org/','M12 2a10 10 0 100 20 10 10 0 000-20zM2 12h20']]]
 ];
 const RC2_STAGE_HOW={
-  approved:['Work approved in the Initiative Hub starts on its own, on the Hub’s size, with the Target to Submit to IM at the halfway point. Work added by hand: set the start date, size and target with Start Work.','Staff can still ask for a Call for Participation from the work request.'],
+  approved:['Work approved in the Initiative Hub starts on its own, on the Hub’s size, with the Target to Submit to IM at the halfway point. Work added by hand: set the start date, size and target with Start Work.','The facilitator or MISMO staff can still ask for a Call for Participation from the work request.'],
   cfp:['Write and publish the Call for Participation.','MISMO Media gets the request, with the facts for the press release, on its own.'],
   kickoff:['Approve kicking off the Development Workgroup.','Staff record the decision; approved work moves to In Work.'],
   work:['Build the work product and keep the target date current.','Reminders before the target and when it passes.'],
