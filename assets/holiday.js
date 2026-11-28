@@ -82,9 +82,13 @@
       .formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; }); } catch (e) { var n = new Date(); return U(n.getFullYear(), n.getMonth() + 1, n.getDate()); }
     return U(+p.year, +p.month, +p.day);
   }
+  /* The other holidays are off for now (Jonna, Nov 28, 2026): only December shows by itself. They're kept, not
+     deleted: OTHERS_ON = true turns them back on, and ?holiday=<name> still previews each one. */
+  var OTHERS_ON = false;
   function occasionOn(t) {
     var y = t.getUTCFullYear(), k = key(t);
     if (t.getUTCMonth() === 11) return 'christmas';
+    if (!OTHERS_ON) return null;
     for (var i = 0; i < DAYS.length; i++) {
       var hd = DAYS[i][1](y), show = hd;
       while (!biz(show)) show = addDays(show, -1);
@@ -98,7 +102,7 @@
   var stored = ''; try { stored = localStorage.getItem('mismo.holiday') || ''; } catch (e) {}
   var preview = ask === 'preview' || ask === 'sleigh' || (!ask && stored === 'preview');
   var occ = preview ? 'christmas' : (ask && ask !== 'christmas' ? ask : (ask === 'christmas' ? 'christmas' : occasionOn(etToday())));
-  window.MismoHoliday = { on: !!occ, occasion: occ || '', preview: !!ask || preview, version: '2026-11-27g', calendar: { occasionOn: occasionOn, U: U } };
+  window.MismoHoliday = { on: !!occ, occasion: occ || '', preview: !!ask || preview, version: '2026-11-28a', calendar: { occasionOn: occasionOn, U: U } };
   if (!occ) return;
   if (occ !== 'christmas') {
     /* the other holidays: their own file, loaded only today */
