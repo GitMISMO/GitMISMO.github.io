@@ -2191,7 +2191,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-11-28T14:33:32Z',fp:'4ff331ae'};
+window.__mmsBuild={at:'2026-11-28T15:45:00Z',fp:'6eb596a6'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -9036,6 +9036,42 @@ async function hubWriteBack(){
 }
 const _hubSyncBack=hubSync;
 hubSync=async function(){ await _hubSyncBack(); try{ await hubWriteBack(); }catch(e){} };
+/* ---------- MISMO Media, told back (Nov 28, 2026, Jonna) ----------
+   The MMS asks MISMO Media for a Call for Participation or a release announcement (mms/announcements.json).
+   MISMO Media publishes it and lists what it published at resources.mismo.org/media/announcements-done.json:
+     {"source":"MISMO Media","updated":"<ISO>","announcements":[{"id":"<the MMS request id>","type":"cfp|release",
+       "published":"YYYY-MM-DD","link":"https://..."}]}   (public: every link there is already published)
+   The MMS reads it on its automatic pass (staff tabs every 5 minutes, the MMS Robot every 30) and records it, so
+   nobody has to: the request is marked Done with the link; a Call for Participation still at that step moves the
+   work request on, exactly as Call for Participation Published does. A release announcement is only recorded
+   (Mark Published stays MISMO staff's). Recording by hand still works the same; whichever comes first counts. */
+const MEDIA_DONE_URL='https://resources.mismo.org/media/announcements-done.json';
+let mediaBackBusy=false, mediaBackAt=0;
+async function mediaBackApply(list){
+  const out={done:0,moved:0};
+  for(const a of (list||[])){
+    if(!a||!a.id||!/^https?:\/\//i.test(String(a.link||''))||!/^\d{4}-\d{2}-\d{2}$/.test(String(a.published||''))) continue;
+    const m=(S.media||{})[a.id]; if(!m||m.status==='Canceled') continue;
+    const already=m.status==='Done'&&m.link;
+    if(!already){ const x=Object.assign({},m,{status:'Done',link:m.link||a.link,done:m.done||a.published,by:'MISMO Media'}); S.media[a.id]=x; await write('media',a.id,x); out.done++; }
+    const t0=m.ticket&&S.tickets[m.ticket]; if(!t0) continue;
+    if(m.kind==='Call for Participation'){
+      const t=typeof freshTicket==='function'?await freshTicket(t0.id):t0;
+      if(!t||t.state!=='active'||t.stage!=='cfp') continue;
+      const y=clone(t); y.links=Object.assign({},y.links,{newsCfp:(y.links&&y.links.newsCfp)||a.link}); y.dates=Object.assign({},y.dates,{cfpPublished:a.published});
+      await move(y,nextStage(y),{text:'Call for Participation published '+fmt(a.published)+' (recorded from MISMO Media)'}); out.moved++; }
+    else if(!already){ const x=clone(S.tickets[t0.id]||t0); hist(x,'MISMO Media posted the '+m.kind+' '+fmt(a.published)+': '+a.link); await saveTicket(x,m.kind+' recorded'); }
+  }
+  return out; }
+async function mediaBack(){
+  if(mediaBackBusy||S.mode!=='relay'||!S.canWrite||S.partial||!S.autoOn||S.viewAs||S.tour||!S.isStaff) return 'skip';
+  if(Date.now()-mediaBackAt<4*60000) return 'skip';
+  mediaBackBusy=true; mediaBackAt=Date.now();
+  try{ const r=await fetch(MEDIA_DONE_URL+'?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return r.status===404?'none':'fail';   /* not published yet: nothing to do */
+    const j=await r.json(); S.mediaBackOk=new Date().toISOString(); const res=await mediaBackApply((j&&j.announcements)||[]); if(res.done||res.moved) renderAll(); return res; }
+  catch(e){ console.warn('media back',e); return 'fail'; } finally{ mediaBackBusy=false; } }
+const _runAutoMB=runAutomations;
+runAutomations=async function(){ await _runAutoMB(); try{ await mediaBack(); }catch(e){} };
 /* ---------- Cards line up (Nov 19) ----------
    Jonna: "balance and uniformity to the boxes and buttons". In the lanes (My Queue, the
    Review Desk and the other lane views) every card with a step button is as tall as the
