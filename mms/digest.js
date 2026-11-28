@@ -86,7 +86,7 @@
   /* ---------- the process, from the same settings the MMS uses ---------- */
   function proc(process) { var p = process || {}; return (p.presets && p.presets[p.active]) || { stages: [], gov: 'GC' }; }
   function stageName(P, k) { var s = (P.stages || []).find(function (x) { return x.key === k; }); return s ? s.name : (k === 'published' ? 'Published' : k); }
-  var ENTRY = { approved: ['bet', 'submitted'], cfp: ['bet'], kickoff: ['cfpPublished', 'bet'], work: ['workStart', 'kickoffGc', 'bet'], aireview: ['aiSubmitted'], im: ['imSubmitted', 'aiDecision'], awg: ['awgSubmitted', 'imDecision'], designation: ['awgDecision'], 'gc-comment': ['designation', 'awgDecision'], comment: ['commentStart', 'commentPublished', 'gcComment'], post: ['commentEnd'], 'gc-publish': ['commentEnd', 'postGc'], release: ['postGc'] };
+  var ENTRY = { approved: ['bet', 'submitted'], cfp: ['bet'], kickoff: ['cfpPublished', 'bet'], work: ['workStart', 'kickoffMeeting', 'kickoffGc', 'bet'], aireview: ['aiSubmitted'], im: ['imSubmitted', 'aiDecision'], awg: ['awgSubmitted', 'imDecision'], designation: ['awgDecision'], 'gc-comment': ['designation', 'awgDecision'], comment: ['commentStart', 'commentPublished', 'gcComment'], post: ['commentEnd'], 'gc-publish': ['commentEnd', 'postGc'], release: ['postGc'] };
   // work brought over from Smartsheet was stamped with its IM or work start date: use the date it entered its current stage
   function stageAge(t, today) { var d = t.dates || {}, imp = t.importedAt && t.source === 'smartsheet' && t.stageSince === (d.imSubmitted || d.workStart || t.importedAt), since = t.stageSince;
     if (!since || imp) { var c = (ENTRY[t.stage] || []).map(function (k) { return d[k]; }).filter(function (x) { return x && x <= today; }).sort(); since = c.length ? c[c.length - 1] : (t.importedAt || t.stageSince || d.workStart || ''); }
@@ -124,7 +124,7 @@
     switch (t.stage) {
       case 'approved': return { role: 'staff', text: 'Set the start date, size and target' };
       case 'cfp': return sub === 'published' ? { role: 'staff', text: 'Confirm the Call for Participation is out' } : { role: 'media', text: 'Draft and publish the Call for Participation' };
-      case 'kickoff': return { role: 'gov', text: g + ' decision to kick off the workgroup' };
+      case 'kickoff': return { role: 'facilitator', text: 'Hold the kickoff meeting (the MMS records it from Meeting Trackers)' };
       case 'work': return { role: 'facilitator', text: 'Build the work product; submit for AI Review when ready' };
       case 'aireview':
         if (sub === 'updates') return { role: 'facilitator', text: 'Make the updates AI Review found, then resubmit' };
@@ -146,7 +146,8 @@
         if (!L.resourceLibrary) return { role: 'website', text: 'Open for comment until ' + e + ': add the Resource Library link so members can open it' };
         if (!c.text) return { role: 'facilitator', text: 'Open for comment until ' + e + ': write the Comment Period Card (what the website says about it)' };
         return { role: '', text: 'Open for comment until ' + e }; })();
-      case 'post': return { role: 'facilitator', text: t.finalFiles ? 'Report what came back from comment' : 'Put the license language in the files and Choose the Final Files, then report what came back from comment' };
+      case 'post': if (sub === 'pubgov') return { role: 'gov', text: g + ' approval to publish as ' + (/standard/i.test(t.classification || '') ? 'Candidate Recommendation' : 'Final') + ' (approved for comment before approval to publish was part of it)' };
+        return { role: 'facilitator', text: t.finalFiles ? 'Report what came back from comment' : 'Put the license language in the files and Choose the Final Files, then report what came back from comment' };
       case 'gc-publish': return { role: 'gov', text: g + ' approval to publish as ' + (/standard/i.test(t.classification || '') ? 'Candidate Recommendation' : 'Final') };
       case 'release': return { role: 'website', text: 'Publish the pages and announcement' };
     }

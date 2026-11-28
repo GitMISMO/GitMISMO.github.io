@@ -2191,7 +2191,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-11-28T17:11:32Z',fp:'3e790cd7'};
+window.__mmsBuild={at:'2026-11-28T19:27:00Z',fp:'27b2efb8'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -2296,29 +2296,30 @@ const STAGE_KEYS=['approved','cfp','kickoff','work','aireview','im','awg','desig
 function baseStages(gov){ return [
   {key:'approved',name:'Approved – Set Up',owner:'staff',color:'#7794aa',on:true,desc:'Approved by the executive team. Set the start date, T-shirt size and target, and decide on a Call for Participation.'},
   {key:'cfp',name:'Call for Participation',owner:'media',color:'#eb6834',on:true,desc:'MISMO Media drafts and publishes the Call for Participation.'},
-  {key:'kickoff',name:'Kickoff Approval',owner:'gov',color:'#e87ba4',on:true,desc:gov+' approves kicking off a new Development Workgroup once enough participants have signed up.'},
+  /* Nov 28, 2026 (Jonna): Kickoff Approval is no longer a step; a new group's kickoff meeting is, when there is one */
+  {key:'kickoff',name:'Kickoff Meeting',owner:'facilitator',color:'#e87ba4',on:true,desc:'The new group’s first meeting, after its Call for Participation. The MMS records it from Meeting Trackers; work in an existing group skips this step.'},
   {key:'work',name:'In Work',owner:'facilitator',color:'#2477b8',on:true,desc:'The workgroup builds the work product, aiming at the Target to Submit to IM date.'},
   {key:'aireview',name:'AI Review',owner:'facilitator',color:'#1baf7a',on:true,desc:'Editor and readiness review in one: Claude checks the submission and lists anything to fix before IM.'},
   {key:'im',name:'IM Review',owner:'imawg',color:'#14486e',on:true,desc:'Information Management reviews the submission.'},
   {key:'awg',name:'AWG Review',owner:'imawg',color:'#2f6688',on:true,desc:'Architecture Workgroup reviews the submission.'},
   {key:'designation',name:'License Designation',owner:'director',color:'#eda100',on:true,desc:'The MMS recommends the comment type, classification and license from past designations; the License Designator designates it, and it goes straight to Governance.'},
-  {key:'gc-comment',name:'Governance Approval to Comment',owner:'gov',color:'#d55181',on:true,desc:gov+' approves the work product to go out for public comment.'},
+  {key:'gc-comment',name:'Governance Approval to Comment and Publish',owner:'gov',color:'#d55181',on:true,desc:gov+' approves the work product for public comment, and to publish as a Candidate Recommendation (standard) or Final (collateral) if the comment period brings no material or significant changes.'},
   {key:'comment',name:'Comment Period',owner:'website',color:'#008300',on:true,desc:'Posted to the website standards page and announced. Moves on by itself when the period ends.'},
   {key:'post',name:'Post-Comment',owner:'facilitator',color:'#456179',on:true,desc:'The facilitator reports what came back from the comment period.'},
-  {key:'gc-publish',name:'Governance Approval to Publish',owner:'gov',color:'#b3372c',on:true,desc:gov+' approves publishing as a Candidate Recommendation (standard) or Final (collateral).'},
-  {key:'release',name:'Release',owner:'website',color:'#0f7b5c',on:true,desc:'MISMO Media announces it and the website pages go live.'}
+  /* off since Nov 28, 2026: approval to publish is part of Governance Approval to Comment and Publish (kept so older history reads right) */
+  {key:'gc-publish',name:'Governance Approval to Publish',owner:'gov',color:'#b3372c',on:false,desc:gov+' approves publishing. No longer a separate step: approval to publish is part of Governance Approval to Comment and Publish.'},
+  {key:'release',name:'Publish and Release',owner:'website',color:'#0f7b5c',on:true,desc:'The final files are chosen, MISMO Media announces it, the website pages go live and MISMO staff mark it published.'}
 ];}
 function presetCurrent(){ return {label:"Today's Process",gov:'GC',commentDays:[30,60,90],stages:baseStages('GC')}; }
 function presetNext(){
   const s=baseStages('RSGC');
   s.find(x=>x.key==='approved').desc='Approved by BET (RSGC approval delegated to BET). Set the start date, T-shirt size and Target to Submit to IM, and decide on a Call for Participation.';
-  s.find(x=>x.key==='kickoff').on=false;
   s.find(x=>x.key==='comment').desc='30 days, starting the day the Resource Library link is added. Posts to the website standards page. No press release or LinkedIn post; MISMO Media drafts the Final or Candidate Recommendation press release. Moves on by itself when it ends.';
   return {label:'New Process',gov:'RSGC',commentDays:[30],stages:s};
 }
 const DEFAULT_PROCESS={active:'current',switchOn:'',presets:{current:presetCurrent(),next:presetNext()}};
 const DEFAULT_NOTIFY={holdUntil:'2026-11-20',flowUrl:'',from:'workrequests@mismo.org',onEnter:{
-  approved:['staff'],cfp:['media','facilitator'],kickoff:['staff'],work:['facilitator'],aireview:['facilitator'],im:['imawg','facilitator'],awg:['imawg','facilitator'],
+  approved:['staff'],cfp:['media','facilitator'],kickoff:['facilitator'],work:['facilitator'],aireview:['facilitator'],im:['imawg','facilitator'],awg:['imawg','facilitator'],
   designation:['director'],'gc-comment':['staff'],comment:['website','media','facilitator'],post:['facilitator'],'gc-publish':['staff'],release:['media','website','facilitator']},
   reminders:{targetDays:7,commentEndingDays:3,staleDays:45}};
 const SIZE_DAYS={S:60,M:90,L:150,XL:210};
@@ -2390,7 +2391,7 @@ function nextStage(t,from){
   for(let j=i+1;j<list.length;j++){
     const k=list[j].key;
     if(k==='cfp' && !(t.cfp&&t.cfp.needed)) continue;
-    if(k==='kickoff' && !((t.cfp&&t.cfp.needed) && /dwg/i.test(t.groupType||''))) continue;
+    if(k==='kickoff' && !(t.cfp&&t.cfp.needed)) continue;   /* a kickoff meeting follows a Call for Participation: a new group is forming */
     return k;
   }
   return 'published';
@@ -2421,7 +2422,7 @@ function whoseMove(t){
   switch(t.stage){
     case 'approved': return {role:'staff',label:'MISMO Staff',text:'Set the start date, size and target'};
     case 'cfp': return sub==='published'?{role:'staff',label:'MISMO Staff',text:'Confirm the Call for Participation is out'}:{role:'media',label:'MISMO Media',text:'Draft and publish the Call for Participation'};
-    case 'kickoff': return {role:'gov',label:g,text:g+' decision to kick off the workgroup'};
+    case 'kickoff': return {role:'facilitator',label:'Facilitator',text:'Hold the kickoff meeting (the MMS records it from Meeting Trackers)'};
     case 'work': return {role:'facilitator',label:'Facilitator',text:'Build the work product; submit for AI Review when ready'};
     case 'aireview':
       if(sub==='updates') return {role:'facilitator',label:'Facilitator',text:'Make the updates AI Review found, then resubmit'};
@@ -2439,7 +2440,8 @@ function whoseMove(t){
       return {role:'vps',label:ld,text:t.designation&&(t.designation.auto||t.designation.recommended)?'Designate the license (the MMS has a recommendation)':'Designate the license'}; }
     case 'gc-comment': return {role:'gov',label:g,text:g+' approval to go to comment'};
     case 'comment': return sub==='setup'?(!(t.cpFile&&t.cpFile.url)?{role:'facilitator',label:'Facilitator',text:'Put the Comment Period (IPR) language in the files, add them to Files, then Choose the Files for Comment (several are zipped for you, or a big set goes out as separate downloads)'}:{role:'website',label:'Website Admin',text:'Add the Resource Library link: the comment period starts that day'}):(t.dates&&t.dates.commentStart>today()?{role:'',label:'Comment Period',text:'Opens for comment '+fmt(t.dates.commentStart)}:(cpOpenGap(t)||{role:'',label:'Comment Period',text:'Open for comment until '+fmtS(t.dates&&t.dates.commentEnd)}));
-    case 'post': return {role:'facilitator',label:'Facilitator',text:t.finalFiles?'Report what came back from comment':'Put the license language in the files and Choose the Final Files, then report what came back from comment'};
+    case 'post': if(sub==='pubgov') return {role:'gov',label:g,text:g+' approval to publish as '+(isStandard(t)?'Candidate Recommendation':'Final')+' (approved for comment before approval to publish was part of it)'};
+      return {role:'facilitator',label:'Facilitator',text:t.finalFiles?'Report what came back from comment':'Put the license language in the files and Choose the Final Files, then report what came back from comment'};
     case 'gc-publish': return {role:'gov',label:g,text:g+' approval to publish as '+(isStandard(t)?'Candidate Recommendation':'Final')};
     case 'release': return {role:'website',label:'Website Admin',text:'Publish the pages and announcement'};
   }
@@ -2472,7 +2474,7 @@ const ridersOf=id=>allTickets().filter(x=>x.rides===id&&x.state!=='canceled'&&x.
 function pastTarget(t){ const d=t.dates||{}; return t.state==='active' && !t.split && !t.rides && d.targetIM && d.targetIM<today() && ['approved','cfp','kickoff','work','aireview'].includes(t.stage); }
 /* the day the work request entered its current stage. Work brought over from Smartsheet
    was stamped with its IM or work start date, so for it use the matching milestone date. */
-const STAGE_ENTRY={approved:['bet','submitted'],cfp:['bet'],kickoff:['cfpPublished','bet'],work:['workStart','kickoffGc','bet'],aireview:['aiSubmitted'],im:['imSubmitted','aiDecision'],awg:['awgSubmitted','imDecision'],designation:['awgDecision'],'gc-comment':['designation','awgDecision'],comment:['commentStart','commentPublished','gcComment'],post:['commentEnd'],'gc-publish':['commentEnd','postGc'],release:['postGc']};
+const STAGE_ENTRY={approved:['bet','submitted'],cfp:['bet'],kickoff:['cfpPublished','bet'],work:['workStart','kickoffMeeting','kickoffGc','bet'],aireview:['aiSubmitted'],im:['imSubmitted','aiDecision'],awg:['awgSubmitted','imDecision'],designation:['awgDecision'],'gc-comment':['designation','awgDecision'],comment:['commentStart','commentPublished','gcComment'],post:['commentEnd'],'gc-publish':['commentEnd','postGc'],release:['postGc']};
 function stageEntered(t){ const d=t.dates||{}, imp=t.importedAt&&t.source==='smartsheet'&&t.stageSince===(d.imSubmitted||d.workStart||t.importedAt);
   if(t.stageSince&&!imp) return t.stageSince;
   const td=today(), c=(STAGE_ENTRY[t.stage]||[]).map(k=>d[k]).filter(x=>x&&x<=td).sort();
@@ -2525,7 +2527,7 @@ async function setSub(t0,sub,text,patch,note){
   await saveTicket(t,text,before); return t;
 }
 /* milestone dates for the metrics: stamped once, the first time a step is done */
-const STAMP_LEAVE={kickoff:'kickoffGc',cfp:'cfpPublished',aireview:'aiDecision',im:'imDecision',awg:'awgDecision',designation:'designation','gc-comment':'gcComment','gc-publish':'postGc'};
+const STAMP_LEAVE={kickoff:'kickoffMeeting',cfp:'cfpPublished',aireview:'aiDecision',im:'imDecision',awg:'awgDecision',designation:'designation','gc-comment':'gcComment','gc-publish':'postGc'};
 const STAMP_ENTER={work:'workStart',comment:'commentPublished',published:'published'};
 /* a decision date is written only when the work moves FORWARD out of that step (approved), never when it is
    turned down, sent back or moved backwards by hand */
@@ -2786,7 +2788,7 @@ function counts(){
   const set=(id,n,warn)=>{ const b=$(id); if(!b) return; b.hidden=!n; b.textContent=n; b.classList.toggle('warn',!!warn); };
   set('#nav-mine',liveTickets().filter(t=>waitingOn(t)).length,true);
   set('#nav-reviews',liveTickets().filter(t=>t.state==='active'&&['aireview','im','awg','designation'].includes(t.stage)).length);
-  set('#nav-gov',liveTickets().filter(t=>t.state==='active'&&['kickoff','gc-comment','gc-publish'].includes(t.stage)).length);
+  set('#nav-gov',liveTickets().filter(t=>t.state==='active'&&(['gc-comment','gc-publish'].includes(t.stage)||(t.stage==='post'&&t.sub==='pubgov'))).length);
   set('#nav-media',Object.values(S.media).filter(m=>m.status!=='Done'&&m.status!=='Canceled').length);
   set('#nav-arch',Object.values(S.arch||{}).filter(a=>(a.status==='Requested'&&isRole('pm'))||(['Approved','In Progress'].includes(a.status)&&isRole('architect'))).length,true);
   set('#nav-outbox',Object.values(S.outbox).filter(m=>mailHeld()?m.status==='Held':['Queued','Failed'].includes(mailGroup(m))).length);
@@ -2846,7 +2848,7 @@ document.addEventListener('keydown',e=>{ if(e.key!=='Tab'||!S.panel||($('#modal-
   if(i<0&&a!==P){ e.preventDefault(); F[0].focus(); } else if(e.shiftKey&&(i===0||a===P)){ e.preventDefault(); F[F.length-1].focus(); } else if(!e.shiftKey&&i===F.length-1){ e.preventDefault(); F[0].focus(); } });
 function closePanel(){ S.panel=null; $('#panel').classList.remove('on'); $('#panel').setAttribute('aria-hidden','true'); $('#scrim').classList.remove('on'); document.documentElement.classList.remove('pnl-open');
   const o=pnlOpener; pnlOpener=null; if(o) setTimeout(()=>{ if(S.panel) return; const el=o.el&&o.el.isConnected?o.el:(o.open?$('#main [data-open="'+o.open+'"]'):null); if(el&&el.focus) el.focus({preventScroll:true}); },60); }
-const GOV_STAGES=['kickoff','gc-comment','gc-publish'];
+const GOV_STAGES=['gc-comment','gc-publish'];   /* Kickoff Approval is gone (Nov 28, 2026) */
 
 function stageActions(t){
   const A=[], g=govName(), sub=t.sub||'';
@@ -2858,7 +2860,7 @@ function stageActions(t){
   switch(t.stage){
     case 'approved': add('Start Work →',()=>startWork(t),'pri'); break;
     case 'cfp': add('Call for Participation Published →',()=>cfpDone(t),'pri'); break;
-    case 'kickoff': add('Record '+g+' Decision',()=>decide(t),'pri'); break;
+    case 'kickoff': add('Kickoff Meeting Held →',()=>kickoffHeld(t),'pri'); if(S.isStaff) add('No Kickoff Meeting: Skip',()=>kickoffSkip(t),'ghost'); break;
     case 'work': add('Submit for AI Review →',()=>submitAI(t),'pri'); add('Change Target Date',()=>changeTarget(t)); if((S.isStaff||isMine(t))&&!(t.cfp&&t.cfp.needed)&&typeof askCfp==='function') add('Ask for a Call for Participation',()=>askCfp(t),'ghost'); break;
     case 'aireview':
       add(sub==='reviewed'?'Run AI Review Again':'Run AI Review',()=>aiReview(t),sub==='reviewed'?'':'pri');
@@ -2889,7 +2891,7 @@ function stageActions(t){
       if(sub==='setup') add('Posted: Set Comment Dates →',()=>commentSetup(t),'pri');
       else { add('End Comment Period Now',()=>move(t,'post',{text:'Comment period closed early',dates:{commentEnd:today()}})); add('Change Dates',()=>commentSetup(t)); }
       break;
-    case 'post': add('Report What Came Back →',()=>postReport(t),'pri'); break;
+    case 'post': if(sub==='pubgov'){ if(S.isStaff) add('Record '+g+' Approval to Publish →',()=>pubGovLegacy(t),'pri'); } else add('Report What Came Back →',()=>postReport(t),'pri'); break;
     case 'gc-publish': add('Record '+g+' Decision',()=>decide(t),'pri'); break;
     case 'release': add('Mark Published →',()=>markPublished(t),'pri'); break;
     default: if(!STAGE_KEYS.includes(t.stage)) add('Done: Move On →',()=>move(t,nextStage(t),{text:stageDef(t.stage).name+' done'}),'pri');
@@ -2901,7 +2903,7 @@ function stageActions(t){
 function renderPanel(){
   const t=S.tickets[S.panel]; const P=$('#panel'); if(!t){ P.innerHTML=''; return; }
   const list=stages(); const ci=list.findIndex(s=>s.key===t.stage); const w=whoseMove(t); const d=t.dates||{};
-  const stageDates={approved:d.bet,cfp:d.cfpPublished,kickoff:d.kickoffGc,work:d.workStart,aireview:d.aiSubmitted,im:d.imSubmitted,awg:d.awgSubmitted,designation:d.designation,'gc-comment':d.gcComment,comment:d.commentStart,post:d.commentEnd,'gc-publish':d.postGc,release:d.published};
+  const stageDates={approved:d.bet,cfp:d.cfpPublished,kickoff:d.kickoffMeeting||d.kickoffGc,work:d.workStart,aireview:d.aiSubmitted,im:d.imSubmitted,awg:d.awgSubmitted,designation:d.designation,'gc-comment':d.gcComment,comment:d.commentStart,post:d.commentEnd,'gc-publish':d.postGc,release:d.published};
   const track=list.map((s,j)=>'<div class="tst '+(t.state==='published'||j<ci?'done':(j===ci?'cur':''))+'" title="'+esc(s.desc||'')+'"><i></i>'+keepLast(s.name)+(stageDates[s.key]?'<small>'+esc(fmtS(stageDates[s.key]))+'</small>':'')+'</div>').join('');
   const own=sameName(t.facilitator,viewer().name), edit=S.canWrite&&(S.isStaff||own);
   /* IM and AWG decide whether a submission needs their review (Nov 27), so their chair sees Skip even when the next move is the facilitator's */
@@ -2924,9 +2926,9 @@ function renderPanel(){
   };
   const sec=(id,title,inner,full,extra)=>'<div class="psec'+(full?' full':'')+'" data-sec="'+id+'"><h4>'+title+(extra||'')+'</h4>'+inner+(edit&&id!=='hist'&&id!=='stage'?'<div class="savebar"><button class="btn sm pri" data-save="'+id+'" type="button">Save</button><span class="dirty" hidden>Unsaved changes</span></div>':'')+'</div>';
   const details='<div class="kv">'+field('Work Request Name','name',t.name,'text',null,true)+field('Work Product Name','product',t.product)+field('Workgroup','workgroup',t.workgroup)+field('DWG or CoP','groupType',t.groupType,'select',['CoP','DWG'])+field('Facilitator','facilitator',t.facilitator,'select',facs)+field('Size','size',t.size,'select',(t.sizeScale==='hub'&&typeof HUB_SIZES!=='undefined')?HUB_SIZES.map(z=>[z[0],z[1]+' · '+z[2]]):SIZES)+field('Work Type','workType',t.workType,'select',['Initiative','Initiative Deliverable','Maintenance','Non-Initiative'])+field('Request Type','reqType',t.reqType,'select',['New','Update'])+field('MISMO Segment','segment',t.segment)+field('Part of RM Release','rmRelease',t.rmRelease)+field('Product Page Name','productPageName',t.productPageName)+field('Classification','classification',t.classification,'select',['Standard','Collateral'])+field('Summary','summary',t.summary,'area',null,true)+'</div>';
-  const dates='<div class="kv">'+field('Submitted','dates.submitted',d.submitted,'date')+field('Approved (BET)','dates.bet',d.bet,'date')+field('Work Start','dates.workStart',d.workStart,'date')+field('Target to Submit to IM','dates.targetIM',d.targetIM,'date')+field('AI Review Submitted','dates.aiSubmitted',d.aiSubmitted,'date')+field('IM Submitted','dates.imSubmitted',d.imSubmitted,'date')+field('IM Decision','dates.imDecision',d.imDecision,'date')+field('AWG Decision','dates.awgDecision',d.awgDecision,'date')+field(govName()+' Approval to Comment','dates.gcComment',d.gcComment,'date')+field('Comment Start','dates.commentStart',d.commentStart,'date')+field('Comment End','dates.commentEnd',d.commentEnd,'date')+field(govName()+' Approval to Publish','dates.postGc',d.postGc,'date')+field('Published','dates.published',d.published,'date')+field('Regulation / Mandate','dates.regulation',d.regulation,'date')+'</div>'+(t.targetChanges?'<div class="muted" style="font-size:12px;margin-top:8px">Target to IM has changed '+t.targetChanges+' time'+(t.targetChanges===1?'':'s')+'.</div>':'');
+  const dates='<div class="kv">'+field('Submitted','dates.submitted',d.submitted,'date')+field('Approved (BET)','dates.bet',d.bet,'date')+((t.cfp&&t.cfp.needed)||d.cfpPublished?field('Call for Participation Published','dates.cfpPublished',d.cfpPublished,'date')+field('Kickoff Meeting','dates.kickoffMeeting',d.kickoffMeeting,'date'):'')+field('Work Start','dates.workStart',d.workStart,'date')+field('Target to Submit to IM','dates.targetIM',d.targetIM,'date')+field('AI Review Submitted','dates.aiSubmitted',d.aiSubmitted,'date')+field('IM Submitted','dates.imSubmitted',d.imSubmitted,'date')+field('IM Decision','dates.imDecision',d.imDecision,'date')+field('AWG Decision','dates.awgDecision',d.awgDecision,'date')+field(govName()+' Approval to Comment','dates.gcComment',d.gcComment,'date')+field('Comment Start','dates.commentStart',d.commentStart,'date')+field('Comment End','dates.commentEnd',d.commentEnd,'date')+field(govName()+' Approval to Publish','dates.postGc',d.postGc,'date')+field('Published','dates.published',d.published,'date')+field('Regulation / Mandate','dates.regulation',d.regulation,'date')+'</div>'+(t.targetChanges?'<div class="muted" style="font-size:12px;margin-top:8px">Target to IM has changed '+t.targetChanges+' time'+(t.targetChanges===1?'':'s')+'.</div>':'');
   const L=t.links||{};
-  const links='<div class="kv">'+[['MISMO.org Product Page','productPage'],['Resource Library','resourceLibrary'],['Workgroup Page','workgroupPage'],['MISMO Connect Site','connect'],['Work Product File (SharePoint)','workFile'],['Comment Announcement','newsComment'],['CR or Final Announcement','newsFinal']].map(([l,k])=>'<div class="f"><label>'+esc(l)+(L[k]?' <a href="'+esc(L[k])+'" target="_blank" rel="noopener" style="text-transform:none;letter-spacing:0">Open</a>':'')+'</label>'+(edit?'<input data-k="links.'+k+'" value="'+esc(L[k]||'')+'" placeholder="https://">':'<div class="ro">'+esc(L[k]||'—')+'</div>')+'</div>').join('')+'</div>';
+  const links='<div class="kv">'+[['MISMO.org Product Page','productPage'],['Resource Library','resourceLibrary'],['Workgroup Page','workgroupPage'],['MISMO Connect Site','connect'],['Work Product File (SharePoint)','workFile'],['Call for Participation','newsCfp'],['Comment Announcement','newsComment'],['CR or Final Announcement','newsFinal']].map(([l,k])=>'<div class="f"><label>'+esc(l)+(L[k]?' <a href="'+esc(L[k])+'" target="_blank" rel="noopener" style="text-transform:none;letter-spacing:0">Open</a>':'')+'</label>'+(edit?'<input data-k="links.'+k+'" value="'+esc(L[k]||'')+'" placeholder="https://">':'<div class="ro">'+esc(L[k]||'—')+'</div>')+'</div>').join('')+'</div>';
   P.innerHTML='<div class="ph"><div class="row1"><span class="wr">'+esc(t.wr)+'</span>'+stateChip(t)+(pastTarget(t)?'<span class="chip bad">Past Target</span>':'')+'<button class="x" type="button" id="pclose" aria-label="Close">×</button></div><h2>'+esc(t.name)+'</h2><div class="sub">'+esc([t.workgroup,t.facilitator,(SIZES.find(s=>s[0]===t.size)||[])[1]].filter(Boolean).join(' · '))+'</div><div class="track">'+track+'</div></div>'+
    '<div class="pb"><div class="actbar"><div class="next"><div class="eyebrow">'+(t.state==='active'?'Next · '+esc(w.label||''):'Status')+'</div><b>'+esc(t.state==='active'?w.text:(t.state==='hold'?w.text:(String(stageDef(t.stage).name).toLowerCase()===String(t.state).toLowerCase()?stageDef(t.stage).name:stageDef(t.stage).name+' · '+String(t.state).replace(/^./,c=>c.toUpperCase()))))+'</b>'+(t.state==='active'&&stageAge(t)!=null?'<div class="why">'+stageAge(t)+(stageAge(t)===1?' day':' days')+(stageDef(t.stage).owner==='gov'?' with Governance':' in '+esc(stageDef(t.stage).name))+(movers(t).length?' · '+esc(movers(t).map(p=>p.name).join(', ')):'')+'</div>':'')+'</div>'+
    acts.map((a,i)=>'<button class="btn '+a.cls+'" data-act="'+i+'" type="button">'+esc(a.label)+'</button>').join('')+'</div>'+
@@ -3053,13 +3055,13 @@ async function decide(t){
   const g=govName(); const members=peopleFor('gov');
   const what={kickoff:'kick off the workgroup','gc-comment':'go out for public comment','gc-publish':'publish as '+(isStandard(t)?'a Candidate Recommendation':'Final')}[t.stage]||'approve';
   const body=fld('Decision',radios('out',['Approved','Not Approved','Deferred'],'Approved'))+fld('Decision Date',dateField('d',today()))+fld('How',radios('how',['Meeting','Electronic Vote'],'Meeting'))+
-    (members.length?fld('Each Member’s Vote','<div>'+members.map((p,i)=>'<div class="vote"><span class="nm">'+esc(p.name)+'</span>'+sel('m'+i,['Approve','Oppose','Abstain','Absent'],'Approve')+'</div>').join('')+'</div>'):fld('Votes',ta('votes','','e.g. 9 approve, 0 oppose, 1 abstain'),'Add '+g+' members in Settings to log each person’s vote.'))+(t.stage==='gc-comment'?fld('Approval to Publish','<label class="tog"><input type="checkbox" name="pub"> Also approved to publish as '+(isStandard(t)?'a Candidate Recommendation':'Final')+' if the comment period brings no material or significant changes</label>','Then, when the facilitator reports no material or significant changes, it goes straight to Release with no second approval.'):'')+fld('Notes',ta('note',''));
+    (members.length?fld('Each Member’s Vote','<div>'+members.map((p,i)=>'<div class="vote"><span class="nm">'+esc(p.name)+'</span>'+sel('m'+i,['Approve','Oppose','Abstain','Absent'],'Approve')+'</div>').join('')+'</div>'):fld('Votes',ta('votes','','e.g. 9 approve, 0 oppose, 1 abstain'),'Add '+g+' members in Settings to log each person’s vote.'))+(t.stage==='gc-comment'?'<p class="muted" style="margin:0 0 10px">Approving it for comment also approves publishing it as '+(isStandard(t)?'a Candidate Recommendation':'Final')+' if the comment period brings no material or significant changes. With material or significant changes it goes back to In Work and comes through again.</p>':'')+fld('Notes',ta('note',''));
   const v=await modal({title:g+' Decision',text:'Approval to '+esc(what)+': '+esc(t.name),ok:'Record Decision',body});
   if(!v) return; const x=clone(t); const mem={}; members.forEach((p,i)=>mem[p.name]=v['m'+i]);
   const rec={stage:t.stage,date:v.d||today(),method:v.how,outcome:v.out,members:mem,tally:v.votes||'',note:v.note||'',by:S.me.name||''};
   x.votes=[...(x.votes||[]),rec];
   const dk={kickoff:'kickoffGc','gc-comment':'gcComment','gc-publish':'postGc'}[t.stage];
-  const pre=t.stage==='gc-comment'&&v.out==='Approved'&&!!v.pub; if(pre){ rec.publishIfNoChanges=true; x.publishIfNoChanges={date:rec.date,by:S.me.name||''}; }
+  const pre=t.stage==='gc-comment'&&v.out==='Approved';   /* Nov 28, 2026 (Jonna): approval to comment is approval to publish if nothing material changes */ if(pre){ rec.publishIfNoChanges=true; x.publishIfNoChanges={date:rec.date,by:S.me.name||''}; }
   if(v.out==='Approved'){ x.dates=Object.assign({},x.dates,{[dk]:rec.date}); const nx=nextStage(x); await move(x,nx,{text:g+' approved to '+what+(pre?', and to publish as '+(isStandard(t)?'a Candidate Recommendation':'Final')+' if there are no material or significant changes':'')+' ('+fmt(rec.date)+')',note:v.note}); }
   /* Kickoff not approved: the work never starts; it goes back to Approved – Set Up for staff. Comment or publish not approved: back to In Work. */
   else if(v.out==='Not Approved'&&t.stage==='kickoff'){ await move(x,'approved',{text:g+' did not approve kicking off the workgroup ('+fmt(rec.date)+'); back to Approved – Set Up',note:v.note}); }
@@ -3078,12 +3080,13 @@ async function commentSetup(t){
 }
 async function postReport(t){
   const pp=t.publishIfNoChanges, g=govName(), as=isStandard(t)?'a Candidate Recommendation':'Final';
-  const v=await modal({title:'What Came Back from Comment',text:esc(t.name)+'. '+(pp?esc(g)+' already approved publishing it as '+as+(pp.date?' ('+esc(fmt(pp.date))+')':'')+' if there are no material or significant changes, so with none it goes straight to Release.':'With no material changes it goes to Governance for approval to publish.')+' With material or significant changes it goes back to In Work for a second comment period.',ok:'Save',body:fld('Comment Results',radios('r',[['none','No comments received'],['nochange','Comments received, no material changes'],['change','Material or significant changes needed']],'none'))+(!pp&&S.isStaff?fld('Approval to Publish','<label class="tog"><input type="checkbox" name="pre"> '+esc(g)+' already approved publishing it if there are no material or significant changes</label>'):'')+fld('Notes',ta('note',''))});
+  const v=await modal({title:'What Came Back from Comment',text:esc(t.name)+'. '+(pp?esc(g)+' already approved publishing it as '+as+(pp.date?' ('+esc(fmt(pp.date))+')':'')+' if there are no material or significant changes, so with none it goes straight to Publish and Release.':'It was approved for comment before approval to publish was part of that, so with no material changes it waits for '+esc(g)+'’s approval to publish.')+' With material or significant changes it goes back to In Work and comes through the reviews and '+esc(g)+' again.',ok:'Save',body:fld('Comment Results',radios('r',[['none','No comments received'],['nochange','Comments received, no material changes'],['change','Material or significant changes needed']],'none'))+(!pp&&S.isStaff?fld('Approval to Publish','<label class="tog"><input type="checkbox" name="pre"> '+esc(g)+' already approved publishing it if there are no material or significant changes</label>'):'')+fld('Notes',ta('note',''))});
   if(!v) return; const x=clone(t); x.commentReport={none:'Received No Comments',nochange:'Received Comments/No Changes Needed',change:'Received Comments/Changes Needed'}[v.r];
   if(v.r==='change'){ x.commentRound=(x.commentRound||1)+1; x.dates=Object.assign({},x.dates,{commentStart:'',commentEnd:''}); await move(x,'work',{text:'Material changes from comment; back to In Work for a second comment period',note:v.note}); }
   else if(pp||v.pre){ if(!pp) x.publishIfNoChanges={date:(x.dates&&x.dates.gcComment)||'',by:S.me.name||'',later:true}; x.dates=Object.assign({},x.dates,{postGc:today()});
     await move(x,nextStage(x,'gc-publish'),{text:x.commentReport+'; going out as '+as+' with no second approval: '+g+' approved publishing it'+(x.publishIfNoChanges.date?' on '+fmt(x.publishIfNoChanges.date):'')+' if there were no material or significant changes',note:v.note}); }
-  else await move(x,nextStage(x),{text:x.commentReport+'; ready for '+govName()+' approval to publish as '+(isStandard(x)?'Candidate Recommendation':'Final'),note:v.note});
+  else if(stages().some(s=>s.key==='gc-publish')) await move(x,nextStage(x),{text:x.commentReport+'; ready for '+govName()+' approval to publish as '+(isStandard(x)?'Candidate Recommendation':'Final'),note:v.note});
+  else { x.sub='pubgov'; hist(x,x.commentReport+'; waiting for '+g+'’s approval to publish as '+(isStandard(x)?'a Candidate Recommendation':'Final')+' (approved for comment before approval to publish was part of it)',{note:v.note}); await saveTicket(x,'Saved',clone(t)); }
 }
 async function markPublished(t){
   const wpGet={f:null};
@@ -3620,7 +3623,7 @@ function wireArch(m){
   /* ---------- the process, from the same settings the MMS uses ---------- */
   function proc(process) { var p = process || {}; return (p.presets && p.presets[p.active]) || { stages: [], gov: 'GC' }; }
   function stageName(P, k) { var s = (P.stages || []).find(function (x) { return x.key === k; }); return s ? s.name : (k === 'published' ? 'Published' : k); }
-  var ENTRY = { approved: ['bet', 'submitted'], cfp: ['bet'], kickoff: ['cfpPublished', 'bet'], work: ['workStart', 'kickoffGc', 'bet'], aireview: ['aiSubmitted'], im: ['imSubmitted', 'aiDecision'], awg: ['awgSubmitted', 'imDecision'], designation: ['awgDecision'], 'gc-comment': ['designation', 'awgDecision'], comment: ['commentStart', 'commentPublished', 'gcComment'], post: ['commentEnd'], 'gc-publish': ['commentEnd', 'postGc'], release: ['postGc'] };
+  var ENTRY = { approved: ['bet', 'submitted'], cfp: ['bet'], kickoff: ['cfpPublished', 'bet'], work: ['workStart', 'kickoffMeeting', 'kickoffGc', 'bet'], aireview: ['aiSubmitted'], im: ['imSubmitted', 'aiDecision'], awg: ['awgSubmitted', 'imDecision'], designation: ['awgDecision'], 'gc-comment': ['designation', 'awgDecision'], comment: ['commentStart', 'commentPublished', 'gcComment'], post: ['commentEnd'], 'gc-publish': ['commentEnd', 'postGc'], release: ['postGc'] };
   // work brought over from Smartsheet was stamped with its IM or work start date: use the date it entered its current stage
   function stageAge(t, today) { var d = t.dates || {}, imp = t.importedAt && t.source === 'smartsheet' && t.stageSince === (d.imSubmitted || d.workStart || t.importedAt), since = t.stageSince;
     if (!since || imp) { var c = (ENTRY[t.stage] || []).map(function (k) { return d[k]; }).filter(function (x) { return x && x <= today; }).sort(); since = c.length ? c[c.length - 1] : (t.importedAt || t.stageSince || d.workStart || ''); }
@@ -3658,7 +3661,7 @@ function wireArch(m){
     switch (t.stage) {
       case 'approved': return { role: 'staff', text: 'Set the start date, size and target' };
       case 'cfp': return sub === 'published' ? { role: 'staff', text: 'Confirm the Call for Participation is out' } : { role: 'media', text: 'Draft and publish the Call for Participation' };
-      case 'kickoff': return { role: 'gov', text: g + ' decision to kick off the workgroup' };
+      case 'kickoff': return { role: 'facilitator', text: 'Hold the kickoff meeting (the MMS records it from Meeting Trackers)' };
       case 'work': return { role: 'facilitator', text: 'Build the work product; submit for AI Review when ready' };
       case 'aireview':
         if (sub === 'updates') return { role: 'facilitator', text: 'Make the updates AI Review found, then resubmit' };
@@ -3680,7 +3683,8 @@ function wireArch(m){
         if (!L.resourceLibrary) return { role: 'website', text: 'Open for comment until ' + e + ': add the Resource Library link so members can open it' };
         if (!c.text) return { role: 'facilitator', text: 'Open for comment until ' + e + ': write the Comment Period Card (what the website says about it)' };
         return { role: '', text: 'Open for comment until ' + e }; })();
-      case 'post': return { role: 'facilitator', text: t.finalFiles ? 'Report what came back from comment' : 'Put the license language in the files and Choose the Final Files, then report what came back from comment' };
+      case 'post': if (sub === 'pubgov') return { role: 'gov', text: g + ' approval to publish as ' + (/standard/i.test(t.classification || '') ? 'Candidate Recommendation' : 'Final') + ' (approved for comment before approval to publish was part of it)' };
+        return { role: 'facilitator', text: t.finalFiles ? 'Report what came back from comment' : 'Put the license language in the files and Choose the Final Files, then report what came back from comment' };
       case 'gc-publish': return { role: 'gov', text: g + ' approval to publish as ' + (/standard/i.test(t.classification || '') ? 'Candidate Recommendation' : 'Final') };
       case 'release': return { role: 'website', text: 'Publish the pages and announcement' };
     }
@@ -4235,9 +4239,9 @@ VIEWS.all=function(){
 const MEDIA_IC={'Call for Participation':'M4 11v2a1 1 0 001 1h2l5 4V6L7 10H5a1 1 0 00-1 1zM16 8a5 5 0 010 8','LinkedIn Post':'M4 4h16v16H4zM8 10v6M8 7v.01M12 16v-3a2 2 0 014 0v3M12 10v6'};
 VIEWS.media=function(){
   const M=Object.values(S.media).filter(m=>m&&m.status!=='Canceled').sort((a,b)=>(b.requested||'').localeCompare(a.requested||''));
-  const mc=m=>'<div class="mcard" style="--sc:'+(m.status==='Done'?'var(--good)':m.status==='In Progress'?'var(--c1)':'var(--c2)')+'"><div class="mc-top"><span class="mc-ic"><svg viewBox="0 0 24 24"><path d="'+(MEDIA_IC[m.kind]||'M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z')+'"/></svg></span><b>'+esc(m.kind)+'</b><span class="muted">'+esc(fmtS(m.requested))+'</span></div>'+(m.readyToPost&&m.pressRelease!==false&&/announcement/i.test(m.kind)?'<span class="mc-tag go">Ready to Post'+(m.readyAt?' · '+esc(fmtS(m.readyAt)):'')+'</span>':m.draftEarly?'<span class="mc-tag">Draft Now · Post at Release</span>':'')+((S.tickets[m.ticket]||{}).stage==='comment'&&(S.tickets[m.ticket]||{}).state==='active'?'<span class="mc-tag cmt">Out for Comment'+(((S.tickets[m.ticket]||{}).dates||{}).commentEnd?' · closes '+esc(fmtS(S.tickets[m.ticket].dates.commentEnd)):'')+'</span>':'')+'<div class="mc-wr" data-open="'+esc(m.ticket)+'">'+esc(m.wr)+' '+esc(m.name)+'</div><div class="mc-tx">'+esc(m.text||'')+'</div>'+(m.link?'<a href="'+esc(m.link)+'" target="_blank" rel="noopener" class="mc-ln">View the post ↗</a>':'')+'<div class="mc-acts"><button class="btn sm" data-mform="'+esc(m.id)+'" type="button">Open Request Form</button>'+(S.canWrite&&(S.isStaff||isRole('media'))&&m.status!=='Done'?'<button class="btn sm ghost" data-media="'+esc(m.id)+'" type="button">Update</button>':'')+'</div></div>';
+  const mc=m=>'<div class="mcard" style="--sc:'+(m.status==='Done'?'var(--good)':m.status==='In Progress'?'var(--c1)':'var(--c2)')+'"><div class="mc-top"><span class="mc-ic"><svg viewBox="0 0 24 24"><path d="'+(MEDIA_IC[m.kind]||'M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z')+'"/></svg></span><b>'+esc(m.kind)+'</b><span class="muted">'+esc(fmtS(m.requested))+'</span></div>'+(m.readyToPost&&m.pressRelease!==false&&/announcement/i.test(m.kind)?'<span class="mc-tag go">Ready to Post'+(m.readyAt?' · '+esc(fmtS(m.readyAt)):'')+'</span>':m.draftEarly?'<span class="mc-tag">Draft Now · Post at Publish and Release</span>':'')+((S.tickets[m.ticket]||{}).stage==='comment'&&(S.tickets[m.ticket]||{}).state==='active'?'<span class="mc-tag cmt">Out for Comment'+(((S.tickets[m.ticket]||{}).dates||{}).commentEnd?' · closes '+esc(fmtS(S.tickets[m.ticket].dates.commentEnd)):'')+'</span>':'')+'<div class="mc-wr" data-open="'+esc(m.ticket)+'">'+esc(m.wr)+' '+esc(m.name)+'</div><div class="mc-tx">'+esc(m.text||'')+'</div>'+(m.link?'<a href="'+esc(m.link)+'" target="_blank" rel="noopener" class="mc-ln">View the post ↗</a>':'')+'<div class="mc-acts"><button class="btn sm" data-mform="'+esc(m.id)+'" type="button">Open Request Form</button>'+(S.canWrite&&(S.isStaff||isRole('media'))&&m.status!=='Done'?'<button class="btn sm ghost" data-media="'+esc(m.id)+'" type="button">Update</button>':'')+'</div></div>';
   const todo=M.filter(m=>m.status!=='Done'&&m.status!=='In Progress'), ip=M.filter(m=>m.status==='In Progress'), done=M.filter(m=>m.status==='Done');
-  return '<div class="pagehead slim"><div><h1>MISMO Media Requests</h1><div class="sub">Calls for Participation and release announcements the MMS asks for on its own at the right stage. Nothing for a comment period (no press release, no LinkedIn post); the Final or Candidate Recommendation press release is drafted while it’s out for comment and posted at Release.</div></div><div class="acts"><a class="btn" href="https://resources.mismo.org/forms/request/" target="_blank" rel="noopener">MISMO Media Request Form ↗</a></div></div>'+
+  return '<div class="pagehead slim"><div><h1>MISMO Media Requests</h1><div class="sub">Calls for Participation and release announcements the MMS asks for on its own at the right stage. Nothing for a comment period (no press release, no LinkedIn post); the Final or Candidate Recommendation press release is drafted while it’s out for comment and posted at Publish and Release.</div></div><div class="acts"><a class="btn" href="https://resources.mismo.org/forms/request/" target="_blank" rel="noopener">MISMO Media Request Form ↗</a></div></div>'+
     (M.length?lanesHtml('media',[{key:'todo',title:'To Do',n:todo.length,c:'var(--c2)',items:todo.map(mc)},{key:'ip',title:'In Progress',n:ip.length,c:'var(--c1)',items:ip.map(mc)},{key:'done',title:'Done',n:done.length,c:'var(--good)',sub:'Most recent first',items:done.map(mc)}],'var(--lt-media)',190):'<div class="empty">No requests yet. They’re made automatically when work reaches Call for Participation, Comment Period and Release. Work brought over from the old Smartsheet MMS was already past those steps, so it has none; the next ones are below.</div>'+mediaAhead());
 };
 /* with no requests yet, show the work that will ask MISMO Media for something next */
@@ -4826,7 +4830,11 @@ function autoLinks(t){
   /* the product page, when its name is already a web address */
   if(/^https?:\/\//i.test(t.productPageName||'')) set('productPage',t.productPageName);
   /* announcements, from MISMO Media once they carry a link */
-  Object.values(S.media||{}).filter(m=>m.ticket===t.id&&m.link).forEach(m=>{ if(/comment/i.test(m.kind+' '+m.text)) set('newsComment',m.link); else if(/release|final|publish|announce/i.test(m.kind+' '+m.text)) set('newsFinal',m.link); });
+  /* a Call for Participation's link is its own (Nov 28, 2026: its request says "publish", so it used to land in CR or Final Announcement) */
+  const M=Object.values(S.media||{}).filter(m=>m.ticket===t.id&&m.link), isCfp=m=>m.kind==='Call for Participation';
+  M.forEach(m=>{ if(isCfp(m)) set('newsCfp',m.link); else if(/comment/i.test(m.kind+' '+m.text)) set('newsComment',m.link); else if(/release|final|publish|announce/i.test(m.kind+' '+m.text)) set('newsFinal',m.link); });
+  /* and one put there that way before is taken back out */
+  if(L.newsFinal&&M.some(m=>isCfp(m)&&m.link===L.newsFinal)&&!M.some(m=>!isCfp(m)&&m.link===L.newsFinal)){ if(!L.newsCfp) L.newsCfp=L.newsFinal; delete L.newsFinal; filled.push('newsFinal'); }
   /* the comment form, for anything at or past comment */
   if(['comment','post','gc-publish','release','published'].includes(t.stage)||t.state==='published') set('commentForm','https://resources.mismo.org/forms/comment/?wr='+encodeURIComponent(t.wr));
   if(t.hubId) set('hub','https://resources.mismo.org/initiative-hub/work-requests.html#'+encodeURIComponent(t.hubId));
@@ -5196,7 +5204,7 @@ function wrFacts(t){
 }
 function wrLinkChips(t){
   const L=Object.assign({},t.links||{});
-  const N=[['productPage','MISMO.org Product Page'],['resourceLibrary','Resource Library'],['workgroupPage','Workgroup Page'],['connect','MISMO Connect Site'],['workFile','Work Product File'],['newsComment','Comment Announcement'],['newsFinal','CR or Final Announcement'],['commentForm','Comment Form'],['hub','Initiative Hub Request']].filter(([k])=>L[k]);
+  const N=[['productPage','MISMO.org Product Page'],['resourceLibrary','Resource Library'],['workgroupPage','Workgroup Page'],['connect','MISMO Connect Site'],['workFile','Work Product File'],['newsCfp','Call for Participation'],['newsComment','Comment Announcement'],['newsFinal','CR or Final Announcement'],['commentForm','Comment Form'],['hub','Initiative Hub Request']].filter(([k])=>L[k]);
   return '<div class="psec full wh-links"><h4>Links'+(S.canWrite?'<span class="sp"><button type="button" class="btn sm ghost" data-ptab="links">'+(N.length?'Edit Links':'+ Add a Link')+'</button></span>':'')+'</h4>'+
     (N.length?'<div class="wh-chips">'+N.map(([k,l])=>'<a class="wh-chip" href="'+esc(L[k])+'" target="_blank" rel="noopener">'+whIc('link')+esc(l)+'<span>↗</span></a>').join('')+'</div>':'<div class="lead-empty">No links yet. They fill in on their own as the work moves along.</div>')+'</div>';
 }
@@ -7508,7 +7516,7 @@ const HELP_ROLES=[
   ['imawg','IM and AWG Chairs','You chair or facilitate the IM and AWG calls and record what they decided.'],
   ['member','IM and AWG Members','You read submissions before the call and vote on it.'],
   ['approver','License Designator','You set the license designation after AWG; it goes straight to Governance.'],
-  ['gov','Governance','Your committee approves kickoff, comment and publishing.'],
+  ['gov','Governance','Your committee approves work for comment, and to publish if comment brings no material changes.'],
   ['media','MISMO Media','You write the Calls for Participation, posts and announcements.'],
   ['pm','Program Manager and Architect','You approve and work Architecture Help requests.'],
   ['website','Website Admin','You post comment periods and releases on mismo.org.']
@@ -7537,13 +7545,13 @@ const HELP_TOPICS={
     ['IM Review and AWG Review open in their own tab, so the MMS stays where you left it.','The browser’s Back button goes to the last page you were on and closes an open panel or pop-up first. It never undoes a change.'],
     []],
   path:['How a Work Request Moves','*',
-    'There are five phases and thirteen steps. Each step has an owner, and the MMS shows who that is on every card.',
-    ['Getting Started: Approved – Set Up (MISMO staff), Call for Participation (MISMO Media), Kickoff Approval (Governance).',
+    'There are five phases and twelve steps. Each step has an owner, and the MMS shows who that is on every card.',
+    ['Getting Started: Approved – Set Up (MISMO staff), Call for Participation if one is asked for (MISMO Media), Kickoff Meeting if a new group is forming (facilitator; work in an existing group skips it).',
      'Building: In Work and AI Review (facilitator).',
      'In Review: IM Review (IM chair and facilitator), AWG Review (AWG chair and facilitator), License Designation (Jonna).',
-     'Comment: {gov} Approval to Comment (Governance), Comment Period (website), Post-Comment (facilitator).',
-     'Publishing: {gov} Approval to Publish (Governance), Release (MISMO Media and the website).'],
-    ['Steps that move on their own: IM to AWG, AWG to License Designation, and Comment Period to Post-Comment when the period ends.','The Resource Center has a clickable version of this path with what happens at each step.'],
+     'Comment: {gov} Approval to Comment and Publish (Governance: it also approves publishing if the comment period brings no material or significant changes), Comment Period (website), Post-Comment (facilitator).',
+     'Publishing: Publish and Release (MISMO Media and the website). With material or significant changes from comment, the work goes back to In Work and comes through Post-Comment again.'],
+    ['Steps that move on their own: Call for Participation when MISMO Media publishes it, Kickoff Meeting from Meeting Trackers, IM to AWG, AWG to License Designation, and Comment Period to Post-Comment when the period ends.','The Resource Center has a clickable version of this path with what happens at each step.'],
     [['Open the Step-by-Step Path','rc:flow']]],
   queue:['My Queue: What’s Waiting on You','facilitator staff approver media pm website',
     'My Queue lists every work request where it is your turn, oldest and most overdue first.',
@@ -7660,7 +7668,7 @@ const HELP_TOPICS={
     ['The number on Architecture Help is what is waiting on you, if you are the Program Manager or the Architect.','Linking a task to the wrong work request? Open it and pick the right one, or unlink it.'],
     [['Open Architecture Help','arch']]],
   mediareq:['MISMO Media Requests','media staff facilitator',
-    'The MMS asks MISMO Media for a Call for Participation or a release announcement at the right step, on its own. A comment period gets nothing (no press release, no LinkedIn post). While the work is out for comment, MISMO Media is asked to draft and finalize the Final or Candidate Recommendation press release (Draft Now · Post at Release); it turns Ready to Post when the work reaches Release. Within half an hour MISMO Media also gets the facts a press release is drafted from: the name, summary, status, license, links and the workgroup’s leaders.',
+    'The MMS asks MISMO Media for a Call for Participation or a release announcement at the right step, on its own. A comment period gets nothing (no press release, no LinkedIn post). While the work is out for comment, MISMO Media is asked to draft and finalize the Final or Candidate Recommendation press release (Draft Now · Post at Publish and Release); it turns Ready to Post when the work reaches Publish and Release. Within half an hour MISMO Media also gets the facts a press release is drafted from: the name, summary, status, license, links and the workgroup’s leaders. When MISMO Media publishes a Call for Participation or a release announcement, the MMS records it on its own (the request marked Done with the link; a Call for Participation also saves its publish date and link on the work request and moves the work on).',
     ['Open MISMO Media to see every request and its status: To Do, In Progress and Done.',
      'Click Open Request Form to copy the request and open the MISMO Media Request Form.',
      'Click Update to set it to In Progress, add the link, and set it to Done when it is published.'],
@@ -7701,11 +7709,11 @@ const HELP_TOPICS={
     ['Either way, the facilitator sees the answer and it is logged.'],
     [['Open My Queue','mine']]],
   govrec:['Recording Governance Approvals','staff gov',
-    'Governance approves kickoff, comment and publishing. MISMO staff record those approvals in the MMS.',
+    'Governance approves work for comment, and in the same decision to publish it if the comment period brings no material or significant changes. MISMO staff record the approval in the MMS.',
     ['Open Governance to see what is waiting on the committee, grouped by approval.',
      'After the meeting, click Record Decision on each one and enter the outcome and the votes.',
      'Approved work moves on to the next step by itself.',
-     'Approval to comment can include approval to publish: tick Also approved to publish if Governance approved publishing as Final (collateral) or Candidate Recommendation (standard) when the comment period brings no material or significant changes. Then, when the facilitator reports none, it goes straight to Release.'],
+     'Approval to comment is also approval to publish, as Final (collateral) or Candidate Recommendation (standard), if the comment period brings no material or significant changes: when the facilitator reports none, it goes straight to Publish and Release. With material or significant changes it goes back to In Work and through the reviews and Governance again.'],
     ['The Governance number on the left rail is what is waiting on the committee.'],
     [['Open Governance','governance']]],
   settings:['Settings','staff',
@@ -7769,7 +7777,7 @@ const HELP_TOPICS={
     [['Open My Queue','mine']]],
   govmem:['What Governance Sees','gov',
     'You can look at any work request in the MMS, but you do not have to do anything in it.',
-    ['Governance shows what is waiting on the committee: kickoff, approval to comment and approval to publish.',
+    ['Governance shows what is waiting on the committee: approval to comment and publish.',
      'Click a work request to read its details and documents before the meeting.',
      'MISMO staff record the committee’s decision after the meeting.'],
     [],
@@ -7911,20 +7919,22 @@ const RC2_GROUPS=[
     ['Business Glossary','Look up MISMO terms','https://resources.mismo.org/glossary/console/','M4 6h16M4 12h10M4 18h7'],
     ['MISMO.org','The public website','https://www.mismo.org/','M12 2a10 10 0 100 20 10 10 0 000-20zM2 12h20']]]
 ];
+/* Nov 28, 2026 (Jonna): steps 2 and 3 only happen for some work */
+const FLOW_IF={cfp:'if requested',kickoff:'if a new group'};
 const RC2_STAGE_HOW={
   approved:['Work approved in the Initiative Hub starts on its own, on the Hub’s size, with the Target to Submit to IM at the halfway point. Work added by hand: set the start date, size and target with Start Work.','The facilitator or MISMO staff can still ask for a Call for Participation from the work request.'],
-  cfp:['Write and publish the Call for Participation.','MISMO Media gets the request, with the facts for the press release, on its own.'],
-  kickoff:['Approve kicking off the Development Workgroup.','Staff record the decision; approved work moves to In Work.'],
+  cfp:['Write and publish the Call for Participation.','MISMO Media gets the request, with the facts for the press release, on its own. Once MISMO Media publishes it, the MMS records the publish date and the link and moves the work back to In Work on its own; MISMO staff can still record it by hand.'],
+  kickoff:['Hold the new group’s kickoff meeting, after its Call for Participation. Work in an existing group skips this step.','The MMS records the kickoff from the group’s first meeting in Meeting Trackers and moves the work to In Work. The facilitator can also record it by hand.'],
   work:['Build the work product and keep the target date current.','Reminders before the target and when it passes.'],
   aireview:['Finish any Architecture Help, submit for AI Review, make the fixes, then send it to IM.','Claude reviews it in minutes and lists fixes and suggestions.'],
   im:['The facilitator runs the Reference Model QC and sends it to IM. On the IM call, Colleen and Erin agree with or correct the draft for each row and record IM’s decision.','Approved goes to AWG on its own; returned goes back to the facilitator.'],
   awg:['AWG reviews and votes on the call.','Approved goes to License Designation with a recommendation.'],
   designation:['Jonna approves the recommended designation (one per part, if it has parts).','The recommendation is drawn from past designations of the same kind.'],
-  'gc-comment':['Governance approves it for public comment.','Staff record the vote; approved work goes to the website.'],
+  'gc-comment':['Governance approves it for public comment, and to publish if the comment period brings no material or significant changes.','Staff record the vote; approved work goes to the website for comment.'],
   comment:['Starts the day the Resource Library link is added: 30 days, on mismo.org with the approved card; no press release or LinkedIn post; MISMO Media starts drafting the Final or Candidate Recommendation press release.','Moves to Post-Comment by itself when the period ends.'],
-  post:['Report what came back from the comment period.','Comments from the website form land on the work request. If Governance already approved publishing when there are no material or significant changes, a report of none sends it straight to Release.'],
+  post:['Report what came back from the comment period: no material or significant changes, or changes needed.','Comments from the website form land on the work request. With no material or significant changes it goes straight to Publish and Release (Governance approved publishing at step 9). With changes needed it goes back to In Work and comes through step 11 again.'],
   'gc-publish':['Governance approves it to publish.','Staff record the vote; approved work goes to Release.'],
-  release:['Announce it, then Mark Published.','Mark Published also lists it on the website’s Find a Work Product with its public files (members-only products are listed without files); it is posted within half an hour. The press release MISMO Media drafted during the comment period turns Ready to Post, with the facts for it, on its own. The published work request shows its share link (www.mismo.org/standards-resources?get=<website id>) with a Copy button, for press releases and emails; the website id never changes once listed.']
+  release:['Choose the Final Files, announce it, then Mark Published.','Mark Published also lists it on the website’s Find a Work Product with its public files (members-only products are listed without files); it is posted within half an hour. The press release MISMO Media drafted during the comment period turns Ready to Post, with the facts for it, on its own. The published work request shows its share link (www.mismo.org/standards-resources?get=<website id>) with a Copy button, for press releases and emails; the website id never changes once listed.']
 };
 const GOV_DESC={'Business Executive Team (BET)':'Approves new work and sets priorities.','Residential Standards Governance Committee':'Governs residential standards.','Commercial Standards Governance Committee':'Governs commercial standards.','Council of Chairs':'Workgroup and community chairs.','Education Council':'Guides MISMO education.'};
 function rc2Tile(x,c){ const [n,d,u,ic]=x, int=/^go:/.test(u);
@@ -7956,7 +7966,7 @@ VIEWS.resources=function(){
     '<section class="card rc2-mini"><h3>Comment Periods Closing</h3>'+(soon.length?soon.map(t=>'<button type="button" class="rc2-cl" data-open="'+esc(t.id)+'"><span><b>'+esc(t.wr||'')+'</b> '+esc(t.name||'')+'</span><em>'+esc(fmtS(t.dates.commentEnd))+'</em></button>').join(''):'<div class="lead-empty">Nothing open for comment.</div>')+'</section>'+
     '<section class="card rc2-mini"><h3>Help for '+esc(helpFor(HELP_ROLES.find(r=>r[0]===role)||HELP_ROLES[0]))+'</h3>'+pop.map(k=>'<button type="button" class="rc2-cl" data-hq2="'+k+'"><span>'+esc(HELP_TOPICS[k][0])+'</span><em>→</em></button>').join('')+'</section></div>'; }
   else if(tab==='flow'){ const sel=S.rcStage&&stageDef(S.rcStage)&&stages().some(s=>s.key===S.rcStage)?S.rcStage:stages()[0].key, sd=stageDef(sel), idx=stageIndex(sel), n=act.filter(t=>t.stage===sel), how=RC2_STAGE_HOW[sel]||['',''];
-    const flow='<div class="flow">'+PHASES.filter(ph=>phaseStages(ph).length).map(ph=>'<div class="fl-ph" style="--lc:'+ph.c+'"><div class="fl-pn">'+esc(ph.name)+'</div><div class="fl-st">'+phaseStages(ph).map(s=>'<button type="button" class="fl-s'+(s.key===sel?' on':'')+'" data-rcs="'+s.key+'" style="--sc:'+s.color+'"><span class="fl-n">'+(stageIndex(s.key)+1)+'</span>'+esc(s.name)+'</button>').join('')+'</div></div>').join('<span class="fl-a">›</span>')+'</div>';
+    const flow='<div class="flow">'+PHASES.filter(ph=>phaseStages(ph).length).map(ph=>'<div class="fl-ph" style="--lc:'+ph.c+'"><div class="fl-pn">'+esc(ph.name)+'</div><div class="fl-st">'+phaseStages(ph).map(s=>'<button type="button" class="fl-s'+(s.key===sel?' on':'')+'" data-rcs="'+s.key+'" style="--sc:'+s.color+'"><span class="fl-n">'+(stageIndex(s.key)+1)+'</span>'+(FLOW_IF[s.key]?'<span>'+esc(s.name)+'<small style="display:block;font-size:10.5px;font-weight:500;opacity:.75">'+FLOW_IF[s.key]+'</small></span>':esc(s.name))+'</button>').join('')+(ph.key==='publish'&&stages().some(x=>x.key==='post')?'<div class="fl-loop" style="font-size:11.5px;line-height:1.45;color:var(--ink-3);padding:8px 4px 0">Material or significant changes from comment? Back to 4, In Work, and through 11 again; Governance approves it again at 9.</div>':'')+'</div></div>').join('<span class="fl-a">›</span>')+'</div>';
     const own=sd.owner==='gov'?govName():(ROLE_LABEL[sd.owner]||'');
     body='<div class="card rc2-flow"><div class="rc2-demo"><span>The training tour: the real MMS with one practice work request, from the Initiative Hub to publication. A pointer shows each button and a bubble says what happens, with the emails the MMS sends.</span><a class="btn sm" href="https://resources.mismo.org/mms/journey/" target="_blank" rel="noopener">Open the Work Request Journey ↗</a></div>'+flow+'<div class="rc2-sd" style="--sc:'+sd.color+'"><div class="rc2-sdh"><div><div class="fl-dk">Step '+(idx+1)+' of '+stages().length+' · '+esc(own)+'</div><h3>'+esc(sd.name)+'</h3><p>'+esc(sd.desc||'')+'</p></div><div class="rc2-now"><b>'+n.length+'</b><span>here now</span></div></div>'+
       '<div class="rc2-how"><div><b>What People Do</b><p>'+esc(how[0])+'</p></div><div><b>What Happens on Its Own</b><p>'+esc(how[1])+'</p></div></div>'+
@@ -9111,6 +9121,75 @@ const _queueMailBrand=queueMail;
 queueMail=async function(m){
   if(m&&!m.html&&!m.noBrand){ try{ const h=mailBrandHtml(m); if(h) m=Object.assign({},m,{html:h}); }catch(e){ console.warn('mail brand',e); } }
   return _queueMailBrand(m); };
+/* ---------- How work moves, from Nov 28, 2026 (Jonna) ----------
+   1 Approved · 2 Call for Participation, if one was asked for · 3 Kickoff Meeting, if a new group is forming (work in an
+   existing group skips it) · 4 In Work through 11 Post-Comment as before, where 9, Governance Approval to Comment and
+   Publish, also approves publishing if the comment period brings no material or significant changes · then Publish and
+   Release. With material or significant changes it goes back to 4 and through 11 again.
+   Kickoff Approval and the separate Governance Approval to Publish are gone. The process is stored in the MMS's settings,
+   so the stored copy is brought up to date here (on screen at once; saved once by a MISMO staff tab). */
+const PROCESS_V2='2026-11-28';
+function processV2Preset(pr){
+  if(!pr||!pr.stages||pr.v2===PROCESS_V2) return pr;
+  const base={}; baseStages('Governance').forEach(s=>{ base[s.key]=s; });
+  pr.stages.forEach(s=>{
+    if(s.key==='kickoff'){ s.name=base.kickoff.name; s.owner='facilitator'; s.desc=base.kickoff.desc; s.on=true; }
+    if(s.key==='gc-comment'){ s.name=base['gc-comment'].name; s.desc=base['gc-comment'].desc; }
+    if(s.key==='gc-publish'){ s.on=false; s.desc=base['gc-publish'].desc; }
+    if(s.key==='release'){ s.name=base.release.name; s.desc=base.release.desc; }
+  });
+  pr.v2=PROCESS_V2; return pr; }
+function processV2(P){ if(P&&P.presets) Object.values(P.presets).forEach(processV2Preset); return P; }
+const _procV2=proc;
+proc=function(){ return processV2Preset(_procV2()); };
+let processV2Saved=false;
+async function processV2Save(){
+  if(processV2Saved||!S.isStaff||!S.canWrite||S.viewAs||S.tour||!S.process||!S.process.presets) return;
+  const st=S.cfgDocs&&S.cfgDocs.process; if(st&&st.presets&&Object.values(st.presets).every(pr=>pr.v2===PROCESS_V2)){ processV2Saved=true; return; }
+  processV2Saved=true; const p=processV2(clone(S.process)); S.process=p;
+  try{ await write('config','process',p); }catch(e){ processV2Saved=false; } }
+
+/* ---------- 3 Kickoff Meeting ---------- */
+async function kickoffRecord(t0,date,how){
+  const t=(typeof freshTicket==='function'?await freshTicket(t0.id):null)||S.tickets[t0.id]||t0;
+  if(!t||t.state!=='active'||t.stage!=='kickoff'||!date) return false;
+  const x=clone(t); x.dates=Object.assign({},x.dates,{kickoffMeeting:date});
+  await move(x,nextStage(x),{text:'Kickoff meeting held '+fmt(date)+(how?' ('+how+')':'')}); return true; }
+async function kickoffHeld(t){
+  const v=await modal({title:'Kickoff Meeting Held',text:esc(t.name)+'. The MMS records the kickoff on its own from the group’s first meeting in Meeting Trackers; record it here if it hasn’t.',ok:'Save and Move On',body:fld('Kickoff Meeting',dateField('d',today()))});
+  if(!v) return; await kickoffRecord(t,v.d||today(),''); }
+async function kickoffSkip(t){
+  const v=await modal({title:'No Kickoff Meeting?',text:esc(t.name)+' goes straight to '+esc(stageDef(nextStage(t)).name)+'.',ok:'Skip the Kickoff Meeting',body:fld('Why',ta('why','','For example: the work is being done in an existing group'))});
+  if(!v) return; const x=clone(t); await move(x,nextStage(x),{text:'No kickoff meeting needed'+(v.why?': '+v.why:''),note:''}); }
+/* the group's first meeting in Meeting Trackers on or after its Call for Participation was published */
+function mtKickoffDate(t,src){
+  const G=src&&src.mt&&src.mt.groups, L=src&&src.mt&&src.mt.logged; if(!G||!L||!t.workgroup) return '';
+  const k=MT_KEY(t.workgroup), n=gnorm(t.workgroup); let key=Object.keys(G).find(g=>g===k||gnorm(G[g].name)===n);
+  if(!key){ const A=new Set(mtWords(t.workgroup)); let bs=0; if(A.size) Object.keys(G).forEach(g=>{ if(G[g].removed||G[g].archived) return; const B=new Set(mtWords(G[g].name)); if(!B.size) return; let c=0; A.forEach(w=>{ if(B.has(w)) c++; }); const sc=c/(A.size+B.size-c); if(sc>bs){ bs=sc; key=g; } }); if(bs<.75) key=''; }
+  if(!key) return '';
+  const from=(t.dates&&(t.dates.cfpPublished||t.dates.bet))||'', to=today();
+  return Object.keys(L[key]||{}).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&d>=from&&d<=to).sort()[0]||''; }
+let kickoffBusy=false;
+async function kickoffSweep(){
+  if(kickoffBusy||S.mode!=='relay'||!S.canWrite||S.viewAs||S.tour||!S.isStaff) return;
+  const ks=liveTickets().filter(t=>t.state==='active'&&t.stage==='kickoff'); if(!ks.length) return;
+  kickoffBusy=true;
+  try{ const src=await loadDigestSources(); for(const t of ks){ const d=mtKickoffDate(t,src); if(d) await kickoffRecord(t,d,'from Meeting Trackers'); } }
+  catch(e){ console.warn('kickoff sweep',e); } finally{ kickoffBusy=false; } }
+
+/* ---------- approved for comment before Nov 28, 2026: Governance still approves publishing ---------- */
+async function pubGovLegacy(t){
+  const g=govName(), as=isStandard(t)?'a Candidate Recommendation':'Final';
+  const v=await modal({title:g+' Approval to Publish',text:esc(t.name)+' was approved for comment before approval to publish was part of it. '+esc(t.commentReport||''),ok:'Record Decision',
+    body:fld('Decision',radios('out',['Approved','Not Approved','Deferred'],'Approved'))+fld('Decision Date',dateField('d',today()))+fld('How',radios('how',['Meeting','Electronic Vote'],'Meeting'))+fld('Votes',ta('votes','','e.g. 9 approve, 0 oppose, 1 abstain'))+fld('Notes',ta('note',''))});
+  if(!v) return; const x=clone(t), d=v.d||today();
+  x.votes=[...(x.votes||[]),{stage:'gc-publish',date:d,method:v.how,outcome:v.out,tally:v.votes||'',note:v.note||'',by:S.me.name||''}];
+  if(v.out==='Approved'){ x.sub=''; x.dates=Object.assign({},x.dates,{postGc:d}); await move(x,nextStage(x,'gc-publish'),{text:g+' approved to publish as '+as+' ('+fmt(d)+')',note:v.note}); }
+  else if(v.out==='Not Approved'){ x.sub=''; await move(x,'work',{text:g+' did not approve publishing ('+fmt(d)+'); back to In Work',note:v.note}); }
+  else { hist(x,g+' deferred the decision to publish ('+fmt(d)+')',{note:v.note}); await saveTicket(x,'Decision recorded',clone(t)); } }
+
+const _runAutoP2=runAutomations;
+runAutomations=async function(){ await _runAutoP2(); try{ await processV2Save(); }catch(e){} try{ await kickoffSweep(); }catch(e){} };
 /* ---------- Cards line up (Nov 19) ----------
    Jonna: "balance and uniformity to the boxes and buttons". In the lanes (My Queue, the
    Review Desk and the other lane views) every card with a step button is as tall as the
@@ -9987,7 +10066,7 @@ function tidyImported(o){ const now=new Date().toISOString(); Object.values(o||{
     if(/^Brought over from the Smartsheet MMS/.test(h.text||'')) return Object.assign({},h,{text:legacyNote(t)});
     return h; }); }); return o; }
 function seedHistory(t){
-  const d=t.dates||{}; const ev=[['submitted','Work request submitted'],['bet','Approved by the executive team'],['cfpPublished','Call for Participation published'],['kickoffGc','Kickoff approved'],['workStart','Work started'],['aiSubmitted','Submitted for AI Review'],['imSubmitted','Submitted to IM'],['imDecision','IM decision'],['awgSubmitted','Submitted to AWG'],['awgDecision','AWG decision'],['designation','License designation'],['gcComment','Approved to go to comment'],['commentStart','Comment period opened'],['commentEnd','Comment period ended'],['postGc','Approved to publish'],['published','Published'],['closed','Closed'],['canceled','Canceled']];
+  const d=t.dates||{}; const ev=[['submitted','Work request submitted'],['bet','Approved by the executive team'],['cfpPublished','Call for Participation published'],['kickoffMeeting','Kickoff meeting held'],['kickoffGc','Kickoff approved'],['workStart','Work started'],['aiSubmitted','Submitted for AI Review'],['imSubmitted','Submitted to IM'],['imDecision','IM decision'],['awgSubmitted','Submitted to AWG'],['awgDecision','AWG decision'],['designation','License designation'],['gcComment','Approved to go to comment'],['commentStart','Comment period opened'],['commentEnd','Comment period ended'],['postGc','Approved to publish'],['published','Published'],['closed','Closed'],['canceled','Canceled']];
   const td=today(); const h=ev.filter(([k])=>d[k]&&d[k]<=td).map(([k,txt])=>({at:d[k]+'T12:00:00.000Z',by:'Smartsheet',text:txt+(k==='targetIM'?'':'')}));
   h.sort((a,b)=>a.at.localeCompare(b.at)); h.push({at:new Date().toISOString(),by:S.me.name||'MMS',text:legacyNote(t)});
   return h;
