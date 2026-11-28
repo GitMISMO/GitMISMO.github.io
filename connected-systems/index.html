@@ -234,16 +234,37 @@ html.mapmode body{padding-bottom:0}
 .cs-grid.mm-on>.cs-mapwrap{position:absolute;inset:0;border:0;border-radius:0;box-shadow:none;background:var(--ground);padding:0;margin:0;overflow:hidden}
 .cs-grid.mm-on .cs-legend{display:none}
 .cs-grid.mm-on.mm-key .cs-legend{display:flex;flex-wrap:wrap;gap:6px 14px;position:absolute;left:calc(12px + env(safe-area-inset-left,0px));right:auto;max-width:min(520px,70vw);bottom:12px;z-index:5;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:9px 12px;box-shadow:var(--shadow);font-size:11.5px}
+.cs-grid.mm-on.mm-key.mm-sel:not(.solo) .cs-legend{bottom:76px}
 .cs-grid.mm-on .cs-mapbox{position:absolute;inset:0;overflow:hidden;border-radius:0;touch-action:none;display:flex;align-items:center;justify-content:center}
 .cs-grid.mm-on .cs-mapin{flex:none;transform-origin:0 0;will-change:transform}
 .cs-grid.mm-on>.cs-panel{position:absolute;z-index:6;top:0;right:0;bottom:0;width:min(430px,52vw);height:auto!important;min-height:0!important;max-height:none;margin:0;border-radius:0;border:0;border-left:1px solid var(--border);box-shadow:-10px 0 30px rgba(6,32,47,.22);overflow:auto;overscroll-behavior:contain;padding-right:env(safe-area-inset-right,0px);animation:mmin .22s ease-out}
 html:not(.land) .cs-grid.mm-on>.cs-panel{top:auto;left:0;width:auto;max-height:62vh;border-left:0;border-top:1px solid var(--border);border-radius:14px 14px 0 0;box-shadow:0 -10px 30px rgba(6,32,47,.22);animation:mmup .22s ease-out}
 .cs-grid.mm-on.solo>.cs-panel{display:none}
+/* a tapped box: its lines light up on the whole map, with a slim bar along the bottom instead of a panel over the map.
+   Details opens the full story beside the map (Jonna, Nov 28, 2026) */
+.cs-grid.mm-on:not(.mm-det)>.cs-panel{display:none}
+.cs-grid.mm-on.mm-sel:not(.solo) .cs-mapbox{bottom:64px}
+.mm-peek{display:none}
+.cs-grid.mm-on.mm-sel:not(.solo):not(.mm-det) .mm-peek{display:flex;position:absolute;z-index:7;left:0;right:0;bottom:0;height:64px;align-items:center;gap:10px;padding:0 max(12px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(12px,env(safe-area-inset-left,0px));background:var(--surface);border-top:1px solid var(--border);box-shadow:0 -6px 18px rgba(6,32,47,.14);animation:mmup .2s ease-out}
+.mm-peek .sw{width:6px;align-self:stretch;margin:10px 0;border-radius:3px;background:var(--pc,var(--navy-mid));flex:none}
+.mm-peek .tx{flex:1;min-width:0}
+.mm-peek .tx small{display:block;font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mm-peek .tx b{display:block;font-size:15.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mm-peek .tx span{font-size:12px;color:var(--ink-2);margin-left:6px;font-weight:500}
+.mm-peek button{all:unset;cursor:pointer;flex:none;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 13px;border-radius:6px;font:700 13px var(--ui);-webkit-tap-highlight-color:transparent}
+.mm-peek .go{background:var(--navy);color:#fff}
+:root[data-theme="dark"] .mm-peek .go{background:var(--sky);color:var(--navy)}
+.mm-peek .cl{width:38px;padding:0;justify-content:center;border:1px solid var(--border-strong);color:var(--ink-2);font-size:18px}
+.cs-grid.mm-on.mm-det .mm-ui.l{display:none}
+.mm-back{display:none}
+.cs-grid.mm-on.mm-det .mm-back{display:inline-flex;position:absolute;z-index:8;top:calc(10px + env(safe-area-inset-top,0px));left:calc(10px + env(safe-area-inset-left,0px));all:unset;cursor:pointer;align-items:center;gap:6px;height:34px;padding:0 11px;border-radius:6px;background:rgba(13,49,76,.92);color:#fff;font:600 12.5px var(--ui);box-shadow:0 2px 10px rgba(6,32,47,.3)}
+.cs-grid.mm-on.mm-det .mm-back{display:inline-flex}
+
 @keyframes mmin{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}@keyframes mmup{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
 .cs-grid.mm-on .mm-ui{display:flex;position:absolute;z-index:7;gap:6px;top:calc(10px + env(safe-area-inset-top,0px))}
 .cs-grid.mm-on .mm-ui.l{left:calc(10px + env(safe-area-inset-left,0px))}
 .cs-grid.mm-on .mm-ui.r{right:calc(10px + env(safe-area-inset-right,0px))}
-.cs-grid.mm-on:not(.solo) .mm-ui.r{display:none}
+.cs-grid.mm-on.mm-det .mm-ui.r{display:none}
 .mm-ui button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 11px;border-radius:6px;background:rgba(13,49,76,.92);color:#fff;font:600 12.5px var(--ui);box-shadow:0 2px 10px rgba(6,32,47,.3);white-space:nowrap;-webkit-tap-highlight-color:transparent}
 .mm-ui button[aria-pressed="true"]{background:var(--sky);color:var(--navy)}
 .mm-ui button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -251,7 +272,8 @@ html:not(.land) .cs-grid.mm-on>.cs-panel{top:auto;left:0;width:auto;max-height:6
 .mm-zoom.on{opacity:1}
 .cs-grid.mm-on .cs-mapin.mm-anim{transition:transform .28s ease,width .28s ease}
 .mm-toast{position:absolute;z-index:8;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--sky);color:var(--navy);font:700 12.5px var(--ui);border-radius:6px;padding:7px 12px;pointer-events:none;box-shadow:0 2px 10px rgba(6,32,47,.3)}
-.cs-grid.mm-on:not(.solo) .mm-zoom{display:none}
+.cs-grid.mm-on.mm-det .mm-zoom{display:none}
+.cs-grid.mm-on.mm-sel .mm-zoom{bottom:76px}
 .mm-hint{position:absolute;z-index:7;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(13,49,76,.92);color:#fff;font:600 12px var(--ui);border-radius:6px;padding:8px 12px;white-space:nowrap;pointer-events:none;animation:mmhint 4.5s ease forwards}
 @keyframes mmhint{0%,70%{opacity:1}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.mm-rot svg.ph-i{animation:none}.cs-grid.mm-on>.cs-panel{animation:none}}
@@ -338,7 +360,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
         <li>The other pages show what’s still being finished on each system, the notices systems send each other when something changes, any jobs that failed, and who keeps each system running.</li>
       </ul>
       <h2>On a Phone</h2>
-      <p>The pages are in the bar along the bottom: Map, Stories, On Its Own and Security, with every other page, Search and Dark Mode under More. Turn your phone sideways on the Map and the whole System Map opens full screen: pinch to zoom, drag to move around, double-tap to zoom in or out, and tap a box for its story. Fit shows the whole map again, Key shows what the lines mean, and Back returns to the page. Turn the phone upright to leave the full-screen map, or choose Full Screen on the Map to open it upright.</p>
+      <p>The pages are in the bar along the bottom: Map, Stories, On Its Own and Security, with every other page, Search and Dark Mode under More. Turn your phone sideways on the Map and the whole System Map opens full screen: pinch to zoom, drag to move around, and double-tap to zoom in or out. Tap a box and its lines light up across the whole map, with its name in a bar along the bottom; Details there opens its full story beside the map, and × lets go. Fit shows the whole map again, Key shows what the lines mean, and Back returns to the page. Turn the phone upright to leave the full-screen map, or choose Full Screen on the Map to open it upright.</p>
       <h2>How Current It Is</h2>
       <p>Connected Systems is kept in Team HQ. This page picks up every change within about 10 minutes. The date at the foot of the menu (As Of) is the date of the latest map.</p>
       <h2>Getting Access</h2>
@@ -355,7 +377,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
 <script>
 (function(){
   'use strict';
-  var BUILD = '20261128-1358';
+  var BUILD = '20261128-1406';
   var RELAY = 'https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws';
   var KEY = 'connected-systems', FILE = '/file/data/systemsmap.json';
   var EDITORS = ['jcritchley@mismo.org', 'jcritchley@mba.org', 'vrios@mismo.org', 'vrios@mba.org'];
@@ -698,7 +720,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
   function fit(){
     var g = grid(); if (!g || !MM.on) return; var mi = g.querySelector('.cs-mapin'), svg = mi && mi.querySelector('svg'); if (!svg) return;
     var vb = (svg.getAttribute('viewBox') || '0 0 1200 800').split(/\s+/).map(Number), ar = vb[3] / vb[2];
-    var W = window.innerWidth - 12, H = window.innerHeight - (land() ? 22 : 120);
+    var W = window.innerWidth - 12, H = window.innerHeight - (land() ? 22 : 120) - (g.classList.contains('mm-sel') && !g.classList.contains('solo') ? 64 : 0);
     var w = Math.min(W, H / ar); mi.style.width = Math.floor(w) + 'px'; MM.base = w; apply();
   }
   function apply(){ var g = grid(); if (!g) return; var mi = g.querySelector('.cs-mapin'); if (!mi) return;
@@ -721,6 +743,12 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
     key.setAttribute('aria-pressed','false'); R.appendChild(key);
     var z = document.createElement('div'); z.className = 'mm-zoom'; z.setAttribute('aria-hidden','true');
     var w = g.querySelector('.cs-mapwrap'); w.appendChild(L); w.appendChild(R); w.appendChild(z);
+    var pk = document.createElement('div'); pk.className = 'mm-peek'; pk.setAttribute('role','region'); pk.setAttribute('aria-label','Picked on the map'); w.appendChild(pk);
+    var bk = document.createElement('button'); bk.type = 'button'; bk.className = 'mm-back'; bk.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>Map'; bk.setAttribute('aria-label','Back to the map'); bk.addEventListener('click', function(){ g.classList.remove('mm-det'); fit(); }); w.appendChild(bk);
+    var pn = g.querySelector('.cs-panel');
+    if (pn && !pn.__mmObs) { pn.__mmObs = new MutationObserver(function(){ peek(g); }); pn.__mmObs.observe(pn, { childList: true, subtree: true, characterData: true }); }
+    if (!g.__mmObs) { g.__mmObs = new MutationObserver(function(){ peek(g); }); g.__mmObs.observe(g, { attributes: true, attributeFilter: ['class'] }); }
+    peek(g);
   }
   /* Fit: back to the whole map, every time. It also undoes a zoom the phone itself made (a pinch that reached the page
      rather than the map), which is why Fit could look like it did nothing (Jonna, Nov 28, 2026) */
@@ -734,6 +762,24 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
     MM.s = 1; MM.tx = 0; MM.ty = 0; fit();
     var t = g.querySelector('.mm-toast'); if (t) t.remove(); t = document.createElement('div'); t.className = 'mm-toast'; t.textContent = 'The whole map'; g.querySelector('.cs-mapwrap').appendChild(t); setTimeout(function(){ t.remove(); }, 1300);
   }
+  /* the slim bar for whatever is picked: its color, area, name and status, Details for the full story, × to let go */
+  function peek(g){
+    if (!MM.on || !g || !g.classList.contains('mm-on')) return;
+    var solo = g.classList.contains('solo'), pk = g.querySelector('.mm-peek'), pn = g.querySelector('.cs-panel');
+    /* change a class only when it differs: setting it anyway counts as a change and would wake this again */
+    var was = g.classList.contains('mm-sel'); if (was === solo) g.classList.toggle('mm-sel', !solo); if (solo && g.classList.contains('mm-det')) g.classList.remove('mm-det');
+    if (was !== !solo) fit();
+    if (!pk || solo || !pn) return;
+    var ph = pn.querySelector('.cs-ph'), h3 = pn.querySelector('h3,h2'), k = ph && ph.querySelector('.cs-k'), tag = ph && ph.querySelector('.cs-tag');
+    var name = h3 ? h3.textContent : 'Details', key = name + '|' + (k ? k.textContent : '') + '|' + (tag ? tag.textContent : '');
+    if (pk.dataset.k === key) return; pk.dataset.k = key; pk.textContent = '';
+    if (ph) pk.style.setProperty('--pc', ph.style.getPropertyValue('--pc'));
+    var sw = document.createElement('span'); sw.className = 'sw'; pk.appendChild(sw);
+    var tx = document.createElement('div'); tx.className = 'tx'; if (k) { var sm = document.createElement('small'); sm.textContent = k.textContent; tx.appendChild(sm); }
+    var b = document.createElement('b'); b.textContent = name; if (tag) { var st = document.createElement('span'); st.textContent = tag.textContent; b.appendChild(st); } tx.appendChild(b); pk.appendChild(tx);
+    var go = document.createElement('button'); go.type = 'button'; go.className = 'go'; go.textContent = 'Details'; go.addEventListener('click', function(){ g.classList.add('mm-det'); pn.scrollTop = 0; }); pk.appendChild(go);
+    var cl = document.createElement('button'); cl.type = 'button'; cl.className = 'cl'; cl.textContent = '×'; cl.setAttribute('aria-label','Let go of ' + name); cl.addEventListener('click', function(){ var x = pn.querySelector('.cs-ph .x, .x'); if (x) x.click(); }); pk.appendChild(cl);
+  }
   function enterMap(auto){
     var g = grid(); if (!g || MM.on) return; MM.on = true; MM.auto = !!auto; MM.s = 1; MM.tx = 0; MM.ty = 0;
     if (cur() !== 'overview') go('overview');
@@ -742,9 +788,9 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
   }
   function leaveMap(byHand){
     var g = grid(); MM.on = false; if (byHand && land()) MM.skip = true;
-    lockZoom(false); root.classList.remove('mapmode'); if (!g) return; g.classList.remove('mm-on','mm-key');
+    lockZoom(false); root.classList.remove('mapmode'); if (!g) return; g.classList.remove('mm-on','mm-key','mm-sel','mm-det');
     var mi = g.querySelector('.cs-mapin'); if (mi) { mi.style.width = ''; mi.style.transform = ''; }
-    [].forEach.call(g.querySelectorAll('.mm-ui,.mm-zoom,.mm-hint'), function(x){ x.remove(); });
+    [].forEach.call(g.querySelectorAll('.mm-ui,.mm-zoom,.mm-hint,.mm-peek,.mm-back,.mm-toast'), function(x){ x.remove(); });
     var mw = g.querySelector('.cs-mapwrap'); if (byHand && mw) window.scrollTo(0, Math.max(0, mw.getBoundingClientRect().top + window.scrollY - 70));
   }
   /* pinch, drag and double-tap on the full-screen map; a plain tap still selects a box */
@@ -791,6 +837,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
   /* the browser's Back button closes the More sheet, then leaves the full-screen map (CN-033) */
   if (window.MismoBack) {
     MismoBack.layer({ isOpen: function(){ return MM.on; }, close: function(){ leaveMap(true); } });
+    MismoBack.layer({ isOpen: function(){ var g = grid(); return MM.on && g && g.classList.contains('mm-det'); }, close: function(){ var g = grid(); if (g) { g.classList.remove('mm-det'); fit(); } } });
     MismoBack.layer({ isOpen: function(){ return sheet.classList.contains('open'); }, close: closeSheet });
   }
   window.__csPhone = { enterMap: enterMap, leaveMap: leaveMap, sync: sync, state: MM };
