@@ -107,7 +107,7 @@
   var stored = ''; try { stored = localStorage.getItem('mismo.holiday') || ''; } catch (e) {}
   var preview = ask === 'preview' || ask === 'sleigh' || (!ask && stored === 'preview');
   var occ = preview ? 'christmas' : (ask && ask !== 'christmas' ? ask : (ask === 'christmas' ? 'christmas' : occasionOn(etToday())));
-  window.MismoHoliday = { on: !!occ, occasion: occ || '', preview: !!ask || preview, version: '2026-11-28e', calendar: { occasionOn: occasionOn, U: U } };
+  window.MismoHoliday = { on: !!occ, occasion: occ || '', preview: !!ask || preview, version: '2026-11-28f', calendar: { occasionOn: occasionOn, U: U } };
   if (snowOnly) window.MismoHoliday.snowOnly = true;
   if (!occ) return;
   if (snowOnly && occ !== 'christmas') { window.MismoHoliday.on = false; return; }
@@ -308,29 +308,35 @@
     box.className = 'mismo-snow';
     box.setAttribute('aria-hidden', 'true');
     document.body.appendChild(box);
-    var W = window.innerWidth, H = window.innerHeight, n = 18, longest = 0;
+    /* Falls like real snow (Jonna, Nov 28, 2026): flakes scattered at random, not in a row; nearer ones
+       bigger, brighter and a little quicker; each drifts on its own slow, uneven breeze and turns
+       slowly, with no stops or sudden turns. */
+    var W = window.innerWidth, H = window.innerHeight, n = Math.round(Math.min(30, Math.max(16, W / 45))), longest = 0;
     for (var i = 0; i < n; i++) {
-      var size = 10 + Math.random() * 12;
+      var z = Math.random(), size = 7 + z * 13 + Math.random() * 3;
       var f = document.createElementNS(NS, 'svg');
       f.setAttribute('viewBox', '-12 -12 24 24');
       f.setAttribute('width', size);
       f.setAttribute('height', size);
-      f.style.left = (W * (i + Math.random()) / n) + 'px';
+      f.style.left = (Math.random() * (W + 40) - 20) + 'px';
       f.innerHTML = '<g stroke="#74bfeb" stroke-width="1.6" stroke-linecap="round" fill="none">' +
         '<path d="M0-10V10M-8.7-5L8.7 5M-8.7 5L8.7-5"/>' +
         '<path d="M-2.5-7.5L0-5 2.5-7.5M-2.5 7.5L0 5 2.5 7.5M-7.7-1.2L-4.6-2.6-5.2-6M7.7 1.2L4.6 2.6 5.2 6M-7.7 1.2L-4.6 2.6-5.2 6M7.7-1.2L4.6-2.6 5.2-6"/></g>' +
         '<circle r="1.6" fill="#ffffff"/>';
       box.appendChild(f);
-      var fall = H * (0.55 + Math.random() * 0.4), sway = 18 + Math.random() * 26, dur = 5200 + Math.random() * 3600, delay = Math.random() * 1600;
-      longest = Math.max(longest, dur + delay);
-      if (f.animate) {
-        f.animate([
-          { transform: 'translate(0,0) rotate(0deg)', opacity: 0 },
-          { transform: 'translate(' + sway + 'px,' + fall * 0.25 + 'px) rotate(60deg)', opacity: 0.95, offset: 0.15 },
-          { transform: 'translate(' + (-sway) + 'px,' + fall * 0.6 + 'px) rotate(140deg)', opacity: 0.9, offset: 0.6 },
-          { transform: 'translate(' + (sway * 0.5) + 'px,' + fall + 'px) rotate(220deg)', opacity: 0 }
-        ], { duration: dur, delay: delay, easing: 'ease-in-out', fill: 'both' });
+      var fall = H * (0.7 + Math.random() * 0.4) + 30, dur = 9000 - z * 3200 + Math.random() * 2500, delay = Math.random() * 3000;
+      var a1 = 8 + Math.random() * 22, f1 = 0.5 + Math.random() * 0.9, p1 = Math.random() * 6.28;
+      var a2 = 3 + Math.random() * 8, f2 = 1.6 + Math.random() * 1.6, p2 = Math.random() * 6.28;
+      var drift = (Math.random() - 0.5) * 60, turn = (Math.random() < 0.5 ? -1 : 1) * (40 + Math.random() * 140);
+      var top = 0.75 + z * 0.25, steps = 30, frames = [];
+      for (var k = 0; k <= steps; k++) {
+        var t = k / steps;
+        var x = drift * t + a1 * (Math.sin(p1 + t * f1 * 6.283) - Math.sin(p1)) + a2 * (Math.sin(p2 + t * f2 * 6.283) - Math.sin(p2));
+        var o = t < 0.1 ? top * t / 0.1 : (t > 0.8 ? top * (1 - t) / 0.2 : top);
+        frames.push({ transform: 'translate3d(' + x.toFixed(1) + 'px,' + (fall * t).toFixed(1) + 'px,0) rotate(' + (turn * t).toFixed(1) + 'deg)', opacity: +o.toFixed(3) });
       }
+      longest = Math.max(longest, dur + delay);
+      if (f.animate) f.animate(frames, { duration: dur, delay: delay, easing: 'linear', fill: 'both' });
     }
     setTimeout(function () { box.remove(); }, longest + 300);
   }
