@@ -2191,7 +2191,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-11-28T19:27:00Z',fp:'27b2efb8'};
+window.__mmsBuild={at:'2026-11-29T16:30:52Z',fp:'9aea191c'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -2551,7 +2551,7 @@ function onEnter(t,to){
     const days=Number(t.commentDays)||proc().commentDays[0]||30;
     t.cpRlBefore=(t.links&&t.links.resourceLibrary)||'';   /* the comment period starts when a (new) Resource Library link is added: cpstart.js */
     if(!t.dates.commentStart){ t.sub='setup'; }
-    else if(!t.dates.commentEnd){ t.dates.commentEnd=addDays(t.dates.commentStart,days); }
+    else if(!t.dates.commentEnd){ t.dates.commentEnd=cpEndDay(t.dates.commentStart,days); }
     /* no press release and no LinkedIn post for a comment period (Jonna, Nov 22: MISMO isn't obligated to announce one).
        The Final or Candidate Recommendation press release is drafted now, so it is ready to post at Release. */
     prDraft(t);
@@ -3070,8 +3070,8 @@ async function decide(t){
 }
 async function commentSetup(t){
   const days=Number(t.commentDays)||proc().commentDays[0]||30; const d=t.dates||{};
-  const v=await modal({title:'Comment Period',text:'Posted to the website standards page. (It starts on its own the day the Resource Library link is added.)',ok:'Save',body:fld('Comment Start',dateField('s',d.commentStart||today()))+fld('Comment End',dateField('e',d.commentEnd||''),'Leave blank for '+days+' days after the start.')+fld('MISMO.org Product Page',inp('pp',(t.links&&t.links.productPage)||'','https://'))+fld('Resource Library',inp('rl',(t.links&&t.links.resourceLibrary)||'','https://'))});
-  if(!v) return; const x=clone(t), b=clone(t); const end=v.e||addDays(v.s||today(),days);
+  const v=await modal({title:'Comment Period',text:'Posted to the website standards page. (It starts on its own the day the Resource Library link is added.)',ok:'Save',body:fld('Comment Start',dateField('s',d.commentStart||today()))+fld('Comment End',dateField('e',d.commentEnd||''),'Leave blank for '+days+' days after the start (the next business day if that’s a weekend or MISMO holiday).')+fld('MISMO.org Product Page',inp('pp',(t.links&&t.links.productPage)||'','https://'))+fld('Resource Library',inp('rl',(t.links&&t.links.resourceLibrary)||'','https://'))});
+  if(!v) return; const x=clone(t), b=clone(t); const end=v.e||cpEndDay(v.s||today(),days);
   x.dates=Object.assign({},x.dates,{commentStart:v.s||today(),commentEnd:end,commentPublished:x.dates&&x.dates.commentPublished||today()}); x.links=Object.assign({},x.links,{productPage:v.pp,resourceLibrary:v.rl}); x.sub='';
   hist(x,'Comment period set: '+fmt(x.dates.commentStart)+' to '+fmt(end)); await saveTicket(x,'Comment period set',b);
   /* the work riding with this release shares its comment period */
@@ -5426,6 +5426,12 @@ async function rvReadXlsx(buf){
       if(t==='s') v=vv?ss[+vv.textContent]||'':''; else if(t==='inlineStr') v=rvTags(c,'t').map(x=>x.textContent).join(''); else v=vv?vv.textContent:'';
       if(v!==''){ row[col]=v; if(t==='s'||t==='inlineStr'){ textCells++; const xf=xfs[+(c.getAttribute('s')||0)]||{}; if((xf.h&&xf.h!=='left'&&xf.h!=='general')||xf.v!=='top') offAlign++; } } });
       if(Object.keys(row).length) rows.push({n:+r.getAttribute('r'),c:row}); });
+    /* text boxes on the sheet (Nov 29, 2026: the I-Guides carry the license language in a text box on the Read Me tab, which
+       the cells don't show, so the license check said it was missing). One row per paragraph, in a column of its own. */
+    try{ const rp=path.replace(/([^/]+)$/,'_rels/$1.rels'), rx=await z.get(rp);
+      if(rx){ for(const r of rvTags(rvXml(rx),'Relationship')){ if(!/\/drawing$/.test(r.getAttribute('Type')||'')) continue;
+        const dp=new URL(r.getAttribute('Target'),'http://x/'+path).pathname.slice(1), dx=await z.get(dp); if(!dx) continue;
+        [...rvXml(dx).getElementsByTagNameNS('*','p')].forEach(pp=>{ const tx=[...pp.getElementsByTagNameNS('*','t')].map(t=>t.textContent).join(''); if(tx.trim()) rows.push({n:1e6+rows.length,c:{TB:tx},box:true}); }); } } }catch(e){}
     const ps=d.getElementsByTagName('pageSetup')[0], hf=d.getElementsByTagName('headerFooter')[0], sv=d.getElementsByTagName('sheetView')[0];
     sheets.push({name:s.getAttribute('name'),state:s.getAttribute('state')||'visible',rows,merged:rvTags(d,'mergeCell').length,
       orientation:ps&&ps.getAttribute('orientation')||'',fit:!!(d.getElementsByTagName('fitToPage')[0]||(ps&&ps.getAttribute('fitToWidth'))),printArea:names.some(n=>/Print_Area/i.test(n.name)&&+n.sheet===idx),
@@ -7646,6 +7652,7 @@ const HELP_TOPICS={
   comments:['Comment Periods and Comments','facilitator staff website gov',
     'Comment Periods shows what is open for public comment, what just closed and what is approved but not posted yet.',
     ['Each work request gets a Comment Period Card, the card people see on mismo.org while it is open for comment. From License Designation on, it shows on the Overview. Click Write the Card (or Edit the Card), fill in the title and what the card says, add the non-member download link, then click Save the Card. Before the comment period, put the Comment Period (IPR) boilerplate language in the work product files and add them to the work request’s Files. Then Choose the Files for Comment: tick the files that go out for comment (several files that add up to 20 MB or less are zipped into one download, and the zip is saved to Files too; a bigger set, such as Reference Model artifacts, goes out as separate downloads listed on one download page, up to 95 MB a file). The MMS checks each Word, Excel and PDF file for the Comment Period language first and says which ones don’t have it. Leave the [INSERT DATE] in the Comment Period language as it is: the MMS fills in that day’s date in the Word and Excel files it posts (the files in Files stay as they are). Files over 15 MB, and .xlsb files, are too big for the MMS to open: it lists them so you can check their Comment Period language and type in the date yourself. Posting a big set takes a few minutes; keep the tab open until it says Posted. After the comment period, the Overview has a Final Files section: put the designated license’s boilerplate language in the files (in place of the Comment Period language), add them to Files, then Choose the Final Files. The MMS checks each Word, Excel and PDF file for that license language, marks them Final on the Files tab, and Mark Published posts them as the public files unless you choose other files there. It posts the file as the non-member download, and once Governance has approved it for comment, the Website Admin is emailed (Jonna copied) to make the Resource Library entry and put its link in. Draft with AI writes a brief description of what the work product is and that it’s in a 30-day comment period, from the work request, its reviews and its files; edit it or keep it. Saving the card is the approval: that text is what the website shows, and the website adds the member and non-member download. The Resource Library link and the non-member download fill in on their own when the MMS already has them.',
+     'If members get more than non-members (the full Reference Model package, say), click Choose the Member Package on the card and tick those files. Nothing is posted; the Website Admin makes the Resource Library entry with them. Without one, members get the same files as non-members.',
      'Members click Member Access on the card and open the work product in the Resource Library. They do not use the MMS.',
      'Non-members click Non-Member Access, sign the Proposed (open for comment) license form, and then get the download.',
      'Still needed on the card lists anything missing: the card text, the Resource Library link or the non-member download.',
@@ -7785,11 +7792,11 @@ const HELP_TOPICS={
   web:['Comment Periods on the Website','website staff',
     'The Comment Period step belongs to the website. Approved work is posted to the standards page and announced.',
     ['Comment Periods lists what is approved but not posted yet.',
-     'Make the Resource Library entry and put its link on the work request (the Links tab or the Comment Period card). The comment period starts that day on its own: 30 days, on mismo.org’s Open for Comment list with the approved card, and the website adds the member and non-member download.',
+     'Make the Resource Library entry and put its link on the work request (the Links tab or the Comment Period card). The comment period starts that day on its own: 30 days (ending on the next business day if the 30th is a weekend or MISMO holiday), on mismo.org’s Open for Comment list with the approved card, and the website adds the member and non-member download.',
      'The period then runs on its own.',
      'When the period ends, the MMS moves it to Post-Comment.',
      'The website feed in Settings › Website can post and remove open comment periods on the new mismo.org on its own once it is switched on.',
-     'When the facilitator chooses the file for comment, your daily digest lists the Resource Library entry to make (Resource Library Entries to Make). Make the entry with that file, then put its link on the work request’s Links tab.'],
+     'When the facilitator chooses the file for comment, your daily digest lists the Resource Library entry to make (Resource Library Entries to Make). Make the entry with that file (or with the member package, when the facilitator chose one: the email and the card list it), then put its link on the work request’s Links tab.'],
     [],
     [['Open Comment Periods','comment']]],
   parts:['Parts: More Than One License Designation','facilitator staff approver',
@@ -8554,7 +8561,7 @@ async function cpfFillDate(fname,u8,day){ await needLibs(); const z=await JSZip.
    reading the whole workbook (a full read of the Enhanced LDD locked the tab) */
 const CPF_BIG=3*1048576;
 async function cpfBoilerText(fname,u8){ await needLibs(); const z=await JSZip.loadAsync(u8); const xl=/\.(xlsx|xlsm)$/i.test(fname);
-  const parts=Object.keys(z.files).filter(p=>xl?/^xl\/(sharedStrings\.xml|worksheets\/sheet\d+\.xml)$/.test(p):/^word\/(document|header\d*|footer\d*)\.xml$/.test(p)); let out=''; const R=/intellectual property|comment period|ipr policy|copyright/gi;
+  const parts=Object.keys(z.files).filter(p=>xl?/^xl\/(sharedStrings\.xml|worksheets\/sheet\d+\.xml|drawings\/drawing\d+\.xml)$/.test(p):/^word\/(document|header\d*|footer\d*)\.xml$/.test(p)); let out=''; const R=/intellectual property|comment period|ipr policy|copyright/gi;
   for(const p of parts){ if(out.length>400000) break; const f=z.file(p); if(!f) continue; const x=await f.async('string'); if(xl&&/^xl\/worksheets/.test(p)&&!/inlineStr/.test(x)) continue;
     const plain=x.replace(/<[^>]*>/g,' '); let m, last=-1, c=0; R.lastIndex=0; while((m=R.exec(plain))&&c<120){ if(m.index<last){ continue; } const a=Math.max(0,m.index-3000), b=Math.min(plain.length,m.index+6000); out+=' '+plain.slice(Math.max(a,last),b); last=b; R.lastIndex=b; c++; } }
   return out; }
@@ -8732,7 +8739,7 @@ function cpReadyToStart(t){ if(!t||t.state!=='active'||t.stage!=='comment'||t.ri
   const rl=String((t.links||{}).resourceLibrary||'').trim(); return /^https:\/\//i.test(rl)&&rl!==String(t.cpRlBefore||'').trim(); }
 let cpStarting=false;
 async function cpAutoStart(t){ if(cpStarting) return; cpStarting=true;
-  try{ const days=Number(t.commentDays)||proc().commentDays[0]||30, s=today(), e=addDays(s,days); const x=clone(t), b=clone(t);
+  try{ const days=Number(t.commentDays)||proc().commentDays[0]||30, s=today(), e=cpEndDay(s,days); const x=clone(t), b=clone(t);
     x.dates=Object.assign({},x.dates,{commentStart:s,commentEnd:e,commentPublished:(x.dates&&x.dates.commentPublished)||s}); x.sub='';
     const card=!!(x.cpCard&&String(x.cpCard.text||'').trim());
     hist(x,'Comment period started '+fmt(s)+' ('+days+' days, closes '+fmt(e)+'): the Resource Library link was added. '+(card?'The website shows the approved Comment Period card.':'The Comment Period card isn’t written yet, so the website lists it without a description until it is.'));
@@ -8747,6 +8754,46 @@ runAutomations=async function(){ await _runAutoCS(); try{ await cpStartSweep(); 
 /* right away when the link is saved, from the card, the Comment Period dates, or the work request's links */
 const _saveTicketCS=saveTicket;
 saveTicket=async function(x){ const r=await _saveTicketCS.apply(this,arguments); try{ const t=x&&S.tickets[x.id]; if(!cpStarting&&S.canWrite&&!S.viewAs&&cpReadyToStart(t)) await cpAutoStart(t); }catch(e){} return r; };
+/* ---------- A comment period ends on a business day (Nov 29, 2026: Jonna) ----------
+   Erin: v3.6.4's 30 days ended on Dec 25. When the last day falls on a weekend or a MISMO holiday, the comment period
+   ends on the next business day by MISMO's calendar: MLK Jr. Birthday, Presidents' Day, Memorial Day, Juneteenth,
+   Independence Day, Labor Day, Veterans Day, Thanksgiving and the day after, and Winter Break (Christmas Day through
+   New Year's Day). A fixed-date holiday on a Saturday is observed the Friday before, on a Sunday the Monday after.
+   A date someone types in by hand is kept as typed. */
+function mismoHolidays(y){
+  const H=new Set(), d=(m,day)=>ymd(new Date(y,m,day));
+  const nth=(m,dow,n)=>{ const x=new Date(y,m,1); while(x.getDay()!==dow) x.setDate(x.getDate()+1); x.setDate(x.getDate()+7*(n-1)); return ymd(x); };
+  const last=(m,dow)=>{ const x=new Date(y,m+1,0); while(x.getDay()!==dow) x.setDate(x.getDate()-1); return ymd(x); };
+  const fixed=(m,day)=>{ const x=new Date(y,m,day); H.add(ymd(x)); if(x.getDay()===6) H.add(ymd(new Date(y,m,day-1))); if(x.getDay()===0) H.add(ymd(new Date(y,m,day+1))); };
+  H.add(nth(0,1,3)); H.add(nth(1,1,3)); H.add(last(4,1)); fixed(5,19); fixed(6,4); H.add(nth(8,1,1)); fixed(10,11);
+  const tg=nth(10,4,4); H.add(tg); H.add(addDays(tg,1));
+  /* Winter Break: Dec 25 through Jan 1, and Jan 1 of this year (the end of last year's break) */
+  for(let k=25;k<=31;k++) H.add(d(11,k)); H.add(d(0,1)); if(new Date(y,0,1).getDay()===0) H.add(d(0,2));
+  const nyNext=new Date(y+1,0,1); if(nyNext.getDay()===6) H.add(d(11,31));
+  return H; }
+const mismoHolCache={};
+function isMismoBusinessDay(s){ const x=toD(s); if(!x) return true; const w=x.getDay(); if(w===0||w===6) return false;
+  const y=x.getFullYear(); const H=mismoHolCache[y]||(mismoHolCache[y]=mismoHolidays(y)); return !H.has(ymd(x)); }
+function nextBusinessDay(s){ let d=s; for(let i=0;i<30&&!isMismoBusinessDay(d);i++) d=addDays(d,1); return d; }
+/* the comment period's last day: the given number of days after it starts, moved on to a business day */
+function cpEndDay(start,days){ return nextBusinessDay(addDays(start,days)); }
+
+/* comment periods already open whose end was worked out the old way (start + days) and lands on a weekend or holiday
+   move to the next business day, once; riders move with their release. History says why. */
+let cpEndFixBusy=false;
+async function cpEndFixSweep(){
+  if(cpEndFixBusy||!S.isStaff||!S.canWrite||S.viewAs||S.tour) return; cpEndFixBusy=true;
+  try{ for(const t0 of liveTickets()){ const t=S.tickets[t0.id]; if(!t||t.state!=='active'||t.stage!=='comment'||t.rides||t.cpEndBiz) continue;
+      const d=t.dates||{}, days=Number(t.commentDays)||proc().commentDays[0]||30; if(!d.commentStart||!d.commentEnd||d.commentEnd<today()) continue;
+      if(d.commentEnd!==addDays(d.commentStart,days)||isMismoBusinessDay(d.commentEnd)) continue;
+      const e=nextBusinessDay(d.commentEnd), why=fmt(d.commentEnd)+' is '+(([0,6].includes(toD(d.commentEnd).getDay()))?'a weekend':'a MISMO holiday');
+      const x=clone(t), b=clone(t); x.dates=Object.assign({},x.dates,{commentEnd:e}); x.cpEndBiz=true;
+      hist(x,'Comment period now ends '+fmt(e)+' ('+why+'; a comment period ends on the next business day)'); await saveTicket(x,'Comment end moved',b);
+      for(const r of ridersOf(t.id)){ if(r.stage!=='comment') continue; const y=clone(r); y.dates=Object.assign({},y.dates,{commentEnd:e}); y.cpEndBiz=true; hist(y,'Comment period now ends '+fmt(e)+' with '+t.wr); await saveTicket(y); } } }
+  catch(e){ console.warn('comment end fix',e); } finally{ cpEndFixBusy=false; } }
+const _runAutoCpDays=runAutomations;
+/* before the rest of the pass, so the Hub, the website feed and the digest see the business-day end in the same pass */
+runAutomations=async function(){ try{ await cpEndFixSweep(); }catch(e){} await _runAutoCpDays(); };
 /* ---------- Work request links that go nowhere (Nov 20, 2026) ----------
    About 250 links brought over from Smartsheet hold only a name ("Closing Instructions Development Workgroup (DWG)")
    instead of a web address, so clicking them did nothing. Each such link now opens: the same workgroup's address
@@ -9190,6 +9237,46 @@ async function pubGovLegacy(t){
 
 const _runAutoP2=runAutomations;
 runAutomations=async function(){ await _runAutoP2(); try{ await processV2Save(); }catch(e){} try{ await kickoffSweep(); }catch(e){} };
+/* ---------- The member package for a comment period (Nov 29, 2026: Erin, v3.6.4) ----------
+   A comment period can go out in two packages: the non-member download (Choose the Files for Comment: the MMS posts it
+   on the website behind Non-Member Access) and, when members get more, the member package (the full Reference Model
+   package, say), which goes in the Resource Library entry the Website Admin makes; its link turns on Member Access.
+   The facilitator picks the member package from Files here; nothing is posted, and the Website Admin's notice lists it
+   (or, if that notice already went, a short follow-up does). Without one, members get the same file as non-members. */
+function cpmFiles(t){ const M=t.cpMember; return M&&!M.same&&M.files&&M.files.length?M.files:[]; }
+const _cpSectionM=cpSection;
+cpSection=function(t){ const h=_cpSectionM(t); const can=cpCanEdit(t), M=t.cpMember, F=cpmFiles(t), rl=t.links&&t.links.resourceLibrary;
+  const how='<div class="cpf-how" style="font-size:12.5px;line-height:1.5;color:var(--ink-2);margin:10px 0 0"><b>How the files go out.</b> '+
+    '<b>1. Non-members:</b> Choose the Files for Comment; the MMS checks them and posts them as the Non-Member Access download. '+
+    '<b>2. Members:</b> if members get more than non-members (the full Reference Model package, say), Choose the Member Package from Files; otherwise members get the same files. '+
+    '<b>3. The Resource Library:</b> the Website Admin makes the entry with the member package and adds its link, which turns on Member Access.</div>';
+  const row='<div class="cpf-row"><b>Member Package:</b> '+(F.length?F.map(f=>'<a href="'+esc(ssUrl(f))+'" target="_blank" rel="noopener">'+esc(f.n)+'</a>').join(', ')+' <span class="muted">· chosen '+esc(fmtS(String(M.at||'').slice(0,10)))+(M.by?' by '+esc(M.by):'')+'; for the Resource Library entry'+(rl?' (link added)':'')+'</span>':'<span class="muted">'+(M&&M.same?'the same files as non-members':'not chosen; members get the same files as non-members')+'</span>')+
+    (can?' <button type="button" class="btn sm" data-cpmem="'+esc(t.id)+'">'+(F.length?'Change the Member Package':'Choose the Member Package')+'</button>':'')+'</div>';
+  return h.replace(/<\/div>\s*$/,row+how+'</div>'); };
+async function cpmChoose(t){
+  const L=cpfFiles(t); if(!L.length) return toast('No files in this work request’s folder yet. Add the member package on the Files tab first.');
+  const was=new Set(cpmFiles(t).map(f=>f.p));
+  const v=await modal({title:'Member Package',text:esc(t.wr)+' · what members open from the Resource Library while it’s out for comment',ok:'Save',
+    body:'<p class="muted" style="margin:0 0 8px;font-size:12.5px">Tick the files members get (the full package). They stay in Files; nothing is posted on the website. The Website Admin makes the Resource Library entry with them. Tick nothing if members get the same files as non-members.</p><div class="rv-src-l">'+
+      L.map((f,i)=>'<label class="rv-src-f"><input type="checkbox" name="cpm_'+i+'"'+(was.has(f.p)?' checked':'')+'> <span>'+esc(f.n)+'</span><em class="muted">'+esc(cpfMB(cpfBytes(f)))+'</em></label>').join('')+'</div>'});
+  if(!v) return; const sel=L.filter((f,i)=>v['cpm_'+i]===true);
+  const x=clone(S.tickets[t.id]||t), b=clone(x);
+  x.cpMember=sel.length?{files:sel.map(f=>({n:f.n,p:f.p,sz:f.sz||''})),at:new Date().toISOString(),by:(S.me&&S.me.name)||''}:{same:true,at:new Date().toISOString(),by:(S.me&&S.me.name)||''};
+  hist(x,sel.length?'Member package chosen for the Resource Library: '+sel.map(f=>f.n).join(', '):'Members get the same files as non-members');
+  /* the Website Admin was already asked for the entry and the link isn't in yet: tell them about the member package */
+  const late=sel.length&&x.rlNoticeAt&&!(x.links&&x.links.resourceLibrary);
+  await saveTicket(x,'Member package saved',b);
+  if(late){ const to=peopleFor('website',x).map(p=>p.email).filter(Boolean); if(to.length){ const c=cpCardOf(x);
+      await queueMail({to,subject:'Member package for the Resource Library entry: '+x.wr+' '+c.title,
+        body:'The Resource Library entry for '+c.title+' ('+x.wr+') should hold the member package, not only the non-member download:\n\n'+sel.map(f=>f.n+'\n  '+ssUrl(f)).join('\n')+'\n\nThen put the entry’s link in the MMS (the Links tab): https://resources.mismo.org/mms/#wr='+encodeURIComponent(x.id),
+        ticket:x.id,kind:'stage',key:x.id+'-rlmember-'+String(x.cpMember.at).slice(0,16)}); } }
+  renderAll(); }
+document.addEventListener('click',e=>{ const b=e.target&&e.target.closest&&e.target.closest('[data-cpmem]'); if(!b) return; e.preventDefault(); if(S.viewAs) return; const t=S.tickets[b.dataset.cpmem]; if(t) cpmChoose(t); });
+/* the Website Admin's notice names the member package when there is one */
+const _queueMailCpm=queueMail;
+queueMail=async function(m){ try{ if(m&&/-rlneeded$/.test(String(m.key||''))&&m.ticket){ const t=S.tickets[m.ticket], F=t?cpmFiles(t):[];
+      if(F.length) m=Object.assign({},m,{body:String(m.body||'').replace('Please make its Resource Library entry and put the link in the MMS.','Please make its Resource Library entry with the member package below and put the link in the MMS.')+'\n\nMember package (for the Resource Library entry; the file above is the non-member download):\n'+F.map(f=>f.n+'\n  '+ssUrl(f)).join('\n')}); } }catch(e){}
+  return _queueMailCpm(m); };
 /* ---------- Cards line up (Nov 19) ----------
    Jonna: "balance and uniformity to the boxes and buttons". In the lanes (My Queue, the
    Review Desk and the other lane views) every card with a step button is as tall as the
