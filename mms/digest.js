@@ -117,6 +117,7 @@
   function baseMove(ctx, t) {
     if (t.request) return { role: 'staff', text: (t.request.by || 'The facilitator') + ' asked to ' + (ASK_THIS[t.request.kind] || t.request.kind) };
     if (t.split) return { role: '', text: '' };
+    if (t.rides && t.state === 'active' && t.kind !== 'Reference Model Change' && t.stage === 'post' && !t.commentReport) return { role: 'facilitator', text: 'Report what came back from comment (then it moves with the release)' };
     if (t.rides && t.state === 'active') return { role: '', text: '' };
     if (t.state === 'hold') return { role: 'staff', hold: true, text: 'On hold' + (t.holdReason ? ': ' + t.holdReason : '') };
     if (t.state !== 'active') return { role: '', text: '' };

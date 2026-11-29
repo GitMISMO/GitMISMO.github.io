@@ -2191,7 +2191,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-11-29T17:27:48Z',fp:'53a479b2'};
+window.__mmsBuild={at:'2026-11-29T22:58:47Z',fp:'e21b9c95'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -2415,6 +2415,7 @@ function cpOpenGap(t){ const c=typeof cpCardOf==='function'?cpCardOf(t):{}, end=
 function whoseMove(t){
   if(t.request) return {role:'staff',label:'MISMO Staff',text:(t.request.by||'The facilitator')+' asked to '+({hold:'put this on hold',resume:'resume this',close:'close this',cancel:'cancel this'}[t.request.kind]||t.request.kind)};
   if(t.split){ const n=(t.deliverables||[]).length; return {role:'',label:'Split',text:'Split into '+n+' deliverable'+(n===1?'':'s')+'; each one moves on its own'}; }
+  if(t.rides&&t.state==='active'&&!rmRider(t)&&t.stage==='post'&&!t.commentReport) return {role:'facilitator',label:'Facilitator',text:'Report what came back from comment (then it moves with '+((S.tickets[t.rides]||{}).wr||'the release')+')'};
   if(t.rides&&t.state==='active'){ const b=S.tickets[t.rides]; return {role:'',label:'Moves With '+(b?b.wr:t.rides),text:'Held for the '+(b?b.wr+' '+b.name:'Reference Model')+' release and moves with it'}; }
   if(t.state==='hold') return {role:'staff',label:'On Hold',hold:true,text:'On hold'+(t.holdReason?': '+t.holdReason:'')};
   if(t.state!=='active') return {role:'',label:'Done',text:''};
@@ -2470,6 +2471,9 @@ function viewer(){ if(S.viewAs){ return personByName(S.viewAs)||{name:S.viewAs};
 const practiceSees=t=>!t||!t.practice||(!S._noPractice&&(!!S.isStaff||(typeof sameName==='function'&&sameName(t.facilitator,S.me&&S.me.name))));
 const allTickets=()=>Object.values(S.tickets).filter(practiceSees);
 const liveTickets=()=>allTickets().filter(t=>(t.state==='active'||t.state==='hold')&&!t.split);
+/* a Reference Model change riding a release is part of the release; anything else riding one (a dataset that needs the
+   changes published first) is still its own work product: its own card, files, announcement and listing (Nov 29, 2026) */
+const rmRider=t=>!!(t&&t.rides)&&t.kind==='Reference Model Change';
 const ridersOf=id=>allTickets().filter(x=>x.rides===id&&x.state!=='canceled'&&x.state!=='closed');
 function pastTarget(t){ const d=t.dates||{}; return t.state==='active' && !t.split && !t.rides && d.targetIM && d.targetIM<today() && ['approved','cfp','kickoff','work','aireview'].includes(t.stage); }
 /* the day the work request entered its current stage. Work brought over from Smartsheet
@@ -2563,13 +2567,13 @@ function prKind(t){ return isStandard(t)?'Candidate Recommendation Announcement'
 function prAs(t){ return isStandard(t)?'a Candidate Recommendation':'Final'; }
 function prId(t){ return (t.id+'-'+prKind(t)).replace(/[^A-Za-z0-9_-]/g,'-').slice(0,120); }
 function prDraft(t){ mediaRequest(t,prKind(t),'Draft and finalize the press release announcing '+(t.productPageName||t.name)+' as '+prAs(t)+', so it is ready. Don’t post it yet: the MMS marks it Ready to Post when it reaches Release (after Governance approves publishing).',{pressRelease:true,draftEarly:true,readyToPost:false,postWhen:'Release'}); }
-function prReady(t){ if(t.rides) return; const id=prId(t), m=S.media&&S.media[id];
+function prReady(t){ if(rmRider(t)) return; const id=prId(t), m=S.media&&S.media[id];
   const text='Ready to post: '+(t.productPageName||t.name)+' is approved for publication as '+prAs(t)+'. Post the press release.';
   if(m&&m.status!=='Canceled'){ if(m.readyToPost) return; const x=Object.assign({},m,{readyToPost:true,readyAt:today(),text}); if(x.status==='Done'&&!x.link) x.status='Requested'; S.media[id]=x; write('media',id,x); return; }
   mediaRequest(t,prKind(t),text,{pressRelease:true,readyToPost:true,readyAt:today()}); }
 function mediaRequest(t,kind,text,extra){
   const id=(t.id+'-'+kind).replace(/[^A-Za-z0-9_-]/g,'-').slice(0,120);
-  if(t.rides) return; /* work riding with a release: the release's own request covers it */
+  if(rmRider(t)) return; /* a Reference Model change riding a release: the release's own request covers it */
   if(t.practice) return; /* a practice work request asks MISMO Media for nothing */
   const m=Object.assign({id,ticket:t.id,wr:t.wr,name:t.name,kind,text,status:'Requested',requested:today(),by:S.me.name||'',due:'',at:new Date().toISOString()},extra||{});
   if(S.media[id] && S.media[id].status!=='Done') return;
@@ -2856,7 +2860,10 @@ function stageActions(t){
   if(t.state==='hold'){ add('Resume Work',()=>resume(t),'pri'); return A; }
   if(t.state!=='active'){ add('Reopen',()=>reopen(t),'pri'); if(t.stage==='published'&&S.canWrite&&S.isStaff&&typeof wpResend==='function') A.push({label:(t.wp&&t.wp.queuedAt)?'Update on the Website':'Put on the Website',fn:()=>wpResend(t),cls:'ghost'}); return A; }
   if(t.split){ add('+ Add a Deliverable',()=>splitT(t),'pri'); return A; }
-  if(t.rides){ const b=S.tickets[t.rides]; if(t.stage==='designation') add('Designate as Recommended',()=>approveRec(t),'pri'); add('Open '+(b?b.wr:'the Release'),()=>openPanel(t.rides)); add('Stop Riding: Move on Its Own',()=>unride(t)); return A; }
+  if(t.rides){ const b=S.tickets[t.rides]; if(t.stage==='designation') add('Designate as Recommended',()=>approveRec(t),'pri');
+    /* a work product riding a release (not a Reference Model change) reports its own comments (Nov 29, 2026) */
+    if(t.stage==='post'&&!rmRider(t)&&!t.commentReport) add('Report What Came Back →',()=>postReport(t),'pri');
+    if(t.stage==='designation'&&(S.isStaff||isRole('vps',S.me)||isRole('director',S.me))) add('Change the Designation',()=>directorRec(t)); add('Open '+(b?b.wr:'the Release'),()=>openPanel(t.rides)); add('Stop Riding: Move on Its Own',()=>unride(t)); return A; }
   switch(t.stage){
     case 'approved': add('Start Work →',()=>startWork(t),'pri'); break;
     case 'cfp': add('Call for Participation Published →',()=>cfpDone(t),'pri'); break;
@@ -3082,6 +3089,11 @@ async function postReport(t){
   const pp=t.publishIfNoChanges, g=govName(), as=isStandard(t)?'a Candidate Recommendation':'Final';
   const v=await modal({title:'What Came Back from Comment',text:esc(t.name)+'. '+(pp?esc(g)+' already approved publishing it as '+as+(pp.date?' ('+esc(fmt(pp.date))+')':'')+' if there are no material or significant changes, so with none it goes straight to Publish and Release.':'It was approved for comment before approval to publish was part of that, so with no material changes it waits for '+esc(g)+'’s approval to publish.')+' With material or significant changes it goes back to In Work and comes through the reviews and '+esc(g)+' again.',ok:'Save',body:fld('Comment Results',radios('r',[['none','No comments received'],['nochange','Comments received, no material changes'],['change','Material or significant changes needed']],'none'))+(!pp&&S.isStaff?fld('Approval to Publish','<label class="tog"><input type="checkbox" name="pre"> '+esc(g)+' already approved publishing it if there are no material or significant changes</label>'):'')+fld('Notes',ta('note',''))});
   if(!v) return; const x=clone(t); x.commentReport={none:'Received No Comments',nochange:'Received Comments/No Changes Needed',change:'Received Comments/Changes Needed'}[v.r];
+  /* riding a release: with changes it leaves the release and comes through on its own; without, it waits for the release */
+  if(x.rides){ const rel=S.tickets[x.rides];
+    if(v.r==='change'){ x.rides=''; x.rmHold=''; x.commentRound=(x.commentRound||1)+1; x.dates=Object.assign({},x.dates,{commentStart:'',commentEnd:''}); delete x.commentReport;
+      await move(x,'work',{text:'Material changes from comment; no longer moves with '+(rel?rel.wr:'the release')+'. Back to In Work for a second comment period on its own',note:v.note}); return; }
+    hist(x,x.commentReport+'; waits for '+(rel?rel.wr:'the release')+' and moves with it',{note:v.note}); await saveTicket(x,'Saved',clone(t)); return; }
   if(v.r==='change'){ x.commentRound=(x.commentRound||1)+1; x.dates=Object.assign({},x.dates,{commentStart:'',commentEnd:''}); await move(x,'work',{text:'Material changes from comment; back to In Work for a second comment period',note:v.note}); }
   else if(pp||v.pre){ if(!pp) x.publishIfNoChanges={date:(x.dates&&x.dates.gcComment)||'',by:S.me.name||'',later:true}; x.dates=Object.assign({},x.dates,{postGc:today()});
     await move(x,nextStage(x,'gc-publish'),{text:x.commentReport+'; going out as '+as+' with no second approval: '+g+' approved publishing it'+(x.publishIfNoChanges.date?' on '+fmt(x.publishIfNoChanges.date):'')+' if there were no material or significant changes',note:v.note}); }
@@ -3654,6 +3666,7 @@ function wireArch(m){
   function baseMove(ctx, t) {
     if (t.request) return { role: 'staff', text: (t.request.by || 'The facilitator') + ' asked to ' + (ASK_THIS[t.request.kind] || t.request.kind) };
     if (t.split) return { role: '', text: '' };
+    if (t.rides && t.state === 'active' && t.kind !== 'Reference Model Change' && t.stage === 'post' && !t.commentReport) return { role: 'facilitator', text: 'Report what came back from comment (then it moves with the release)' };
     if (t.rides && t.state === 'active') return { role: '', text: '' };
     if (t.state === 'hold') return { role: 'staff', hold: true, text: 'On hold' + (t.holdReason ? ': ' + t.holdReason : '') };
     if (t.state !== 'active') return { role: '', text: '' };
@@ -4690,7 +4703,7 @@ function webName(n){ n=String(n||'').trim();
 const cpPublic=t=>{ const n=String(cpName(t)||'').replace(/\s*\((?:[^()]*\bpages?\b[^()]*|existing|new)\)/gi,'').replace(/\s{2,}/g,' ').trim(); return webName(n&&n.length<=100?n:t.name); };   /* a long product-page note isn't a name */
 function webFeed(){
   const td=today();
-  const cps=allTickets().filter(t=>!t.practice&&t.stage==='comment'&&t.state==='active'&&t.sub!=='setup'&&t.dates&&t.dates.commentStart&&t.dates.commentStart<=td&&t.dates.commentEnd&&t.dates.commentEnd>=addDays(td,-1)) /* not before it opens */.sort((a,b)=>a.dates.commentEnd.localeCompare(b.dates.commentEnd))
+  const cps=allTickets().filter(t=>!t.practice&&!rmRider(t)&&t.stage==='comment'&&t.state==='active'&&t.sub!=='setup'&&t.dates&&t.dates.commentStart&&t.dates.commentStart<=td&&t.dates.commentEnd&&t.dates.commentEnd>=addDays(td,-1)) /* not before it opens */.sort((a,b)=>a.dates.commentEnd.localeCompare(b.dates.commentEnd))
     .map(t=>({id:t.id,name:cpPublic(t),opens:t.dates.commentStart,closes:t.dates.commentEnd,wr:t.wr,workgroup:t.workgroup||'',commentForm:'https://resources.mismo.org/forms/comment/?wr='+encodeURIComponent(t.wr)}));
   const recent=webRecent();
   return {updated:td,libraryUrl:'https://collaborate.mismo.org/mismolibraries',recent,commentPeriods:cps,source:'MISMO Manufacturing System'};
@@ -6554,7 +6567,7 @@ const wpSlug=s=>String(s||'').toLowerCase().replace(/[®™]/g,'').replace(/[^a-
 function wpLicOf(t){ const l=String((t.designation||{}).license||''); return /read/i.test(l)?'1':/internal/i.test(l)?'2':/restrict/i.test(l)?'3':/non-?commercial/i.test(l)?'5':'4'; }
 function wpFileName(n){ const m=String(n).match(/^(.*?)(\.[A-Za-z0-9]{1,6})?$/); return (wpSlug(m[1])||'file')+(m[2]||'').toLowerCase(); }
 function wpDisplay(n){ const m=String(n).match(/^(.*?)(?:\.([A-Za-z0-9]{1,6}))?$/); return m[1].replace(/[_]+/g,' ').replace(/\s+/g,' ').trim()+(m[2]?' ('+m[2].toUpperCase()+')':''); }
-function wpForm(t){ const W=t.wp||{}; const title=W.title||String((t.cpCard&&t.cpCard.title)||'').trim()||cpPublic(t);
+function wpForm(t){ const W=t.wp||{}; const title=noPart(W.title||String((t.cpCard&&t.cpCard.title)||'').trim()||cpPublic(t));
   const mo=W.membersOnly!=null?W.membersOnly:/member/i.test((t.designation||{}).availableTo||'');
   return '<div class="wp-sec"><h4 style="margin:16px 0 4px">Website: Find a Work Product</h4>'+
     '<label class="tog"><input type="checkbox" name="wpon"'+(W.off?'':' checked')+'> List it on the website, with its public files</label>'+
@@ -6573,7 +6586,7 @@ function wpWatch(){ let files=[]; const i=document.querySelector('#modal-root in
   wpCatalog().then(c=>{ const box=document.querySelector('#modal-root .wp-sec'); if(!box||!(c.products||[]).length) return; const dl=document.createElement('datalist'); dl.id='wpids';
     dl.innerHTML=c.products.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.title)+'</option>').join(''); box.appendChild(dl); const w=box.querySelector('[name=wpid]'); if(w) w.setAttribute('list','wpids'); });
   return ()=>files; }
-function wpCheck(v,t){ if(!v.wpon) return ''; if(!wpSlug(v.wpid)) return 'Add a website id.'; if(!String(v.wptitle||'').trim()) return 'Add the title for the website.';
+function wpCheck(v,t){ if(!v.wpon) return ''; if(!wpSlug(v.wpid)) return 'Add a website id.'; if(!String(v.wptitle||'').trim()) return 'Add the title for the website.'; if(noPart(v.wptitle)!==String(v.wptitle).trim()) return 'Take “Part …” out of the title: the website shows the work product’s own name.';
   if(/\b(comment period|public comment|open for comment|proposed updates?|open through)\b/i.test(String(v.wpsum||''))) return 'The summary still talks about the comment period. Rewrite it as the final description.';
   if(t&&t.wp&&t.wp.needsFinalFile&&!v.wpmo){ const i=document.querySelector('#modal-root input[name=wpfiles]'); if(!i||!i.files||!i.files.length) return 'Add the final file. The website still lists the comment-period file for this work product, and it would stay there.'; }
   return ''; }
@@ -6923,7 +6936,7 @@ async function wpPrefill(){
    for work already at Release. Staff tabs and the MMS Robot run it. */
 async function prSweep(){
   if(!S.ready||!S.canWrite||S.partial||S.stale||S.viewAs||!(S.isStaff||S.isOwnerish)) return;
-  for(const t of liveTickets()){ if(t.state!=='active'||t.rides) continue;
+  for(const t of liveTickets()){ if(t.state!=='active'||rmRider(t)) continue;
     const m=S.media&&S.media[prId(t)];
     if(['comment','post','gc-publish'].includes(t.stage)&&!m) prDraft(t);
     else if(t.stage==='release'&&(!m||!m.readyToPost)) prReady(t); }
@@ -7636,7 +7649,7 @@ const HELP_TOPICS={
      'IM returns it: it goes back to the facilitator as Updates Needed, with IM’s notes.',
      'AWG approves: the MMS recommends a comment type, classification and license from past designations of the same kind, and sends it to Jonna. If the work request has parts, each part gets its own recommendation.',
      'AWG returns it: it goes back to the facilitator, or back to IM if AWG asks for that.',
-     'A Reference Model change deliverable (or one held for the Reference Model release) goes through AI Review, IM and AWG on its own. When AWG approves, it is held for its release: it waits at License Designation until the release gets there, then moves with it and publishes with it.',
+     'A Reference Model change deliverable (or one held for the Reference Model release) goes through AI Review, IM and AWG on its own. When AWG approves, it is held for its release: it waits at License Designation until the release gets there, then moves with it and publishes with it. A work product held this way (a dataset that needs the Reference Model changes published first) still has its own comment card, files and Resource Library entry and reports its own comments; with material or significant changes it leaves the release and goes through a second comment period on its own.',
      'IM or AWG decides whether a submission needs their review. If not (for example, only a source citation was added after comment), IM or AWG clicks Not Required: Skip IM Review (or Skip AWG Review) and says why; it moves on, and the history says who decided and why.',
      'Jonna designates it (Designate as Recommended, or Change the Designation): it goes straight to Governance for approval to comment, with no second approval. The recommendation goes away, and the License Designation section shows what was chosen.'],
     ['The facilitator hears about each of these in the daily digest.','The Review Desk shows all four review steps side by side.'],
@@ -7806,7 +7819,7 @@ const HELP_TOPICS={
      'Nothing else changes: the work request still goes through AI Review, IM and AWG as one.',
      'After AWG, the MMS recommends a designation for each part. The License Designation section shows a row per part.',
      'Jonna approves them all at once. Afterwards, Reviews and Decisions shows the designation for each part.'],
-    ['Parts and deliverables are different. A split into deliverables (Split into Deliverables) is for pieces that move through the steps on their own schedule. Parts are for pieces that move together but are licensed separately.','A deliverable from a split can have its own parts too.','With no parts, the work request gets one designation for the whole thing, as before.','Parts can be added or changed until it goes to Governance for approval to comment.'],
+    ['Parts and deliverables are different. A split into deliverables (Split into Deliverables) is for pieces that move through the steps on their own schedule. Parts are for pieces that move together but are licensed separately. Neither shows to the public: the website, the comment form and download names use each work product’s own name, never “Part A” or a deliverable letter.','A deliverable from a split can have its own parts too.','With no parts, the work request gets one designation for the whole thing, as before.','Parts can be added or changed until it goes to Governance for approval to comment.'],
     []],
   metrics:['Metrics','*',
     'Metrics shows how the line is running, worked out from the date stamps the MMS keeps every time work moves.',
@@ -8517,7 +8530,8 @@ rvShow=function(rep){ _rvShowDec(rep); if(!rep||rep.kind==='im') return; const b
    the MMS (Posted: Set Comment Dates, or the Links tab). It goes once; not again once the link is in. */
 const CPF_BASE='https://resources.mismo.org/work-products/comment/';
 const CPF_OK=/\.(docx|pdf|xlsx|xlsm|xlsb|csv|zip|pptx|xsd|json|txt)$/i;
-function cpfUrl(t,name){ return CPF_BASE+encodeURIComponent(String(t.wr||t.id).replace(/[^A-Za-z0-9_.-]/g,'_'))+'/'+encodeURIComponent(name); }
+/* the folder is the work product's public name, never its WR number or deliverable letter (Nov 29, 2026: pubname.js) */
+function cpfUrl(t,name){ return CPF_BASE+encodeURIComponent(pubDir(t))+'/'+encodeURIComponent(name); }
 function cpfFiles(t){ ssEnsure(); const D=ssFor(t); return ((D&&D.files)||[]).filter(f=>f.p&&!f.gone&&CPF_OK.test(f.n||f.p)).slice().sort((a,b)=>String(b.u||'').localeCompare(String(a.u||''))).slice(0,40); }
 /* the posted file is the card's non-member download unless someone typed one */
 const _cpAutoNonMemberF=cpAutoNonMember;
@@ -8614,16 +8628,16 @@ async function cpfChoose(t){
       (off.length?'<p style="margin:0 0 6px">These files don’t have the IPR/COMMENT PERIOD boilerplate language yet:</p><ul style="margin:0 0 8px 18px">'+off.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+
       (skipped.length?'<p style="margin:0 0 6px">'+(skipped.length===1?'This file is':'These files are')+' too big for the MMS to open, so make sure the Comment Period language is in '+(skipped.length===1?'it':'them')+' and its [INSERT DATE] says '+esc(day)+':</p><ul style="margin:0 0 8px 18px">'+skipped.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+
       '<p class="muted" style="margin:0;font-size:12.5px">To fix a file, update it (How To - MISMO Work Product Boilerplate Language and Guidance), add it to Files again and choose it. Or post as they are if this is intended.</p>'}); if(!go) return; }
-    const wrDir=String(t.wr||t.id).replace(/[^A-Za-z0-9_.-]/g,'_'), sum=got.reduce((a,g)=>a+g.bytes.length,0), sep=got.length>1&&sum>CPF_MAX;
+    const wrDir=pubDir(t), sum=got.reduce((a,g)=>a+g.bytes.length,0), sep=got.length>1&&sum>CPF_MAX;
     let name, label, url, posts;
     if(sep){ /* each file its own download, listed on one download page (the non-member download) */
       const used={}; posts=got.map(g=>{ let fn=wpFileName(g.file.name); while(used[fn]) fn=fn.replace(/(\.[^.]*)?$/,m=>'-2'+m); used[fn]=1; return {name:g.f.n,file:fn,u8:g.bytes}; });
-      label=String((typeof cpCardOf==='function'&&cpCardOf(t).title)||t.name||t.wr).trim()+': Comment Period Files'; name='index.html'; url=CPF_BASE+encodeURIComponent(wrDir)+'/';
+      label=pubTitle(t)+': Comment Period Files'; name='index.html'; url=CPF_BASE+encodeURIComponent(wrDir)+'/';
       posts.push({name:label,file:'index.html',u8:new TextEncoder().encode(cpfPage(t,posts.map(p=>({name:p.name,file:p.file,bytes:p.u8.length}))))}); }
     else { let u8;
       if(got.length===1){ const file=got[0].file; u8=got[0].bytes; name=wpFileName(file.name); label=got[0].f.n; }
       else { await needLibs(); const z=new JSZip(); const used={}; for(const g of got){ let n=g.file.name; while(used[n.toLowerCase()]) n=n.replace(/(\.[^.]*)?$/,m=>' (2)'+m); used[n.toLowerCase()]=1; z.file(n,g.bytes); }
-        u8=await z.generateAsync({type:'uint8array',compression:'DEFLATE'}); label=(String(t.wr||t.id)+' '+String((typeof cpCardOf==='function'&&cpCardOf(t).title)||t.name||'')+' - Comment Period').replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim().slice(0,120)+'.zip'; name=wpFileName(label);
+        u8=await z.generateAsync({type:'uint8array',compression:'DEFLATE'}); label=(pubTitle(t)+' - Comment Period').replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim().slice(0,120)+'.zip'; name=wpFileName(label);
         try{ if(typeof ssUpload==='function') await ssUpload(t,[new File([u8],label,{type:'application/zip'})]); }catch(e){} }
       posts=[{name:label,file:name,u8}]; url=cpfUrl(t,name); }
     for(const p of posts){ if(p.u8.length>CPF_EACH) throw new Error(p.name+' is over '+cpfMB(CPF_EACH)); const zb=wpZipBad(p.file,p.u8); if(zb) throw new Error(p.name+' '+zb); }
@@ -8640,7 +8654,7 @@ async function cpfChoose(t){
 }
 document.addEventListener('click',e=>{ const b=e.target&&e.target.closest&&e.target.closest('[data-cpfile]'); if(!b) return; e.preventDefault(); if(S.viewAs) return; const t=S.tickets[b.dataset.cpfile]; if(t) cpfChoose(t); });
 /* the Resource Library notice: once, when the work is at Comment Period and the file is chosen, until the link is in */
-function cpfNeedsNotice(t){ return t&&t.state==='active'&&t.stage==='comment'&&t.cpFile&&t.cpFile.url&&!(t.links&&t.links.resourceLibrary)&&!t.rlNoticeAt&&!t.rides; }
+function cpfNeedsNotice(t){ return t&&t.state==='active'&&t.stage==='comment'&&t.cpFile&&t.cpFile.url&&!(t.links&&t.links.resourceLibrary)&&!t.rlNoticeAt&&!rmRider(t); }
 async function cpfNotice(t){ if(!cpfNeedsNotice(t)||!S.canWrite||!S.isStaff&&!sameName(t.facilitator,S.me&&S.me.name)) return false;
   const to=peopleFor('website',t).map(p=>p.email).filter(Boolean); if(!to.length) return false;
   /* copies the Director in Settings › People and Roles (no personal address is written into the code) */
@@ -9195,6 +9209,14 @@ async function processV2Save(){
   const st=S.cfgDocs&&S.cfgDocs.process; if(st&&st.presets&&Object.values(st.presets).every(pr=>pr.v2===PROCESS_V2)){ processV2Saved=true; return; }
   processV2Saved=true; const p=processV2(clone(S.process)); S.process=p;
   try{ await write('config','process',p); }catch(e){ processV2Saved=false; } }
+/* Kickoff Meeting is the facilitator's step, so its stage email goes to the facilitator (it went to MISMO staff for
+   Kickoff Approval). Changed once in the stored settings, only while it still says MISMO staff alone. */
+let kickoffMailFixed=false;
+async function kickoffMailFix(){
+  if(kickoffMailFixed||!S.isStaff||!S.canWrite||S.viewAs||S.tour||!S.notify||!S.cfgDocs||!S.cfgDocs.notify) return; kickoffMailFixed=true;
+  const k=(S.notify.onEnter||{}).kickoff||[]; if(!(k.length===1&&k[0]==='staff')) return;
+  const N=clone(S.notify); N.onEnter=Object.assign({},N.onEnter,{kickoff:['facilitator']});
+  try{ S.notify=N; await write('config','notify',N); }catch(e){ kickoffMailFixed=false; } }
 
 /* ---------- 3 Kickoff Meeting ---------- */
 async function kickoffRecord(t0,date,how){
@@ -9236,7 +9258,7 @@ async function pubGovLegacy(t){
   else { hist(x,g+' deferred the decision to publish ('+fmt(d)+')',{note:v.note}); await saveTicket(x,'Decision recorded',clone(t)); } }
 
 const _runAutoP2=runAutomations;
-runAutomations=async function(){ await _runAutoP2(); try{ await processV2Save(); }catch(e){} try{ await kickoffSweep(); }catch(e){} };
+runAutomations=async function(){ await _runAutoP2(); try{ await processV2Save(); }catch(e){} try{ await kickoffMailFix(); }catch(e){} try{ await kickoffSweep(); }catch(e){} };
 /* ---------- The member package for a comment period (Nov 29, 2026: Erin, v3.6.4) ----------
    A comment period can go out in two packages: the non-member download (Choose the Files for Comment: the MMS posts it
    on the website behind Non-Member Access) and, when members get more, the member package (the full Reference Model
@@ -9277,6 +9299,23 @@ const _queueMailCpm=queueMail;
 queueMail=async function(m){ try{ if(m&&/-rlneeded$/.test(String(m.key||''))&&m.ticket){ const t=S.tickets[m.ticket], F=t?cpmFiles(t):[];
       if(F.length) m=Object.assign({},m,{body:String(m.body||'').replace('Please make its Resource Library entry and put the link in the MMS.','Please make its Resource Library entry with the member package below and put the link in the MMS.')+'\n\nMember package (for the Resource Library entry; the file above is the non-member download):\n'+F.map(f=>f.n+'\n  '+ssUrl(f)).join('\n')}); } }catch(e){}
   return _queueMailCpm(m); };
+/* ---------- No "Part A" / "Part B" in public (Nov 29, 2026: Jonna) ----------
+   Parts and deliverables (WR2027_07-A, "… - Part B") are how MISMO keeps track inside the MMS: what moves separately or
+   gets its own license. The public only ever sees the work product's own name: on the comment card, the website's Open
+   for Comment list, the public comment form, Find a Work Product, MISMO Media's announcement requests and the names of
+   the files people download. Many work requests brought in from Smartsheet are named "… - Part B"; the label comes off
+   wherever the name goes public. */
+function noPart(s){ return String(s||'')
+  .replace(/\s*[-–—,:]\s*\(?\s*Part\s+[A-Z0-9]{1,2}\s*\)?(?=\s*(?:$|\(|[-–—,:]))/gi,' ')   /* "Name - Part B", "Name, Part A" */
+  .replace(/\s*\(\s*Part\s+[A-Z0-9]{1,2}\s*\)/gi,'')                                       /* "Name (Part B)" */
+  .replace(/\s+Part\s+[A-Z0-9]{1,2}\s*$/i,'')                                               /* "Name Part B" */
+  .replace(/^\s*Part\s+[A-Z0-9]{1,2}\s*[-–—:]\s*/i,'')                                     /* "Part B: Name" */
+  .replace(/\s{2,}/g,' ').trim(); }
+const _webNamePN=webName;
+webName=function(n){ return _webNamePN(noPart(n)); };
+/* the public name of a work request, for file names and web addresses: never the WR number or its deliverable letter */
+function pubTitle(t){ return noPart(String((t.cpCard&&t.cpCard.title)||'').trim()||(typeof cpPublic==='function'?cpPublic(t):t.name)||t.name||''); }
+function pubDir(t){ return wpSlug(pubTitle(t))||String(t.wr||t.id).replace(/-[A-Z]$/,'').replace(/[^A-Za-z0-9_.-]/g,'_'); }
 /* ---------- Cards line up (Nov 19) ----------
    Jonna: "balance and uniformity to the boxes and buttons". In the lanes (My Queue, the
    Review Desk and the other lane views) every card with a step button is as tall as the
