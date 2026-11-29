@@ -33,8 +33,10 @@ const STAGE_NAME = { approved: 'Approved', cfp: 'Call for Participation', kickof
 const TYPE = k => /call for participation/i.test(k) ? 'cfp' : /linkedin post/i.test(k) ? 'comment' : /announcement/i.test(k) ? 'release' : '';
 const shard = id => { const m = String(id).match(/(19|20)\d{2}/); return 'tickets-' + (m ? m[0] : 'other'); };
 const clean = s => String(s || '').trim();
-const pub = t => clean(t.cpCard && t.cpCard.title) || clean(t.wp && t.wp.title) || clean(t.productPageName) ||
-  clean(t.name).replace(/\s*\((existing|new)[^)]*\)/gi, '').replace(/\s*\([^)]*page\)/gi, '').trim();
+/* never "Part A" / "Part B" in public (Nov 29, 2026, Jonna): the same rule as the MMS's pubname.js */
+const noPart = s => String(s || '').replace(/\s*[-–—,:]\s*\(?\s*Part\s+[A-Z0-9]{1,2}\s*\)?(?=\s*(?:$|\(|[-–—,:]))/gi, ' ').replace(/\s*\(\s*Part\s+[A-Z0-9]{1,2}\s*\)/gi, '').replace(/\s+Part\s+[A-Z0-9]{1,2}\s*$/i, '').replace(/^\s*Part\s+[A-Z0-9]{1,2}\s*[-–—:]\s*/i, '').replace(/\s{2,}/g, ' ').trim();
+const pub = t => noPart(clean(t.cpCard && t.cpCard.title) || clean(t.wp && t.wp.title) || clean(t.productPageName) ||
+  clean(t.name).replace(/\s*\((existing|new)[^)]*\)/gi, '').replace(/\s*\([^)]*page\)/gi, '').trim());
 
 const media = await data('media'), cfg = await data('config');
 /* the file posted on Find a Work Product, for the non-member link when nobody typed one (Nov 20) */
