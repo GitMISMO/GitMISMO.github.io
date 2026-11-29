@@ -2191,7 +2191,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-11-29T16:30:52Z',fp:'9aea191c'};
+window.__mmsBuild={at:'2026-11-29T17:27:48Z',fp:'53a479b2'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -7938,7 +7938,7 @@ const RC2_STAGE_HOW={
   awg:['AWG reviews and votes on the call.','Approved goes to License Designation with a recommendation.'],
   designation:['Jonna approves the recommended designation (one per part, if it has parts).','The recommendation is drawn from past designations of the same kind.'],
   'gc-comment':['Governance approves it for public comment, and to publish if the comment period brings no material or significant changes.','Staff record the vote; approved work goes to the website for comment.'],
-  comment:['Starts the day the Resource Library link is added: 30 days, on mismo.org with the approved card; no press release or LinkedIn post; MISMO Media starts drafting the Final or Candidate Recommendation press release.','Moves to Post-Comment by itself when the period ends.'],
+  comment:['The facilitator chooses the Files for Comment (the non-member download) and, if members get more, the Member Package; the Website Admin makes the Resource Library entry. It starts the day the Resource Library link is added: 30 days (ending on the next business day if the 30th is a weekend or MISMO holiday), on mismo.org with the approved card; no press release or LinkedIn post; MISMO Media starts drafting the Final or Candidate Recommendation press release.','Moves to Post-Comment by itself when the period ends.'],
   post:['Report what came back from the comment period: no material or significant changes, or changes needed.','Comments from the website form land on the work request. With no material or significant changes it goes straight to Publish and Release (Governance approved publishing at step 9). With changes needed it goes back to In Work and comes through step 11 again.'],
   'gc-publish':['Governance approves it to publish.','Staff record the vote; approved work goes to Release.'],
   release:['Choose the Final Files, announce it, then Mark Published.','Mark Published also lists it on the website’s Find a Work Product with its public files (members-only products are listed without files); it is posted within half an hour. The press release MISMO Media drafted during the comment period turns Ready to Post, with the facts for it, on its own. The published work request shows its share link (www.mismo.org/standards-resources?get=<website id>) with a Copy button, for press releases and emails; the website id never changes once listed.']
@@ -9246,10 +9246,10 @@ runAutomations=async function(){ await _runAutoP2(); try{ await processV2Save();
 function cpmFiles(t){ const M=t.cpMember; return M&&!M.same&&M.files&&M.files.length?M.files:[]; }
 const _cpSectionM=cpSection;
 cpSection=function(t){ const h=_cpSectionM(t); const can=cpCanEdit(t), M=t.cpMember, F=cpmFiles(t), rl=t.links&&t.links.resourceLibrary;
-  const how='<div class="cpf-how" style="font-size:12.5px;line-height:1.5;color:var(--ink-2);margin:10px 0 0"><b>How the files go out.</b> '+
-    '<b>1. Non-members:</b> Choose the Files for Comment; the MMS checks them and posts them as the Non-Member Access download. '+
-    '<b>2. Members:</b> if members get more than non-members (the full Reference Model package, say), Choose the Member Package from Files; otherwise members get the same files. '+
-    '<b>3. The Resource Library:</b> the Website Admin makes the entry with the member package and adds its link, which turns on Member Access.</div>';
+  const how='<div class="cpf-how" style="font-size:12.5px;line-height:1.5;color:var(--ink-2);margin:10px 0 0;border-left:3px solid var(--line,#d5e2ed);padding:2px 0 2px 10px"><b>How the files go out</b>'+
+    '<div><b>1. Non-members:</b> Choose the Files for Comment; the MMS checks them and posts them as the Non-Member Access download.</div>'+
+    '<div><b>2. Members:</b> if members get more than non-members (the full Reference Model package, say), Choose the Member Package from Files; otherwise members get the same files.</div>'+
+    '<div><b>3. The Resource Library:</b> the Website Admin makes the entry with the member package and adds its link, which turns on Member Access.</div></div>';
   const row='<div class="cpf-row"><b>Member Package:</b> '+(F.length?F.map(f=>'<a href="'+esc(ssUrl(f))+'" target="_blank" rel="noopener">'+esc(f.n)+'</a>').join(', ')+' <span class="muted">· chosen '+esc(fmtS(String(M.at||'').slice(0,10)))+(M.by?' by '+esc(M.by):'')+'; for the Resource Library entry'+(rl?' (link added)':'')+'</span>':'<span class="muted">'+(M&&M.same?'the same files as non-members':'not chosen; members get the same files as non-members')+'</span>')+
     (can?' <button type="button" class="btn sm" data-cpmem="'+esc(t.id)+'">'+(F.length?'Change the Member Package':'Choose the Member Package')+'</button>':'')+'</div>';
   return h.replace(/<\/div>\s*$/,row+how+'</div>'); };
