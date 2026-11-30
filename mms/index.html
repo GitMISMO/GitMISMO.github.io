@@ -1860,6 +1860,7 @@ p,.sub,.lede{text-wrap:pretty}
 @media(max-width:800px){.cpk-row{grid-template-columns:1fr}}
 .cpc{background:var(--surface);border:1px solid var(--border);border-top:3px solid var(--c6);border-radius:8px;padding:12px 14px;box-shadow:var(--shadow)}
 .cpc-eb{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;font-weight:700;color:var(--c6)}
+.cpc-eb.cpc-closed{color:var(--ink-3)}
 .cpc-t{display:block;font-size:15px;margin:4px 0 6px;line-height:1.3}
 .cpc-x{font-size:13px;margin:0 0 10px;color:var(--ink-2);line-height:1.45}
 .cpc-a{display:flex;flex-wrap:wrap;gap:6px}
@@ -2204,7 +2205,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-11-30T15:21:51Z',fp:'cb75f09a'};
+window.__mmsBuild={at:'2026-11-30T17:44:43Z',fp:'42cad6ae'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -2332,7 +2333,7 @@ function presetNext(){
 }
 const DEFAULT_PROCESS={active:'current',switchOn:'',presets:{current:presetCurrent(),next:presetNext()}};
 const DEFAULT_NOTIFY={holdUntil:'2026-11-20',flowUrl:'',from:'workrequests@mismo.org',onEnter:{
-  approved:['staff'],cfp:['media','facilitator'],kickoff:['facilitator'],work:['facilitator'],aireview:['facilitator'],im:['imawg','facilitator'],awg:['imawg','facilitator'],
+  approved:['staff'],cfp:['media','facilitator'],kickoff:['facilitator'],work:['facilitator'],aireview:[],im:['imawg','facilitator'],awg:['imawg','facilitator'],
   designation:['director'],'gc-comment':['staff'],comment:['website','media','facilitator'],post:['facilitator'],'gc-publish':['staff'],release:['media','website','facilitator']},
   reminders:{targetDays:7,commentEndingDays:3,staleDays:45}};
 const SIZE_DAYS={S:60,M:90,L:150,XL:210};
@@ -2423,7 +2424,7 @@ function emailOf(n){ const p=personByName(n); return p?p.email:''; }
 function cpOpenGap(t){ const c=typeof cpCardOf==='function'?cpCardOf(t):{}, end=fmtS(t.dates&&t.dates.commentEnd);
   /* CN-111 (Nov 29, 2026): MISMO staff post the files and the card; the facilitator prepares them */
   const D=t.cpDraft||{}, sug=D.files&&(D.files.list||[]).length, drafted=D.card&&String(D.card.text||'').trim();
-  if(!c.nonMember) return sug?{role:'staff',label:'MISMO Staff',text:'Open for comment until '+end+' with nothing for non-members to download: choose and post the Files for Comment (the facilitator suggested them)'}:{role:'facilitator',label:'Facilitator',text:'Open for comment until '+end+' with nothing for non-members to download: Suggest the Files for Comment for MISMO staff to post'};
+  if(!c.nonMember) return sug?{role:'staff',label:'MISMO Staff',text:'Open for comment until '+end+' with nothing for non-members to download: check and post the files the facilitator picked'}:{role:'facilitator',label:'Facilitator',text:'Open for comment until '+end+' with nothing for non-members to download: Pick the Files for Comment for MISMO staff to post'};
   if(!c.member) return {role:'website',label:'Website Admin',text:'Open for comment until '+end+': add the Resource Library link so members can open it'};
   if(!c.text) return drafted?{role:'staff',label:'MISMO Staff',text:'Open for comment until '+end+': post the Comment Period Card the facilitator drafted'}:{role:'facilitator',label:'Facilitator',text:'Open for comment until '+end+': draft the Comment Period Card (what the website says about it) for MISMO staff to post'};
   return null; }
@@ -2455,7 +2456,7 @@ function whoseMove(t){
       const ld=peopleFor('vps').map(p=>String(p.name).split(' ')[0]).join(', ')||'License Designator';
       return {role:'vps',label:ld,text:t.designation&&(t.designation.auto||t.designation.recommended)?'Designate the license (the MMS has a recommendation)':'Designate the license'}; }
     case 'gc-comment': return {role:'gov',label:g,text:g+' approval to go to comment'};
-    case 'comment': return sub==='setup'?(!(t.cpFile&&t.cpFile.url)?((t.cpDraft&&t.cpDraft.files&&(t.cpDraft.files.list||[]).length)?{role:'staff',label:'MISMO Staff',text:'Choose and post the Files for Comment (the facilitator suggested them)'}:{role:'facilitator',label:'Facilitator',text:'Put the Comment Period (IPR) language in the files, add them to Files, then Suggest the Files for Comment (MISMO staff choose and post them)'}):{role:'website',label:'Website Admin',text:'Add the Resource Library link: the comment period starts that day'}):(t.dates&&t.dates.commentStart>today()?{role:'',label:'Comment Period',text:'Opens for comment '+fmt(t.dates.commentStart)}:(cpOpenGap(t)||{role:'',label:'Comment Period',text:'Open for comment until '+fmtS(t.dates&&t.dates.commentEnd)}));
+    case 'comment': return sub==='setup'?(!(t.cpFile&&t.cpFile.url)?((t.cpDraft&&t.cpDraft.files&&(t.cpDraft.files.list||[]).length)?{role:'staff',label:'MISMO Staff',text:'Check and post the files the facilitator picked'}:{role:'facilitator',label:'Facilitator',text:'Put the Comment Period (IPR) language in the files, add them to Files, then Pick the Files for Comment (MISMO staff check and post them)'}):{role:'website',label:'Website Admin',text:'Add the Resource Library link: the comment period starts that day'}):(t.dates&&t.dates.commentStart>today()?{role:'',label:'Comment Period',text:'Opens for comment '+fmt(t.dates.commentStart)}:(cpOpenGap(t)||{role:'',label:'Comment Period',text:'Open for comment until '+fmtS(t.dates&&t.dates.commentEnd)}));
     case 'post': if(sub==='pubgov') return {role:'gov',label:g,text:g+' approval to publish as '+(isStandard(t)?'Candidate Recommendation':'Final')+' (approved for comment before approval to publish was part of it)'};
       return {role:'facilitator',label:'Facilitator',text:t.finalFiles?'Report what came back from comment':'Put the license language in the files and Choose the Final Files, then report what came back from comment'};
     case 'gc-publish': return {role:'gov',label:g,text:g+' approval to publish as '+(isStandard(t)?'Candidate Recommendation':'Final')};
@@ -3523,7 +3524,7 @@ async function archMove(id,to){
     Declined:fld('Note for '+(a.requestedBy||'the requester'),ta('note','')),
     'In Progress':fld('Target Date',dateField('need',a.needBy||''))+fld('Note',ta('note','')),
     'On Hold':fld('Why',ta('note',''),'Waiting on the workgroup, more changes, a meeting')+fld('Check Back On',dateField('need',a.needBy||'')),
-    Done:fld('What Was Done',ta('note',''))+fld('Hours Spent',inp('hrs',''))+fld('Further Work Needed?',radios('further',[['no','No'],['yes','Yes, start a follow-up request']],'no'))+fld('What Further Work',ta('fw','','Only if further work is needed'))}[to];
+    Done:fld('What Was Done',ta('note',''))+fld('Further Work Needed?',radios('further',[['no','No'],['yes','Yes, start a follow-up request']],'no'))+fld('What Further Work',ta('fw','','Only if further work is needed'))}[to];
   if(body){ v=await modal({title:titles[to],text:esc(a.id+' '+a.title),ok:titles[to],body}); if(!v) return; }
   const note=v.note||'';
   a.status=to; a.log=[...(a.log||[]),{at:new Date().toISOString(),by:S.me.name||'',text:to,note}];
@@ -3531,7 +3532,7 @@ async function archMove(id,to){
   if(to==='Approved'){ a.approvedBy=S.me.name||''; a.approved=today(); }
   if(to==='In Progress'){ a.started=a.started||today(); }
   if(to==='On Hold'){ a.holdWhy=note; }
-  if(to==='Done'){ a.done=today(); a.result=note; if(v.hrs) a.hoursSpent=v.hrs; if(v.further==='yes'){ a.further=v.fw||'Further work needed'; } }
+  if(to==='Done'){ a.done=today(); a.result=note; if(v.further==='yes'){ a.further=v.fw||'Further work needed'; } }
   S.arch[id]=a; await write('arch',id,a); renderAll();
   const fe=emailOf(a.requestedBy)||emailOf(a.facilitator);
   if(to==='Approved') queueMail({to:[emailOf(a.assignedTo)].filter(Boolean),subject:'New architecture task '+a.id+': '+a.title,body:a.type+' · '+a.priority+(a.needBy?' · target '+fmt(a.needBy):'')+'\n\n'+a.details+'\n\nRequested by '+a.requestedBy+(a.wr?' for '+a.wr+' '+a.name:'')+'.',ticket:a.ticket,kind:'arch',key:id+'-appr'});
@@ -3546,7 +3547,7 @@ function archCard(a,acts){
     (a.ticket?'<div class="arc-w" data-open="'+esc(a.ticket)+'">'+esc(a.wr)+' '+esc(a.name)+'</div>':(a.workgroup?'<div class="arc-w0">'+esc(a.workgroup)+'</div>':''))+
     '<div class="arc-d">'+esc(a.details)+'</div>'+
     '<div class="arc-meta">'+[a.type&&a.type!=='Other'&&a.type,a.version&&'Version '+a.version,a.hours&&a.hours+' hrs est.',a.meeting&&'Workgroup call needed',a.requestedBy&&'From '+a.requestedBy+' · '+fmtS(a.requested),a.status!=='Requested'&&a.assignedTo&&'Architect: '+a.assignedTo,a.started&&'Started '+fmtS(a.started),a.holdWhy&&a.status==='On Hold'&&'On hold: '+a.holdWhy].filter(Boolean).map(esc).join(' · ')+(a.links?' · <a href="'+esc(a.links)+'" target="_blank" rel="noopener">Files</a>':'')+'</div>'+
-    (a.result&&a.status==='Done'?'<div class="arc-res"><b>Done '+esc(fmtS(a.done))+':</b> '+esc(a.result)+(a.hoursSpent?' ('+esc(a.hoursSpent)+' hrs)':'')+(a.further?'<div class="muted">Further work: '+esc(a.further)+'</div>':'')+'</div>':'')+
+    (a.result&&a.status==='Done'?'<div class="arc-res"><b>Done '+esc(fmtS(a.done))+':</b> '+esc(a.result)+(a.further?'<div class="muted">Further work: '+esc(a.further)+'</div>':'')+'</div>':'')+
     (acts&&S.canWrite?'<div class="arc-acts">'+acts+'</div>':'')+'</div>';
 }
 /* (old arch screen removed: replaced later, never ran) */
@@ -3727,10 +3728,10 @@ function wireArch(m){
       }
       case 'designation': return { role: 'vps', text: 'Designate the license' };
       case 'gc-comment': return { role: 'gov', text: g + ' approval to go to comment' };
-      case 'comment': return sub === 'setup' ? (!(t.cpFile && t.cpFile.url) ? ((t.cpDraft && t.cpDraft.files && (t.cpDraft.files.list || []).length) ? { role: 'staff', text: 'Choose and post the Files for Comment (the facilitator suggested them)' } : { role: 'facilitator', text: 'Put the Comment Period (IPR) language in the files, add them to Files, then Suggest the Files for Comment (MISMO staff choose and post them)' }) : { role: 'website', text: 'Add the Resource Library link: the comment period starts that day' }) : (function () { var e = f(t.dates && t.dates.commentEnd), c = t.cpCard || {}, L = t.links || {}, td = new Date().toISOString().slice(0, 10);
+      case 'comment': return sub === 'setup' ? (!(t.cpFile && t.cpFile.url) ? ((t.cpDraft && t.cpDraft.files && (t.cpDraft.files.list || []).length) ? { role: 'staff', text: 'Check and post the files the facilitator picked' } : { role: 'facilitator', text: 'Put the Comment Period (IPR) language in the files, add them to Files, then Pick the Files for Comment (MISMO staff check and post them)' }) : { role: 'website', text: 'Add the Resource Library link: the comment period starts that day' }) : (function () { var e = f(t.dates && t.dates.commentEnd), c = t.cpCard || {}, L = t.links || {}, td = new Date().toISOString().slice(0, 10);
         if (t.dates && t.dates.commentStart && t.dates.commentStart > td) return { role: '', text: 'Opens for comment ' + f(t.dates.commentStart) };
         var D = t.cpDraft || {}, sug = D.files && (D.files.list || []).length, drafted = D.card && String(D.card.text || '').trim();
-        if (!(t.cpFile && t.cpFile.url) && !c.nonMember) return sug ? { role: 'staff', text: 'Open for comment until ' + e + ' with nothing for non-members to download: choose and post the Files for Comment (the facilitator suggested them)' } : { role: 'facilitator', text: 'Open for comment until ' + e + ' with nothing for non-members to download: Suggest the Files for Comment for MISMO staff to post' };
+        if (!(t.cpFile && t.cpFile.url) && !c.nonMember) return sug ? { role: 'staff', text: 'Open for comment until ' + e + ' with nothing for non-members to download: check and post the files the facilitator picked' } : { role: 'facilitator', text: 'Open for comment until ' + e + ' with nothing for non-members to download: Pick the Files for Comment for MISMO staff to post' };
         if (!L.resourceLibrary) return { role: 'website', text: 'Open for comment until ' + e + ': add the Resource Library link so members can open it' };
         if (!c.text) return drafted ? { role: 'staff', text: 'Open for comment until ' + e + ': post the Comment Period Card the facilitator drafted' } : { role: 'facilitator', text: 'Open for comment until ' + e + ': draft the Comment Period Card (what the website says about it) for MISMO staff to post' };
         return { role: '', text: 'Open for comment until ' + e }; })();
@@ -4316,10 +4317,9 @@ VIEWS.arch=function(){
   const btn=(id,to,l,c)=>'<button class="btn sm '+(c||'')+'" data-arch="'+esc(id)+'" data-to="'+to+'" type="button">'+l+'</button>';
   const open=A.filter(a=>!['Done','Declined'].includes(a.status)), late=open.filter(a=>a.needBy&&a.needBy<today()).length;
   const done=A.filter(a=>a.status==='Done'||a.status==='Declined').sort((a,b)=>String(b.done||b.requested).localeCompare(String(a.done||a.requested)));
-  const hrs=done.filter(a=>String(a.done||'').slice(0,4)===today().slice(0,4)).reduce((s,a)=>s+(+a.hoursSpent||0),0);
   const L=(key,title,sub,list,actsFor,c,cls,empty)=>({key,title,sub,n:list.length,c,cls,empty,items:list.map(a=>archCard(a,actsFor(a)))});
   return '<div class="pagehead slim"><div><h1>Architecture Help</h1><div class="sub">Facilitators ask, the Program Manager approves, and the Architect works the queue, all tied to the work it supports.</div></div><div class="acts">'+(archCanAsk(null)?'<button class="btn pri" id="archnew" type="button">+ Ask for Architecture Help</button>':'')+'</div></div>'+
-    lens('arch',[{k:'Waiting on Approval',v:A.filter(a=>a.status==='Requested').length,s:esc(peopleFor('pm').map(p=>p.name).join(', ')||'Program Manager'),c:'var(--c4)'},{k:'With the Architect',v:A.filter(a=>['Approved','In Progress'].includes(a.status)).length,s:esc(peopleFor('architect').map(p=>p.name).join(', ')||'Architect'),c:'var(--c1)'},{k:'Past Target',v:late,s:late?'Check in with the architect':'All on track',c:late?'var(--bad)':'var(--good)',cls:late?'alert':''},{k:'Done This Year',v:done.filter(a=>a.status==='Done'&&String(a.done||'').slice(0,4)===today().slice(0,4)).length,s:hrs?hrs+' hours of architect time':'Completed requests',c:'var(--good)'}])+
+    lens('arch',[{k:'Waiting on Approval',v:A.filter(a=>a.status==='Requested').length,s:esc(peopleFor('pm').map(p=>p.name).join(', ')||'Program Manager'),c:'var(--c4)'},{k:'With the Architect',v:A.filter(a=>['Approved','In Progress'].includes(a.status)).length,s:esc(peopleFor('architect').map(p=>p.name).join(', ')||'Architect'),c:'var(--c1)'},{k:'Past Target',v:late,s:late?'Check in with the architect':'All on track',c:late?'var(--bad)':'var(--good)',cls:late?'alert':''},{k:'Done This Year',v:done.filter(a=>a.status==='Done'&&String(a.done||'').slice(0,4)===today().slice(0,4)).length,s:'Completed requests',c:'var(--good)'}])+
     lanesHtml('arch',[
       L('pm','Waiting on the Program Manager',esc(peopleFor('pm').map(p=>p.name).join(', ')||'Program Manager'),A.filter(a=>a.status==='Requested'),a=>pm?btn(a.id,'Approved','Approve →','pri')+btn(a.id,'Declined','Decline'):'','var(--c4)','','New requests wait here for the Program Manager to approve'),
       L('q','Architect Queue',esc(peopleFor('architect').map(p=>p.name).join(', ')||'Architect'),A.filter(a=>a.status==='Approved'),a=>ar?btn(a.id,'In Progress','Start','pri')+btn(a.id,'On Hold','Hold'):'','var(--c1)','','Approved requests wait here for the Architect'),
@@ -4818,7 +4818,7 @@ function archPanelHtml(a){
   const t=a.ticket&&S.tickets[a.ticket];
   const facts='<div class="kv">'+kv('Type of Help',esc(a.type||''))+kv('Priority','<span class="chip '+({High:'bad',Medium:'info',Low:''}[a.priority]||'')+'">'+esc(a.priority||'Medium')+'</span>')+kv('Target Date',a.needBy?'<span'+(late?' class="bad"':'')+'>'+esc(fmt(a.needBy))+(late?' (past)':'')+'</span>':'')+
     kv('Architect',esc(a.assignedTo||''))+kv('Requested By',esc((a.requestedBy||'')+(a.requested?' · '+fmtS(a.requested):'')))+kv('Approved By',a.approvedBy?esc(a.approvedBy+(a.approved?' · '+fmtS(a.approved):'')):'')+
-    kv('Estimated Effort',a.hours?esc(a.hours)+' hours':'')+kv('Hours Spent',a.hoursSpent?esc(a.hoursSpent)+' hours':'')+kv('Work Product',esc(a.product||''))+kv('MISMO Version',esc(a.version||''))+
+    kv('Estimated Effort',a.hours?esc(a.hours)+' hours':'')+kv('Work Product',esc(a.product||''))+kv('MISMO Version',esc(a.version||''))+
     kv('Workgroup Call',a.meeting?'Needed':'')+kv('Work Request',t?'<a href="#" data-open="'+esc(t.id)+'">'+esc(t.wr+' '+t.name)+'</a>':(a.wr?esc(a.wr):''))+kv('Workgroup',!t?esc(a.workgroup||''):'')+
     kv('Files or Links',a.links?(/^https?:/i.test(a.links)?'<a href="'+esc(a.links)+'" target="_blank" rel="noopener">'+esc(a.links)+'</a>':esc(a.links)):'')+
     kv('Follow-Up Of',a.followUpOf?'<a href="#" data-archopen="'+esc(a.followUpOf)+'">'+esc(a.followUpOf)+'</a>':'')+
@@ -6613,7 +6613,7 @@ const wpSlug=s=>String(s||'').toLowerCase().replace(/[®™]/g,'').replace(/[^a-
 function wpLicOf(t){ const l=String((t.designation||{}).license||''); return /read/i.test(l)?'1':/internal/i.test(l)?'2':/restrict/i.test(l)?'3':/non-?commercial/i.test(l)?'5':'4'; }
 function wpFileName(n){ const m=String(n).match(/^(.*?)(\.[A-Za-z0-9]{1,6})?$/); return (wpSlug(m[1])||'file')+(m[2]||'').toLowerCase(); }
 function wpDisplay(n){ const m=String(n).match(/^(.*?)(?:\.([A-Za-z0-9]{1,6}))?$/); return m[1].replace(/[_]+/g,' ').replace(/\s+/g,' ').trim()+(m[2]?' ('+m[2].toUpperCase()+')':''); }
-function wpForm(t){ const W=t.wp||{}; const title=noPart(W.title||String((t.cpCard&&t.cpCard.title)||'').trim()||cpPublic(t));
+function wpForm(t){ const W=t.wp||{}; const title=noPart(W.title||String(t.rlTitle||'').trim()||String((t.cpCard&&t.cpCard.title)||'').trim()||cpPublic(t));
   const mo=W.membersOnly!=null?W.membersOnly:/member/i.test((t.designation||{}).availableTo||'');
   return '<div class="wp-sec"><h4 style="margin:16px 0 4px">Website: Find a Work Product</h4>'+
     '<label class="tog"><input type="checkbox" name="wpon"'+(W.off?'':' checked')+'> List it on the website, with its public files</label>'+
@@ -6719,7 +6719,7 @@ function archTab(t){ const L=archFor(t);
   return L.map(a=>{ const late=a.needBy&&a.needBy<today()&&ARCH_OPEN(a), notes=(a.log||[]).slice().reverse();
     const kv=(k,v)=>v?'<div class="f"><label>'+esc(k)+'</label><div>'+v+'</div></div>':'';
     return '<div class="psec full awr-card"><h4><span class="chip '+archTone(a.status)+'">'+esc(a.status)+'</span> '+archLine(a)+(late?' <span class="chip bad">Past Target</span>':'')+'<span class="sp"><button type="button" class="btn sm" data-archopen="'+esc(a.id)+'">Open in Architecture Help ›</button></span></h4>'+archStepper(a)+
-      '<div class="kv" style="margin-top:10px">'+kv('Type of Help',esc(a.type||''))+kv('Priority',esc(a.priority||''))+kv('Architect',esc(a.assignedTo||''))+kv('Target Date',a.needBy?esc(fmt(a.needBy)):'')+kv('Requested By',esc((a.requestedBy||'')+(a.requested?' · '+fmtS(a.requested):'')))+kv('Hours Spent',a.hoursSpent?esc(a.hoursSpent)+' hours':'')+'</div>'+
+      '<div class="kv" style="margin-top:10px">'+kv('Type of Help',esc(a.type||''))+kv('Priority',esc(a.priority||''))+kv('Architect',esc(a.assignedTo||''))+kv('Target Date',a.needBy?esc(fmt(a.needBy)):'')+kv('Requested By',esc((a.requestedBy||'')+(a.requested?' · '+fmtS(a.requested):'')))+kv('Estimated Effort',a.hours?esc(a.hours)+' hours':'')+'</div>'+
       (a.details?'<div class="awr-b"><label>What the Architect Was Asked to Do</label><p>'+esc(a.details)+'</p></div>':'')+
       (a.status==='Done'&&a.result?'<div class="awr-b good"><label>What Was Done</label><p>'+esc(a.result)+'</p></div>':'')+
       (a.status==='On Hold'?'<div class="awr-b warn"><label>On Hold</label><p>'+esc(a.holdWhy||'Waiting')+'</p></div>':'')+
@@ -7634,7 +7634,7 @@ const HELP_TOPICS={
      'Details: workgroup, facilitator, size (the letter box on every card; hover it for the full name), classification and the rest of its record. Parts with Their Own License Designation is here too; see Parts in this Help.',
      'Key Dates: start, Target to Submit to IM, comment period dates and what actually happened when. A box with no date stays blank. Once a resubmission is in, the date box shows Resubmitted to IM Review (or the step it went back to) and counts the days from then, not from the first time.',
      'Files: every document for this work request in SharePoint, including files added straight into its SharePoint folder. Click one to open it.',
-     'Architecture: shows only when the work request has Architecture Help. It covers what was asked, who is working on it, the status, the hours and the notes.',
+     'Architecture: shows only when the work request has Architecture Help. It covers what was asked, who is working on it, the status, the estimated effort and the notes.',
      'Links: anything else worth keeping with it, such as a draft or a Teams thread.',
      'Comments: what came in through the public comment form, during and after its comment period.',
      'Reviews: the AI Review and Reference Model QC reports, and IM’s past decisions.',
@@ -7711,9 +7711,9 @@ const HELP_TOPICS={
   comments:['Comment Periods and Comments','facilitator staff website gov',
     'Comment Periods shows what is open for public comment, what just closed and what is approved but not posted yet.',
     ['MISMO staff do the comment period and publishing steps (Nov 29, 2026): only MISMO staff (the Website Admin, Jonna, Perry and the rest of the MISMO Staff list) set or change the comment dates, choose and post the Files for Comment, the member package and the non-member download, ask for or add the Resource Library entry or link, post the card, open it for comment and Mark Published. Facilitators see these read-only, with one line saying MISMO staff do this step, and the MMS refuses a facilitator’s save of any of them. A comment period opens only once it has its Resource Library link, so members can open it when non-members can.',
-     'Facilitators prepare: put the Comment Period (IPR) boilerplate language in the work product files and add them to Files, click Draft the Card (write the title and what the card says) and Suggest the Files for Comment (tick the files for non-members, any member package, and the Resource Library category). Both show on the card as Waiting for MISMO staff, and the next move is MISMO staff’s.',
+     'Facilitators prepare: put the Comment Period (IPR) boilerplate language in the work product files and add them to Files, click Draft the Card (the AI drafts what the card says; keep it or edit it) and Pick the Files for Comment (tick the files for non-members, any member package, and the Resource Library category). Both show on the card as Waiting for MISMO staff. MISMO staff check that the files are attached and the wording looks right, then post them.',
      'Each work request gets a Comment Period Card, the card people see on mismo.org while it is open for comment. From License Designation on, it shows on the Overview. MISMO staff click Write the Card (or Edit the Card; it starts from the facilitator’s draft), check the title and what the card says, then click Save the Card. Then staff Choose the Files for Comment (the facilitator’s suggestion is ticked already): tick the files that go out for comment (several files that add up to 20 MB or less are zipped into one download, and the zip is saved to Files too; a bigger set, such as Reference Model artifacts, goes out as separate downloads listed on one download page, up to 95 MB a file). The MMS checks each Word, Excel and PDF file for the Comment Period language first and says which ones don’t have it. Leave the [INSERT DATE] in the Comment Period language as it is: the MMS fills in that day’s date in the Word and Excel files it posts (the files in Files stay as they are). Files over 15 MB, and .xlsb files, are too big for the MMS to open: it lists them so you can check their Comment Period language and type in the date yourself. Posting a big set takes a few minutes; keep the tab open until it says Posted. After the comment period, the Overview has a Final Files section: put the designated license’s boilerplate language in the files (in place of the Comment Period language), add them to Files, then Choose the Final Files. The MMS checks each Word, Excel and PDF file for that license language, marks them Final on the Files tab, and Mark Published (MISMO staff) posts them as the public files unless other files are chosen there. Choose the Files for Comment posts the file as the non-member download, and once Governance has approved it for comment, the Website Admin is emailed (Jonna copied) to make the Resource Library entry and put its link in. Draft with AI writes a brief description of what the work product is and that it’s in a 30-day comment period, from the work request, its reviews and its files; edit it or keep it. Saving the card is the approval: that text is what the website shows, and the website adds the member and non-member download. The Resource Library link and the non-member download fill in on their own when the MMS already has them.',
-     'If members get more than non-members (the full Reference Model package, say), MISMO staff click Choose the Member Package on the card and tick those files (the facilitator can suggest them). Nothing is posted yet; they go in the Resource Library entry. Without one, members get the same files as non-members. The public comment folder on resources.mismo.org only ever holds the non-member download and its page: anything else there (the rest of an earlier posting, a file in the member package) is moved to the MMS archive, never deleted.',
+     'If members get more than non-members (the full Reference Model package, say), the facilitator picks them with the Files for Comment and MISMO staff check them (MISMO staff can also click Choose the Member Package on the card). Nothing is posted yet; they go in the Resource Library entry. Without one, members get the same files as non-members. The public comment folder on resources.mismo.org only ever holds the non-member download and its page: anything else there (the rest of an earlier posting, a file in the member package) is moved to the MMS archive, never deleted.',
      'Ready to Publish (CN-109, Nov 29, 2026) shows the whole Resource Library posting: the title, the card’s description, the Find a Work Product category and its folder, and the files (the member package, or the files for comment). The Website Admin gets one email when it’s ready for review, copying Jonna. Only the Website Admin, Jonna and Perry see Publish for Comment. Pressing it sends the files to the systems account, which makes the entry; its link comes back on its own and the comment period starts that day. If it doesn’t go through, the work request says why, with Try Again or Make the Entry by Hand. At Publish and Release the same section offers Publish Final: it replaces the files on the comment entry with the Final Files (same link) and then fills in Website: Find a Work Product for review before Mark Published.',
      'Members click Member Access on the card and open the work product in the Resource Library. They do not use the MMS.',
      'Non-members click Non-Member Access, sign the Proposed (open for comment) license form, and then get the download. The download is the Files for Comment MISMO staff posted last; when they change the files, the card follows on its own. Type a different link on the card only to use another download.',
@@ -7854,8 +7854,8 @@ const HELP_TOPICS={
   web:['Comment Periods on the Website','website staff',
     'The Comment Period step belongs to the website. Approved work is posted to the standards page and announced.',
     ['Comment Periods lists what is approved but not posted yet.',
-     'MISMO staff post the card and the Files for Comment (the facilitator drafts and suggests them), then the Website Admin makes the Resource Library entry. Only MISMO staff set the dates or open a comment period, and never before it has its Resource Library link.',
-'Open the work request, check Ready to Publish and press Publish for Comment (post the card and the files for comment first if the facilitator only drafted or suggested them). The systems account makes the Resource Library entry and its link comes back on its own. The comment period starts that day: 30 days (ending on the next business day if the 30th is a weekend or MISMO holiday), on mismo.org’s Open for Comment list with the approved card, and the website adds the member and non-member download.',
+     'MISMO staff post the card and the Files for Comment (the facilitator drafts the card and picks the files; staff check them), then the Website Admin makes the Resource Library entry. Only MISMO staff set the dates or open a comment period, and never before it has its Resource Library link.',
+'Open the work request, check Ready to Publish and press Publish for Comment (post the card and the files for comment first if the facilitator only drafted or picked them). The systems account makes the Resource Library entry and its link comes back on its own. The comment period starts that day: 30 days (ending on the next business day if the 30th is a weekend or MISMO holiday), on mismo.org’s Open for Comment list with the approved card, and the website adds the member and non-member download.',
      'The period then runs on its own.',
      'When the period ends, the MMS moves it to Post-Comment.',
      'The website feed in Settings › Website can post and remove open comment periods on the new mismo.org on its own once it is switched on.',
@@ -8001,7 +8001,7 @@ const RC2_STAGE_HOW={
   awg:['AWG reviews and votes on the call.','Approved goes to License Designation with a recommendation.'],
   designation:['Jonna approves the recommended designation (one per part, if it has parts).','The recommendation is drawn from past designations of the same kind.'],
   'gc-comment':['Governance approves it for public comment, and to publish if the comment period brings no material or significant changes.','Staff record the vote; approved work goes to the website for comment.'],
-  comment:['The facilitator drafts the card and suggests the files; MISMO staff post the card, choose the Files for Comment (the non-member download) and, if members get more, the Member Package; the Website Admin reviews Ready to Publish and presses Publish for Comment, and the systems account makes the Resource Library entry. It never opens before it has its Resource Library link. It starts the day the entry is posted: 30 days (ending on the next business day if the 30th is a weekend or MISMO holiday), on mismo.org with the approved card; no press release or LinkedIn post; MISMO Media starts drafting the Final or Candidate Recommendation press release.','Moves to Post-Comment by itself when the period ends.'],
+  comment:['The facilitator drafts the card (the AI writes a first draft) and picks the files; MISMO staff check them and post the card, the Files for Comment (the non-member download) and, if members get more, the Member Package; the Website Admin reviews Ready to Publish and presses Publish for Comment, and the systems account makes the Resource Library entry. It never opens before it has its Resource Library link. It starts the day the entry is posted: 30 days (ending on the next business day if the 30th is a weekend or MISMO holiday), on mismo.org with the approved card; no press release or LinkedIn post; MISMO Media starts drafting the Final or Candidate Recommendation press release.','Moves to Post-Comment by itself when the period ends.'],
   post:['Report what came back from the comment period: no material or significant changes, or changes needed.','Comments from the website form land on the work request. With no material or significant changes it goes straight to Publish and Release (Governance approved publishing at step 9). With changes needed it goes back to In Work and comes through step 11 again.'],
   'gc-publish':['Governance approves it to publish.','Staff record the vote; approved work goes to Release.'],
   release:['The facilitator chooses the Final Files. The Website Admin presses Publish Final (the files on the Resource Library entry are replaced, same link), reviews Website: Find a Work Product, which is filled in for her, then MISMO staff Mark Published.','Mark Published also lists it on the website’s Find a Work Product with its public files (members-only products are listed without files); it is posted within half an hour. The press release MISMO Media drafted during the comment period turns Ready to Post, with the facts for it, on its own. The published work request shows its share link (www.mismo.org/standards-resources?get=<website id>) with a Copy button, for press releases and emails; the website id never changes once listed.']
@@ -8589,7 +8589,7 @@ cpAutoNonMember=function(t){ const F=t.cpFile; if(F&&F.url&&!F.off) return F.url
 const _cpSectionF=cpSection;
 cpSection=function(t){ const h=_cpSectionF(t), F=t.cpFile; const can=cpCanEdit(t);
   const cur=F&&F.url&&(typeof cpPosted!=='function'||cpPosted(t));   /* a second comment period chooses its files again */
-  const row='<div class="cpf-row"><b>File for Comment:</b> '+(cur?'<a href="'+esc(F.url)+'" target="_blank" rel="noopener">'+esc(F.name)+'</a> <span class="muted">· posted '+esc(fmtS(String(F.at||'').slice(0,10)))+(F.by?' by '+esc(F.by):'')+'; it’s the non-member download</span>':'<span class="muted">not chosen yet. MISMO staff pick the file that goes out for comment; it becomes the non-member download and goes in the Resource Library posting.</span>')+
+  const row='<div class="cpf-row"><b>File for Comment:</b> '+(cur?'<a href="'+esc(F.url)+'" target="_blank" rel="noopener">'+esc(F.name)+'</a> <span class="muted">· posted '+esc(fmtS(String(F.at||'').slice(0,10)))+(F.by?' by '+esc(F.by):'')+'; it’s the non-member download</span>':'<span class="muted">not posted yet. The facilitator picks the file that goes out for comment and MISMO staff check it and post it; it becomes the non-member download and goes in the Resource Library posting.</span>')+
     (can?' <button type="button" class="btn sm'+(cur?'':' pri')+'" data-cpfile="'+esc(t.id)+'">'+(cur?'Change the Files':'Choose the Files for Comment')+'</button>':'')+'</div>';
   return h.replace(/<\/div>\s*$/,row+'</div>'); };
 /* Nov 24 (Meghan: "Does the system update the IPR language and zip it?"): the facilitator still puts the Comment
@@ -8662,8 +8662,11 @@ async function cpfChoose(t){
   const v=await modal({title:'Files for Comment',text:esc(t.wr)+' · what non-members download after they sign the Proposed (open for comment) license form',ok:'Check and Post',
     body:'<p class="muted" style="margin:0 0 8px;font-size:12.5px">Tick the work product files that go out for comment. One file is posted as it is; several are zipped into one download, or, over 20 MB, posted as separate downloads on one download page. Each file needs the Comment Period (IPR) boilerplate language; the MMS checks before posting and fills in its [INSERT DATE] with the day it posts.</p><div class="rv-src-l">'+L.map((f,i)=>'<label class="rv-src-f"><input type="checkbox" name="cpf_'+i+'"'+(i===0?' checked':'')+'><span class="ss-i ss-'+ssKind(f.n)+'">'+ssIc(ssKind(f.n))+'</span><span class="rv-src-n"><b>'+esc(f.n)+'</b><em>'+esc([f.u?fmtS(String(f.u).slice(0,10)):'',ssTag(f.n)||'',f.sz||''].filter(Boolean).join(' · '))+'</em></span></label>').join('')+'</div>'+(typeof rlCatField==='function'?rlCatField(t):'')});
   if(!v) return; const cat=String(v.wpcat2||''); const sel=L.filter((f,i)=>v['cpf_'+i]===true); if(!sel.length) return toast('Tick at least one file');
+  return cpfPostSel(t,sel,cat); }
+/* posts the chosen files (Publish for Comment calls it with the files the facilitator picked, Jonna, Nov 30, 2026); true once posted */
+async function cpfPostSel(t,sel,cat){
   /* Nov 25 (Erin, Reference Model artifacts): the sizes are known from the list, so a set too big to post says so before anything is fetched */
-  const tot=sel.reduce((a,f)=>a+cpfBytes(f),0), huge=sel.filter(f=>cpfBytes(f)>CPF_EACH); if(huge.length||tot>CPF_ALL){ await modal({title:'Too Big to Post Here',text:esc(t.wr),ok:'OK',body:'<p style="margin:0 0 6px">'+(huge.length?esc(huge.map(f=>f.n).join(', '))+(huge.length===1?' is':' are')+' over '+esc(cpfMB(CPF_EACH))+', the most the website takes in one file.':'These files add up to about '+esc(cpfMB(tot))+'; the most that can be posted at once is '+esc(cpfMB(CPF_ALL))+'.')+'</p><ul style="margin:0 0 8px 18px">'+sel.slice().sort((a,b)=>cpfBytes(b)-cpfBytes(a)).map(f=>'<li>'+esc(f.n)+(cpfBytes(f)?' ('+esc(cpfMB(cpfBytes(f)))+')':'')+'</li>').join('')+'</ul><p class="muted" style="margin:0;font-size:12.5px">Choose fewer files, or ask MISMO staff to post the large ones.</p>'}); return; }
+  const tot=sel.reduce((a,f)=>a+cpfBytes(f),0), huge=sel.filter(f=>cpfBytes(f)>CPF_EACH); if(huge.length||tot>CPF_ALL){ await modal({title:'Too Big to Post Here',text:esc(t.wr),ok:'OK',body:'<p style="margin:0 0 6px">'+(huge.length?esc(huge.map(f=>f.n).join(', '))+(huge.length===1?' is':' are')+' over '+esc(cpfMB(CPF_EACH))+', the most the website takes in one file.':'These files add up to about '+esc(cpfMB(tot))+'; the most that can be posted at once is '+esc(cpfMB(CPF_ALL))+'.')+'</p><ul style="margin:0 0 8px 18px">'+sel.slice().sort((a,b)=>cpfBytes(b)-cpfBytes(a)).map(f=>'<li>'+esc(f.n)+(cpfBytes(f)?' ('+esc(cpfMB(cpfBytes(f)))+')':'')+'</li>').join('')+'</ul><p class="muted" style="margin:0;font-size:12.5px">Choose fewer files, or ask MISMO staff to post the large ones.</p>'}); return false; }
   try{
     const got=[]; for(const f of sel){ wpSay('Getting '+f.n+' from the work request’s files…'); const file=await rvSrcGet(f); got.push({f,file,bytes:new Uint8Array(await file.arrayBuffer())}); }
     /* the Comment Period IPR date: "[INSERT DATE]" becomes today's date in every Word and Excel file posted (Nov 25,
@@ -8678,7 +8681,7 @@ async function cpfChoose(t){
     if(off.length||skipped.length){ const go=await modal({title:off.length?'Comment Period Language Missing':'Check These Yourself',text:esc(t.wr),ok:off.length?'Post Anyway':'Post',body:
       (off.length?'<p style="margin:0 0 6px">These files don’t have the IPR/COMMENT PERIOD boilerplate language yet:</p><ul style="margin:0 0 8px 18px">'+off.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+
       (skipped.length?'<p style="margin:0 0 6px">'+(skipped.length===1?'This file is':'These files are')+' too big for the MMS to open, so make sure the Comment Period language is in '+(skipped.length===1?'it':'them')+' and its [INSERT DATE] says '+esc(day)+':</p><ul style="margin:0 0 8px 18px">'+skipped.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+
-      '<p class="muted" style="margin:0;font-size:12.5px">To fix a file, update it (How To - MISMO Work Product Boilerplate Language and Guidance), add it to Files again and choose it. Or post as they are if this is intended.</p>'}); if(!go) return; }
+      '<p class="muted" style="margin:0;font-size:12.5px">To fix a file, update it (How To - MISMO Work Product Boilerplate Language and Guidance), add it to Files again and choose it. Or post as they are if this is intended.</p>'}); if(!go) return false; }
     const wrDir=pubDir(t), sum=got.reduce((a,g)=>a+g.bytes.length,0), sep=got.length>1&&sum>CPF_MAX;
     let name, label, url, posts;
     if(sep){ /* each file its own download, listed on one download page (the non-member download) */
@@ -8710,7 +8713,8 @@ async function cpfChoose(t){
     wpSay(sep?'Posted. The download page with all '+got.length+' files is the non-member download within half an hour (the big files can take a little longer).':'Posted. It’s the non-member download within half an hour.','ok');
     try{ if(typeof rlReadyCheck==='function') await rlReadyCheck(S.tickets[t.id]||x); }catch(e){}   /* CN-109: the Website Admin is told the Resource Library posting is ready to review (the old request is only for making it by hand) */
     if(typeof publishFeed==='function') try{ publishFeed(); }catch(e){}
-  }catch(e){ wpSay('The file didn’t post ('+e.message+').','bad'); }
+    return true;
+  }catch(e){ wpSay('The file didn’t post ('+e.message+').','bad'); return false; }
 }
 document.addEventListener('click',e=>{ const b=e.target&&e.target.closest&&e.target.closest('[data-cpfile]'); if(!b) return; e.preventDefault(); if(S.viewAs) return; const t=S.tickets[b.dataset.cpfile]; if(t) cpfChoose(t); });
 /* the Resource Library notice: once, when the work is at Comment Period and the file is chosen, until the link is in */
@@ -9279,6 +9283,17 @@ async function kickoffMailFix(){
   const N=clone(S.notify); N.onEnter=Object.assign({},N.onEnter,{kickoff:['facilitator']});
   try{ S.notify=N; await write('config','notify',N); }catch(e){ kickoffMailFixed=false; } }
 
+/* AI Review: the facilitator submits it and the report comes back while they watch, so moving to AI Review sends no
+   email (Jonna, Nov 30, 2026). Changed once in the stored settings, only while it still says the facilitator alone;
+   aiReviewMailOff marks it done, so a box ticked again in Settings stays ticked. */
+let aiReviewMailFixed=false;
+async function aiReviewMailFix(){
+  if(aiReviewMailFixed||!S.isStaff||!S.canWrite||S.viewAs||S.tour||!S.notify||!S.cfgDocs||!S.cfgDocs.notify) return; aiReviewMailFixed=true;
+  if(S.notify.aiReviewMailOff) return;
+  const a=(S.notify.onEnter||{}).aireview||[]; const N=clone(S.notify); N.aiReviewMailOff=true;
+  if(a.length===1&&a[0]==='facilitator') N.onEnter=Object.assign({},N.onEnter,{aireview:[]});
+  try{ S.notify=N; await write('config','notify',N); }catch(e){ aiReviewMailFixed=false; } }
+
 /* ---------- 3 Kickoff Meeting ---------- */
 async function kickoffRecord(t0,date,how){
   const t=(typeof freshTicket==='function'?await freshTicket(t0.id):null)||S.tickets[t0.id]||t0;
@@ -9348,7 +9363,7 @@ async function mtGroupSweep(){
   catch(e){ console.warn('workgroup sweep',e); } finally{ mtGroupBusy=false; } }
 
 const _runAutoP2=runAutomations;
-runAutomations=async function(){ await _runAutoP2(); try{ await processV2Save(); }catch(e){} try{ await kickoffMailFix(); }catch(e){} try{ await mtGroupSweep(); }catch(e){} try{ await kickoffSweep(); }catch(e){} };
+runAutomations=async function(){ await _runAutoP2(); try{ await processV2Save(); }catch(e){} try{ await kickoffMailFix(); }catch(e){} try{ await aiReviewMailFix(); }catch(e){} try{ await mtGroupSweep(); }catch(e){} try{ await kickoffSweep(); }catch(e){} };
 /* ---------- The member package for a comment period (Nov 29, 2026: Erin, v3.6.4) ----------
    A comment period can go out in two packages: the non-member download (Choose the Files for Comment: the MMS posts it
    on the website behind Non-Member Access) and, when members get more, the member package (the full Reference Model
@@ -9359,8 +9374,8 @@ function cpmFiles(t){ const M=t.cpMember; return M&&!M.same&&M.files&&M.files.le
 const _cpSectionM=cpSection;
 cpSection=function(t){ const h=_cpSectionM(t); const can=cpCanEdit(t), M=t.cpMember, F=cpmFiles(t), rl=t.links&&t.links.resourceLibrary;
   const how='<div class="cpf-how" style="font-size:12.5px;line-height:1.5;color:var(--ink-2);margin:10px 0 0;border-left:3px solid var(--line,#d5e2ed);padding:2px 0 2px 10px"><b>How the files go out</b>'+
-    '<div><b>1. Non-members:</b> the facilitator suggests the files; MISMO staff Choose the Files for Comment, and the MMS checks them and posts them as the Non-Member Access download.</div>'+
-    '<div><b>2. Members:</b> if members get more than non-members (the full Reference Model package, say), MISMO staff Choose the Member Package from Files; otherwise members get the same files.</div>'+
+    '<div><b>1. Non-members:</b> the facilitator picks the files; MISMO staff check them and post them, and the MMS checks them for the Comment Period language and posts them as the Non-Member Access download.</div>'+
+    '<div><b>2. Members:</b> if members get more than non-members (the full Reference Model package, say), the facilitator picks the Member Package and MISMO staff check it; otherwise members get the same files.</div>'+
     '<div><b>3. The Resource Library:</b> the Website Admin reviews Ready to Publish and presses Publish for Comment. The systems account makes the entry with the member package; its link turns on Member Access and opens the comment period (never before).</div></div>';
   const row='<div class="cpf-row"><b>Member Package:</b> '+(F.length?F.map(f=>'<a href="'+esc(ssUrl(f))+'" target="_blank" rel="noopener">'+esc(f.n)+'</a>').join(', ')+' <span class="muted">· chosen '+esc(fmtS(String(M.at||'').slice(0,10)))+(M.by?' by '+esc(M.by):'')+'; for the Resource Library entry'+(rl?' (link added)':'')+'</span>':'<span class="muted">'+(M&&M.same?'the same files as non-members':'not chosen; members get the same files as non-members')+'</span>')+
     (can?' <button type="button" class="btn sm" data-cpmem="'+esc(t.id)+'">'+(F.length?'Change the Member Package':'Choose the Member Package')+'</button>':'')+'</div>';
@@ -9421,6 +9436,31 @@ function cpfNeedsRepage(t){ const F=t&&t.cpFile, d=(t&&t.dates)||{}; return !!(t
 const _runAutoCPFolder=runAutomations;
 runAutomations=async function(){ await _runAutoCPFolder(); if(!S.canWrite||!S.isStaff||S.viewAs) return;
   for(const t of allTickets()) if(cpfNeedsRepage(t)) try{ await cpfRepage(t); }catch(e){} };
+/* ---------- after the comment period: the card says it closed (Erin, Nov 30, 2026) ----------
+   WR2025_03 still showed "Open for Comment · closes Oct 29" in Publish and Release, with "Still needed" and Draft the
+   Card. Once the work is past Post-Comment (or the closing date has gone by and it isn't open), the section shows the
+   card as it was, marked Closed, with the file that went out; nothing to draft or pick. */
+const CP_AFTER=['gc-publish','release','published'];
+function cpClosed(t){ const d=t&&t.dates||{}; if(!t) return false; if(CP_AFTER.includes(t.stage)||t.state==='published') return !!(d.commentStart||d.commentEnd||(t.cpCard&&t.cpCard.text));
+  return t.stage!=='comment'&&!!d.commentEnd&&d.commentEnd<today(); }
+const _cpSectionCL=cpSection;
+cpSection=function(t){ if(!cpClosed(t)) return _cpSectionCL(t); const c=cpCardOf(t), d=t.dates||{}, F=t.cpFile;
+  const prev=cpPreview(c,t).replace(/<div class="cpc-eb">[^<]*<\/div>/,'<div class="cpc-eb cpc-closed">Comment Period Closed'+(d.commentEnd?' · '+esc(fmtS(d.commentEnd)):'')+'</div>')
+    .replace(/<p class="cpc-x muted">[^<]*<\/p>/,'<p class="cpc-x muted">No card text was saved for this comment period.</p>');
+  return '<div class="psec full cp-sec" data-anchor="cpcard"><h4>Comment Period Card<span class="sp muted" style="font-size:12px;font-weight:500">'+(d.commentStart&&d.commentEnd?'Out for comment '+esc(fmtS(d.commentStart))+' to '+esc(fmtS(d.commentEnd)):'The comment period is over')+'</span></h4>'+
+    '<div class="cpk-row">'+prev+'<ul class="cp-how"><li>The comment period is over, so the website no longer shows this card.</li>'+(F&&F.url?'<li><b>File for comment:</b> <a href="'+esc(F.url)+'" target="_blank" rel="noopener">'+esc(F.name||'the download')+'</a></li>':'')+'<li>Comments are on this work request’s Comments tab.</li></ul></div></div>'; };
+
+/* a Published date brought over from Smartsheet on work that isn't published, and dated before its comment period ended,
+   can't be right (WR2025_03 showed Published Oct 20 while its comment ran to Oct 29: Erin, Nov 30, 2026). A MISMO staff
+   tab clears it once, with a line in History; Mark Published sets the real date. */
+let pubDateFixed=false;
+async function pubDateFix(){ if(pubDateFixed||!S.isStaff||!S.canWrite||S.viewAs||S.tour) return; pubDateFixed=true;
+  for(const t of liveTickets()){ const d=t.dates||{}; if(!d.published||t.state==='published'||t.stage==='published'||!d.commentEnd||!(d.published<d.commentEnd)) continue;
+    const x=clone(t), b=clone(t); x.dates=Object.assign({},x.dates); delete x.dates.published;
+    hist(x,'Published date '+fmt(d.published)+' cleared: it came over from Smartsheet, before the comment period ended ('+fmt(d.commentEnd)+'), and the work isn’t published yet');
+    try{ await saveTicket(x,'',b); }catch(e){} } }
+const _runAutoCL=runAutomations;
+runAutomations=async function(){ await _runAutoCL(); try{ await pubDateFix(); }catch(e){} };
 /* ---------- No "Part A" / "Part B" in public (Nov 29, 2026: Jonna) ----------
    Parts and deliverables (WR2027_07-A, "… - Part B") are how MISMO keeps track inside the MMS: what moves separately or
    gets its own license. The public only ever sees the work product's own name: on the comment card, the website's Open
@@ -10170,7 +10210,7 @@ write=async function(coll,id,data,base){
 /* what the screen shows follows View As (staff previewing a facilitator see what the facilitator sees) */
 function soLens(){ if(S.mode==='memory'&&!S.tour) return true; return !!S.isStaff; }
 function soStaff(){ if(S.mode==='memory'&&!S.tour) return true; return !!(S.realStaff!=null?S.realStaff:S.isStaff); }
-const SO_LINE='MISMO staff set the comment period, post the files and the card, ask for the Resource Library entry, open it for comment and mark it published. You can draft the card and suggest the files for them.';
+const SO_LINE='MISMO staff set the comment period, post the files and the card, ask for the Resource Library entry, open it for comment and mark it published. You draft the card and pick the files; they check them and post them.';
 /* [path, what it is in plain words]; a change to any of these (to a new, non-blank value) is MISMO staff's */
 const SO_FIELDS=[[['dates','commentStart'],'the comment period dates'],[['dates','commentEnd'],'the comment period dates'],[['dates','commentPublished'],'the comment period dates'],
   [['links','resourceLibrary'],'the Resource Library link'],[['rlNoticeAt'],'the Resource Library request'],
@@ -10213,16 +10253,16 @@ async function cpSuggest(t){
   const L=cpfFiles(t); if(!L.length) return toast('No files in this work request’s folder yet. Add the comment-period files on the Files tab first.');
   const D=cpSuggested(t)||{}, was=new Set((D.list||[]).map(f=>f.p)), wasM=new Set((D.member||[]).map(f=>f.p));
   const list=pre=>'<div class="rv-src-l '+(pre==='cps_'?'cps-l':'cpm-l')+'">'+L.map((f,i)=>'<label class="rv-src-f"><input type="checkbox" name="'+pre+i+'"'+((pre==='cps_'?was:wasM).has(f.p)?' checked':'')+'> <span>'+esc(f.n)+'</span><em class="muted">'+esc(cpfMB(cpfBytes(f)))+'</em></label>').join('')+'</div>';
-  const v=await modal({title:'Suggest the Files for Comment',text:esc(t.wr)+' · for MISMO staff to check and post',ok:'Save for MISMO Staff',body:
-    '<p class="muted" style="margin:0 0 8px;font-size:12.5px">MISMO staff choose and post the files, ask for the Resource Library entry and open the comment period. Put the Comment Period (IPR) language in the files first; staff see what you suggest here.</p>'+
+  const v=await modal({title:'Pick the Files for Comment',text:esc(t.wr)+' · MISMO staff check them and post them',ok:'Save for MISMO Staff',body:
+    '<p class="muted" style="margin:0 0 8px;font-size:12.5px">Put the Comment Period (IPR) language in the files first. MISMO staff check that the files are attached and the wording looks right, post them, ask for the Resource Library entry and open the comment period.</p>'+
     fld('Files for Comment (non-members)',list('cps_'))+fld('Member Package (if members get more)',list('cpm_'),'Leave blank if members get the same files.')+
     (typeof WP_CATS!=='undefined'?fld('Find a Work Product Category',sel('cat',WP_CATS.map(c=>c[0]),(typeof wpCatOk==='function'&&wpCatOk(D.category)?D.category:(typeof wpCatOf==='function'&&wpCatOf(t))||(typeof wpCatGuess==='function'?wpCatGuess(t):''))),'The website lists it under this category, and its Resource Library entry goes in this folder (CN-109).'):fld('Resource Library Category',inp('cat',D.category||'','Reference Models, Guides, …'),'Where the entry should go in the Resource Library.'))+fld('Note for MISMO Staff',ta('note',D.note||''))});
   if(!v) return; const pick=pre=>L.filter((f,i)=>v[pre+i]===true).map(f=>({n:f.n,p:f.p,sz:f.sz||''}));
   const list1=pick('cps_'), mem=pick('cpm_'); if(!list1.length) return toast('Tick at least one file for comment');
   const x=clone(S.tickets[t.id]||t), b=clone(x);
   x.cpDraft=Object.assign({},x.cpDraft,{files:{list:list1,member:mem,category:(v.cat||'').trim(),note:(v.note||'').trim(),by:(S.me&&S.me.name)||'',at:new Date().toISOString()}});
-  hist(x,'Files for comment suggested for MISMO staff to post: '+list1.map(f=>f.n).join(', ')+(mem.length?'; member package: '+mem.map(f=>f.n).join(', '):'')+(v.cat?'; Resource Library category: '+v.cat.trim():''));
-  await saveTicket(x,'Saved for MISMO staff',b); renderAll(); }
+  hist(x,'Files for comment picked for MISMO staff to post: '+list1.map(f=>f.n).join(', ')+(mem.length?'; member package: '+mem.map(f=>f.n).join(', '):'')+(v.cat?'; Resource Library category: '+v.cat.trim():''));
+  await saveTicket(x,'Saved for MISMO staff',b); renderAll(); try{ if(typeof rlReadyCheck==='function') await rlReadyCheck(S.tickets[t.id]||x); }catch(e){} }
 document.addEventListener('click',e=>{ const b=e.target&&e.target.closest&&e.target.closest('[data-cpsuggest]'); if(!b) return; e.preventDefault(); if(S.viewAs) return; const t=S.tickets[b.dataset.cpsuggest]; if(t) cpSuggest(t); });
 
 /* the Comment Period card section: what's waiting for staff, the read-only line, and the facilitator's buttons */
@@ -10230,8 +10270,8 @@ const _cpSectionSO=cpSection;
 cpSection=function(t){ let h=_cpSectionSO(t); const staff=soLens(), mine=S.canWrite&&!S.viewAs&&sameName(t.facilitator,S.me&&S.me.name);
   const C=cpDraftOf(t).card, F=cpSuggested(t), wait=[];
   if(C&&String(C.text||'').trim()&&String(C.text).trim()!==String((t.cpCard&&t.cpCard.text)||'').trim()) wait.push('<div class="cpf-row cp-wait"><b>Card drafted</b> by '+esc(C.by||'the facilitator')+' '+esc(fmtS(String(C.at||'').slice(0,10)))+' <span class="chip warn">Waiting for MISMO staff</span><div class="muted" style="margin-top:4px">'+(C.title?'<b>'+esc(C.title)+'</b> · ':'')+esc(C.text)+'</div></div>');
-  if(F&&!(t.cpFile&&t.cpFile.url&&new Date(t.cpFile.at||0)>=new Date(F.at||0))) wait.push('<div class="cpf-row cp-wait"><b>Files suggested</b> by '+esc(F.by||'the facilitator')+' '+esc(fmtS(String(F.at||'').slice(0,10)))+' <span class="chip warn">Waiting for MISMO staff</span><div class="muted" style="margin-top:4px">For comment: '+esc((F.list||[]).map(f=>f.n).join(', '))+((F.member||[]).length?'. Member package: '+esc(F.member.map(f=>f.n).join(', ')):'')+(F.category?'. Resource Library category: '+esc(F.category):'')+(F.note?'. Note: '+esc(F.note):'')+'</div></div>');
-  const btn=!staff&&mine&&['gc-comment','comment','designation'].includes(t.stage)?' <button type="button" class="btn sm'+(F?'':' pri')+'" data-cpsuggest="'+esc(t.id)+'">'+(F?'Change the Suggested Files':'Suggest the Files for Comment')+'</button>':'';
+  if(F&&!(t.cpFile&&t.cpFile.url&&new Date(t.cpFile.at||0)>=new Date(F.at||0))) wait.push('<div class="cpf-row cp-wait"><b>Files picked</b> by '+esc(F.by||'the facilitator')+' '+esc(fmtS(String(F.at||'').slice(0,10)))+' <span class="chip warn">Waiting for MISMO staff</span><div class="muted" style="margin-top:4px">For comment: '+esc((F.list||[]).map(f=>f.n).join(', '))+((F.member||[]).length?'. Member package: '+esc(F.member.map(f=>f.n).join(', ')):'')+(F.category?'. Resource Library category: '+esc(F.category):'')+(F.note?'. Note: '+esc(F.note):'')+'</div></div>');
+  const btn=!staff&&mine&&['gc-comment','comment','designation'].includes(t.stage)?' <button type="button" class="btn sm'+(F?'':' pri')+'" data-cpsuggest="'+esc(t.id)+'">'+(F?'Change the Files for Comment':'Pick the Files for Comment')+'</button>':'';
   if(!staff) h=h.replace(/ ?<button[^>]*data-(cpfile|cpmem)="[^"]*"[^>]*>[^<]*<\/button>/g,'');
   const ro=staff?'':'<p class="cp-staffline muted" style="margin:8px 0 0;font-size:12.5px">'+esc(SO_LINE)+btn+'</p>';
   return h.replace(/<\/div>\s*$/,wait.join('')+ro+'</div>'); };
@@ -10244,29 +10284,42 @@ cpEdit=async function(t){ if(soStaff()){ const C=cpDraftOf(t).card;
     const was=JSON.stringify(t.cpCard||{}); await _cpEditSO(t); const y=S.tickets[t.id];
     if(y&&y.cpDraft&&y.cpDraft.card&&JSON.stringify(y.cpCard||{})!==was){ const z=clone(y); delete z.cpDraft.card; await saveTicket(z); }
     return; }
-  const raw=cpDraftOf(t).card||{}, c=cpCardOf(t);
+  const raw=cpDraftOf(t).card||{}, c=cpCardOf(t), ai=!!(S.sample||S.tour), had=String(raw.text||(t.cpCard&&t.cpCard.text)||'').trim();
+  /* Jonna (Nov 30, 2026): the AI gives her a two- or three-sentence draft to keep or edit; it starts on its own when there's nothing yet */
+  if(ai&&!had) setTimeout(()=>{ const b=document.querySelector('#modal-root [data-cpdraft]'), ta=document.querySelector('#modal-root textarea[name=text]'); if(b&&ta&&!ta.value.trim()) b.click(); },60);
   const v=await modal({title:'Draft the Comment Period Card',text:esc(t.wr)+' · for MISMO staff to post on the website’s Open for Comment card',ok:'Save the Draft',body:
     '<div class="banner info" style="margin:0 0 10px">MISMO staff post the card. Your draft waits for them on this work request.</div>'+
     fld('Card Title',inp('title',raw.title||String((t.cpCard&&t.cpCard.title)||''),cpName(t)),'Leave blank to use '+esc(cpName(t))+'.')+
-    fld('What the Card Says','<textarea name="text" rows="4" maxlength="'+CP_TEXT_MAX+'" placeholder="Briefly what the work product is, and that it’s in a 30-day comment period.">'+esc(raw.text||String((t.cpCard&&t.cpCard.text)||''))+'</textarea>','Up to '+CP_TEXT_MAX+' characters. Plain sentences; no links.')+
+    fld('What the Card Says','<textarea name="text" rows="4" maxlength="'+CP_TEXT_MAX+'" placeholder="Briefly what the work product is, and that it’s in a 30-day comment period.">'+esc(raw.text||String((t.cpCard&&t.cpCard.text)||''))+'</textarea>'+(ai?'<div class="cp-draft"><button type="button" class="btn sm" data-cpdraft="'+esc(t.id)+'">'+(had?'Draft Again with AI':'Draft with AI')+'</button><span class="muted" data-cpdraftmsg></span></div>':''),'Up to '+CP_TEXT_MAX+' characters. Plain sentences; no links. The AI drafts it from the work request, its reviews and its files; keep it or edit it.')+
     '<p class="muted" style="margin:0;font-size:12.5px">Member Access (Resource Library link): '+esc(c.member||'not added yet')+'<br>Non-Member Access (download): '+esc(c.nonMember||'not posted yet')+'<br>MISMO staff add these.</p>'});
   if(!v) return; const x=clone(S.tickets[t.id]||t), b=clone(x);
   x.cpDraft=Object.assign({},x.cpDraft,{card:{title:(v.title||'').trim(),text:(v.text||'').trim().slice(0,CP_TEXT_MAX),by:(S.me&&S.me.name)||'',at:new Date().toISOString()}});
-  hist(x,'Comment Period card drafted for MISMO staff to post'); await saveTicket(x,'Draft saved for MISMO staff',b); };
+  hist(x,'Comment Period card drafted for MISMO staff to post'); await saveTicket(x,'Draft saved for MISMO staff',b); try{ if(typeof rlReadyCheck==='function') await rlReadyCheck(S.tickets[t.id]||x); }catch(e){} };
 /* the card section's button reads Draft for a facilitator */
 const _cpSectionSO2=cpSection;
 cpSection=function(t){ const h=_cpSectionSO2(t); if(soLens()) return h; const C=cpDraftOf(t).card;
   const posted=String((t.cpCard&&t.cpCard.text)||'').trim();
   return h.replace(/(data-cpedit="[^"]*">)(Edit the Card|Write the Card)</,(m,a)=>a+(C?'Edit the Draft Card':posted?'Draft Changes to the Card':'Draft the Card')+'<'); };
 
+/* staff: the facilitator picks the files and drafts the card; staff check that the files are attached and the wording
+   looks right, then post them (Jonna, Nov 30, 2026). The buttons say so while the facilitator's picks wait. */
+const _cpSectionSO3=cpSection;
+cpSection=function(t){ let h=_cpSectionSO3(t); if(!soLens()) return h; const C=cpDraftOf(t).card, F=cpSuggested(t);
+  const posted=String((t.cpCard&&t.cpCard.text)||'').trim();
+  if(F&&(F.list||[]).length&&!cpPosted(t)) h=h.replace(/(data-cpfile="[^"]*">)Choose the Files for Comment</,'$1Check and Post the Files<');
+  if(F&&(F.member||[]).length&&!cpmFiles(t).length) h=h.replace(/(data-cpmem="[^"]*">)Choose the Member Package</,'$1Check the Member Package<');
+  if(C&&String(C.text||'').trim()&&String(C.text).trim()!==posted) h=h.replace(/(data-cpedit="[^"]*">)(Edit the Card|Write the Card)</,'$1Check and Post the Card<');
+  return h; };
+function soPickedBanner(F,what){ setTimeout(()=>{ const bd=document.querySelector('#modal-root .modal .bd'); if(bd&&!bd.querySelector('.cp-picked')) bd.insertAdjacentHTML('afterbegin','<div class="banner info cp-picked" style="margin:0 0 10px">'+esc(F.by||'The facilitator')+' picked '+what+' (ticked below). Check they’re attached and have the Comment Period language, then post them.'+(F.note?' Note: '+esc(F.note):'')+'</div>'); },40); }
+
 /* staff only, wherever they're started from */
 const _cpfChooseSO=cpfChoose;
 cpfChoose=async function(t){ if(!soStaff()) return toast(SO_LINE);
-  const D=cpSuggested(t); if(D&&(D.list||[]).length){ const P=new Set(D.list.map(f=>f.p)); setTimeout(()=>{ const L=cpfFiles(t); L.forEach((f,i)=>{ const c=document.querySelector('#modal-root [name="cpf_'+i+'"]'); if(c&&P.has(f.p)) c.checked=true; }); },40); }
+  const D=cpSuggested(t); if(D&&(D.list||[]).length){ soPickedBanner(D,'these files'); const P=new Set(D.list.map(f=>f.p)); setTimeout(()=>{ const L=cpfFiles(t); L.forEach((f,i)=>{ const c=document.querySelector('#modal-root [name="cpf_'+i+'"]'); if(c&&P.has(f.p)) c.checked=true; }); },40); }
   const r=await _cpfChooseSO(t); const y=S.tickets[t.id]; if(y&&y.cpFile&&y.cpFile.url&&D&&new Date(y.cpFile.at||0)>new Date(D.at||0)&&y.cpDraft&&y.cpDraft.files){ const z=clone(y); z.cpDraft.files=Object.assign({},z.cpDraft.files,{posted:y.cpFile.at}); await saveTicket(z); } return r; };
 const _cpmChooseSO=cpmChoose;
 cpmChoose=async function(t){ if(!soStaff()) return toast(SO_LINE);
-  const D=cpSuggested(t); if(D&&(D.member||[]).length&&!cpmFiles(t).length){ const P=new Set(D.member.map(f=>f.p)); setTimeout(()=>{ cpfFiles(t).forEach((f,i)=>{ const c=document.querySelector('#modal-root [name="cpm_'+i+'"]'); if(c&&P.has(f.p)) c.checked=true; }); },40); }
+  const D=cpSuggested(t); if(D&&(D.member||[]).length&&!cpmFiles(t).length){ soPickedBanner(D,'the member package'); const P=new Set(D.member.map(f=>f.p)); setTimeout(()=>{ cpfFiles(t).forEach((f,i)=>{ const c=document.querySelector('#modal-root [name="cpm_'+i+'"]'); if(c&&P.has(f.p)) c.checked=true; }); },40); }
   return _cpmChooseSO(t); };
 const _cpfNoticeSO=cpfNotice;
 cpfNotice=async function(t){ if(!soStaff()) return false; return _cpfNoticeSO(t); };
@@ -10335,20 +10388,25 @@ function rlWaiting(t,stage){ if(!t||t.state!=='active'||t.practice||rmRider(t)) 
   if(stage==='comment') return t.stage==='comment'&&(t.sub==='setup'||!(t.dates&&t.dates.commentStart)||(!(t.links&&t.links.resourceLibrary)&&cpPosted(t)))&&   /* open without its entry (WR2026_01, Nov 25): the posting adds it and keeps the dates */
     !(R&&R.status==='posted'&&R.round===rlRound(t));
   return t.stage==='release'&&!(R&&R.status==='posted'); }
+/* Jonna (Nov 30, 2026): the facilitator attaches the files and approves the card's wording; the Website Admin gets the email
+   and presses Publish for Comment, which posts the card and the files the facilitator picked and makes the entry */
+const rlDraftText=t=>String((t&&t.cpDraft&&t.cpDraft.card&&t.cpDraft.card.text)||'').trim();
+function rlPicks(t){ const D=typeof cpSuggested==='function'?cpSuggested(t):null; return D&&!(D.posted&&cpPosted(t))?D:null; }
 function rlDesc(t,stage){ const c=String((t.cpCard&&t.cpCard.text)||'').trim();
-  if(stage==='comment') return c;
+  if(stage==='comment') return rlDraftText(t)&&rlDraftText(t)!==c?rlDraftText(t):c;
   return String(t.rlFinalDesc||(t.wp&&t.wp.summary)||c.split(/(?<=[.!?])\s+/).filter(x=>!/\b(comment|open through|proposed)\b/i.test(x)).join(' ')).trim(); }
 function rlFilesFor(t,stage){
   if(stage==='final'){ const F=t.finalFiles; return F&&(F.files||[]).length?F.files.map(f=>({n:f.n,p:f.p,sz:f.sz||'',src:'sp'})):[]; }
   const M=cpmFiles(t); if(M.length) return M.map(f=>({n:f.n,p:f.p,sz:f.sz||'',src:'sp'}));
-  const C=t.cpFile; if(!cpPosted(t)) return [];
+  const D=rlPicks(t); if(D&&!(t.cpMember&&t.cpMember.at)&&(D.member||[]).length) return D.member.map(f=>({n:f.n,p:f.p,sz:f.sz||'',src:'sp',picked:true}));
+  const C=t.cpFile; if(!cpPosted(t)) return D&&(D.list||[]).length?D.list.map(f=>({n:f.n,p:f.p,sz:f.sz||'',src:'sp',picked:true})):[];
   if((C.files||[]).length) return C.files.map(f=>({n:f.name,file:f.file,url:f.url,bytes:f.bytes,src:'web'}));
   return [{n:C.name,file:C.file,url:C.url,bytes:C.bytes,src:'web'}]; }
-function rlPosting(t,stage){ const title=pubTitle(t), cat=wpCatOf(t)||wpCatGuess(t);   /* the best guess until someone confirms it */
+function rlPosting(t,stage){ const title=noPart(String(t.rlTitle||'').trim())||pubTitle(t),   /* Erin, Nov 30, 2026: the facilitator can change the entry's title ("… -2025" off the end) */ cat=wpCatOf(t)||wpCatGuess(t);   /* the best guess until someone confirms it */
   return {wp:(t.wp&&t.wp.id)||pubDir(t),ticket:t.id,wr:t.wr,stage,title,description:rlDesc(t,stage),category:cat,folder:wpCatFolder(cat),library:RL_LIBRARY,
     catGuess:!wpCatOf(t),files:rlFilesFor(t,stage),entryUrl:stage==='final'||rlRound(t)>1?String((t.links&&t.links.resourceLibrary)||''):''}; }
 function rlReady(t,stage){ const P=rlPosting(t,stage), miss=[];
-  if(stage==='comment'){ if(!P.description) miss.push('the Comment Period card text'); if(!cpPosted(t)) miss.push('the files for comment, posted by MISMO staff'+(cpSuggested(t)?' (the facilitator suggested them)':'')); }
+  if(stage==='comment'){ if(!P.description) miss.push('the Comment Period card text'); if(!cpPosted(t)&&!((rlPicks(t)||{}).list||[]).length) miss.push('the files for comment, picked by the facilitator'); }
   else { if(!P.files.length) miss.push('the Final Files'); if(!P.description) miss.push('the final description'); }
   return {ok:!miss.length,miss,P}; }
 function rlFileLine(f){ return esc(f.n)+(f.bytes||f.sz?' <span class="muted">· '+esc(f.bytes?cpfMB(f.bytes):f.sz)+'</span>':''); }
@@ -10361,7 +10419,7 @@ function rlSection(t,stage){ if(!rlWaiting(t,stage)&&!((t.rl||{})[stage])) retur
   else if(st&&st.status==='failed') status='<p class="rl-st bad"><b>It didn’t post.</b> '+esc(st.message||'The posting job reported a problem.')+'</p>';
   if(press&&(!st||st.status==='failed')) btn='<button type="button" class="btn sm'+(Q.ok?' pri':'')+'" data-rlpress="'+esc(t.id)+'" data-rlstage="'+stage+'"'+(Q.ok?'':' disabled')+'>'+(st&&st.status==='failed'?'Try Again':lbl)+'</button>'+
     (st&&st.status==='failed'||!st?'<button type="button" class="btn sm ghost" data-rlhand="'+esc(t.id)+'" data-rlstage="'+stage+'">Make the Entry by Hand</button>':'');
-  const edit=(press||cpCanEdit(t))&&(!st||st.status==='failed')?'<button type="button" class="btn sm ghost" data-rledit="'+esc(t.id)+'" data-rlstage="'+stage+'">'+(fin?'Edit the Category or Description':'Change the Category')+'</button>':'';
+  const edit=(press||cpCanEdit(t))&&(!st||st.status==='failed')?'<button type="button" class="btn sm ghost" data-rledit="'+esc(t.id)+'" data-rlstage="'+stage+'">'+(fin?'Edit the Title, Category or Description':'Change the Title or Category')+'</button>':'';
   const row=(k,v)=>'<div class="rl-r"><b>'+k+'</b><span>'+v+'</span></div>';
   return '<div class="psec full rl-sec" data-rl="'+stage+'"><h4>Ready to Publish'+(fin?': Final':': for Comment')+'<span class="sp muted" style="font-size:12px;font-weight:500">The Resource Library entry the systems account makes</span>'+btn+edit+'</h4>'+
     '<div class="rl-list">'+row('Title',esc(P.title))+row('Description',P.description?esc(P.description):'<span class="muted">'+(fin?'not written yet':'the card isn’t written yet')+'</span>')+
@@ -10378,8 +10436,9 @@ renderPanel=function(){ _renderPanelRLP(); const P=$('#panel'); if(!S.panel||Str
 
 /* ---------- edit the category or the final description ---------- */
 async function rlEdit(t,stage){ const fin=stage==='final';
-  const v=await modal({title:fin?'The Final Posting':'Category',text:esc(t.wr)+' · '+esc(pubTitle(t)),ok:'Save',body:rlCatField(t)+(fin?fld('Final Description',ta('desc',rlDesc(t,'final'),'One or two plain sentences on what it is'),'Plain text, no comment-period wording. It also fills in Find a Work Product’s summary.'):'')});
-  if(!v) return; const x=clone(S.tickets[t.id]||t), b=clone(x); if(wpCatOk(v.wpcat2)) x.wpCategory=v.wpcat2; if(fin) x.rlFinalDesc=String(v.desc||'').replace(/\s+/g,' ').trim();
+  const v=await modal({title:fin?'The Final Posting':'The Posting',text:esc(t.wr)+' · '+esc(rlPosting(t,stage).title),ok:'Save',body:fld('Title',inp('title',String(t.rlTitle||'').trim()||rlPosting(t,stage).title),'The title of the Resource Library entry'+(fin?' and Find a Work Product':'')+'. The work request keeps its own name.')+rlCatField(t)+(fin?fld('Final Description',ta('desc',rlDesc(t,'final'),'One or two plain sentences on what it is'),'Plain text, no comment-period wording. It also fills in Find a Work Product’s summary.'):'')});
+  if(!v) return; const x=clone(S.tickets[t.id]||t), b=clone(x); if(wpCatOk(v.wpcat2)) x.wpCategory=v.wpcat2;
+  const ti=String(v.title||'').replace(/\s+/g,' ').trim(), was=rlPosting(t,stage).title; if(ti&&ti!==was){ x.rlTitle=ti; hist(x,'Resource Library title changed from '+was+' to '+ti); } if(fin) x.rlFinalDesc=String(v.desc||'').replace(/\s+/g,' ').trim();
   hist(x,'Resource Library posting updated (category: '+(x.wpCategory||'none')+')'); await saveTicket(x,'Saved',b); try{ await rlReadyCheck(S.tickets[x.id]||x); }catch(e){} }
 
 /* ---------- Publish for Comment / Publish Final ---------- */
@@ -10387,13 +10446,30 @@ async function rlBytes(f){ if(S.tour) return new Uint8Array(0);
   if(f.src==='web'){ const r=await fetch(f.url,{cache:'no-store'}); if(!r.ok) throw new Error(f.n+' could not be read from the website ('+r.status+')'); return new Uint8Array(await r.arrayBuffer()); }
   const file=await rvSrcGet({n:f.n,p:f.p}); return new Uint8Array(await file.arrayBuffer()); }
 let rlBusy=false;
+/* the facilitator's picks, posted as Publish for Comment starts: the card's wording, the member package, then the files
+   for comment (the MMS checks the Comment Period language and fills in the date, as when staff post them) */
+async function rlPostPicks(t0){ let t=S.tickets[t0.id]||t0; const C=t.cpDraft&&t.cpDraft.card, D=rlPicks(t);
+  if(C&&String(C.text||'').trim()&&String(C.text).trim()!==String((t.cpCard&&t.cpCard.text)||'').trim()){ const x=clone(t), b=clone(t);
+    x.cpCard=Object.assign({},x.cpCard,{title:String(C.title||'').trim()||String((x.cpCard&&x.cpCard.title)||''),text:String(C.text).trim().slice(0,CP_TEXT_MAX),by:(S.me&&S.me.name)||'',at:today()}); delete x.cpDraft.card;
+    hist(x,'Comment Period card posted from '+(C.by||'the facilitator')+'’s draft'); await saveTicket(x,'Card posted',b); t=S.tickets[t.id]||x; }
+  if(D&&(D.member||[]).length&&!(t.cpMember&&t.cpMember.at)){ const x=clone(t), b=clone(t);
+    x.cpMember={files:D.member.map(f=>({n:f.n,p:f.p,sz:f.sz||''})),at:new Date().toISOString(),by:(S.me&&S.me.name)||''}; hist(x,'Member package set from '+(D.by||'the facilitator')+'’s pick: '+D.member.map(f=>f.n).join(', ')); await saveTicket(x,'Member package set',b); t=S.tickets[t.id]||x; }
+  if(D&&(D.list||[]).length&&!cpPosted(t)){ const L=cpfFiles(t), sel=D.list.map(f=>L.find(g=>g.p===f.p)).filter(Boolean);
+    if(sel.length<D.list.length){ toast('Some of the files '+(D.by||'the facilitator')+' picked aren’t in the work request’s files any more. Ask them to pick the files again.'); return false; }
+    if(!(await cpfPostSel(t,sel,D.category||''))) return false; t=S.tickets[t.id]||t;
+    if(t.cpDraft&&t.cpDraft.files&&cpPosted(t)){ const z=clone(t); z.cpDraft.files=Object.assign({},z.cpDraft.files,{posted:t.cpFile.at}); await saveTicket(z); } }
+  if(typeof publishFeed==='function') try{ publishFeed(); }catch(e){}
+  return true; }
 async function rlPress(t0,stage){ if(rlBusy) return; const t=S.tickets[t0.id]||t0; if(!rlCanPress()) return toast('The Website Admin, Jonna or Perry publish to the Resource Library');
   if(t.practice) return toast('Practice: nothing is sent to the Resource Library');
   const Q=rlReady(t,stage); if(!Q.ok) return toast('Still needed: '+Q.miss.join(', ')); const P=Q.P, fin=stage==='final';
   const v=await modal({title:fin?'Publish Final':'Publish for Comment',text:esc(t.wr)+' · the systems account makes the Resource Library entry',ok:fin?'Publish Final':'Publish for Comment',
     body:'<div class="rl-list">'+[['Title',esc(P.title)],['Description',esc(P.description)],['Folder','Resource Library › '+esc(P.category)],['Files',P.files.map(rlFileLine).join('<br>')]].concat(P.entryUrl?[['Entry',(fin?'Replaces the files on ':'Updates ')+'<a href="'+esc(P.entryUrl)+'" target="_blank" rel="noopener">the comment entry</a>; the link stays the same']]:[]).map(([k,x])=>'<div class="rl-r"><b>'+k+'</b><span>'+x+'</span></div>').join('')+'</div>'+
+      (!fin&&(rlDraftText(t)&&rlDraftText(t)!==String((t.cpCard&&t.cpCard.text)||'').trim()||P.files.some(f=>f.picked))?'<p style="margin:10px 0 0;font-size:12.5px">'+esc((cpSuggested(t)||{}).by||(t.cpDraft&&t.cpDraft.card&&t.cpDraft.card.by)||'The facilitator')+' attached the files and approved the wording. Publishing posts the card and the files for comment too (the MMS checks the Comment Period language and fills in the date).</p>':'')+
       '<p class="muted" style="margin:10px 0 0;font-size:12.5px">'+(fin?'Once it’s posted, Website: Find a Work Product is filled in for you to review; nothing goes to Find a Work Product until you press Mark Published.':'Members get it as soon as it’s posted, and the comment period starts that day.')+' Keep this tab open while the files go up.</p>'});
   if(!v) return; rlBusy=true;
+  if(!fin){ try{ if(!(await rlPostPicks(t))){ rlBusy=false; return; } }catch(e){ rlBusy=false; wpSay('It wasn’t sent ('+e.message+').','bad'); return; }
+    const Q2=rlReady(S.tickets[t.id]||t,stage); if(!Q2.ok){ rlBusy=false; return toast('Still needed: '+Q2.miss.join(', ')); } P.files=Q2.P.files; P.description=Q2.P.description; }
   try{ const key=rlKeyOf(t,stage), q=Date.now().toString(36)+Math.random().toString(36).slice(2,6), now=new Date().toISOString(); const posts=[];
     /* the result already there for this key (an earlier round) isn't taken as this one's */
     let prior=''; try{ const r=await rGet('mms','rl-results'); const D=(r&&r.data&&r.data.docs)||{}; const d=D[key]||D['rl-results/'+key]; prior=d?JSON.stringify(d):''; }catch(e){}
@@ -10447,7 +10523,7 @@ async function rlReadyCheck(t){ if(!t||!S.canWrite||S.viewAs) return false;
     if(!Q.ok&&!sug) continue; const tag=stage+(stage==='comment'?'-'+rlRound(t):''); if((t.rlReady||{})[tag]) continue;
     const to=peopleFor('website',t).map(p=>p.email).filter(Boolean); if(!to.length) continue;
     const cc=peopleFor('director').map(p=>p.email).filter(e=>e&&!to.includes(e)), P=Q.P, link='https://resources.mismo.org/mms/#wr='+encodeURIComponent(t.id), fin=stage==='final';
-    const G=cpSuggested(t)||{}, files=P.files.length?P.files.map(f=>'  '+f.n).join('\n'):(G.list||[]).map(f=>'  '+f.n+' (suggested by '+(G.by||'the facilitator')+'; choose and post them first)').join('\n');
+    const G=cpSuggested(t)||{}, files=P.files.length?P.files.map(f=>'  '+f.n).join('\n'):(G.list||[]).map(f=>'  '+f.n).join('\n');
     const body=pubTitle(t)+' ('+t.wr+') is ready for your review'+(fin?' to publish as '+(isStandard(t)?'a Candidate Recommendation':'Final'):' to publish for comment')+'. The MMS has the whole Resource Library posting ready:\n\n'+
       'Title: '+P.title+'\nDescription: '+(P.description||'(not written yet)')+'\nCategory (its folder): '+(P.category||'(not chosen yet)')+'\nFiles:\n'+files+'\n'+(P.entryUrl?'Entry: replaces the files on '+P.entryUrl+' (same link)\n':'')+
       '\nOpen it, check it and press '+(fin?'Publish Final':'Publish for Comment')+': '+link+'\n\nThe systems account makes the entry and the link comes back to the MMS on its own. Nothing goes live until you press it.'+(fin?' Then review Website: Find a Work Product and press Mark Published.':' The comment period starts the day it’s posted.');
@@ -10464,10 +10540,10 @@ whoseMove=function(t){ const w=_whoseMoveRL(t); if(!t||t.state!=='active'||t.rid
     if(t.rlByHand) return {role:'website',label:'Website Admin',text:'Make the Resource Library entry and add its link: the comment period starts that day'};
     const hasCard=!!String((t.cpCard&&t.cpCard.text)||'').trim();
     if(t.sub!=='setup'&&t.dates&&t.dates.commentStart) return {role:'website',label:'Website Admin',text:'Open for comment without its Resource Library entry: review the posting and press Publish for Comment (its dates stay as they are)'};
-    if(!cpPosted(t)) return w;   /* the facilitator suggests the files; MISMO staff choose and post them (staffonly.js) */
-    if(!hasCard) return (t.cpDraft&&t.cpDraft.card&&String(t.cpDraft.card.text||'').trim())?{role:'staff',label:'MISMO Staff',text:'Post the Comment Period card the facilitator drafted, then review the Resource Library posting'}
-      :{role:'facilitator',label:'Facilitator',text:'Draft the Comment Period card; MISMO staff post it and publish it to the Resource Library'};
-    return {role:'website',label:'Website Admin',text:'Review the Resource Library posting and press Publish for Comment: the comment period starts when it’s posted'}; }
+    /* the facilitator attaches the files and approves the card's wording; then it's the Website Admin's (Jonna, Nov 30, 2026) */
+    if(rlReady(t,'comment').ok) return {role:'website',label:'Website Admin',text:'Review the Resource Library posting and press Publish for Comment'+(cpPosted(t)&&hasCard?'':': it posts the card and the files the facilitator picked')+'; the comment period starts when it’s posted'};
+    if(!cpPosted(t)&&!((rlPicks(t)||{}).list||[]).length) return w;
+    return {role:'facilitator',label:'Facilitator',text:'Draft the Comment Period card (the AI writes a first draft to keep or edit); then the Website Admin publishes it'}; }
   if(t.stage==='release'&&!t.practice&&!rmRider(t)){ const R=(t.rl||{}).final;
     if(!(t.finalFiles&&(t.finalFiles.files||[]).length)&&!(R&&R.status==='posted')&&!t.rlByHand) return {role:'facilitator',label:'Facilitator',text:'Put the license language in the files and Choose the Final Files; MISMO staff then publish them'};
     if(R&&R.status==='requested') return {role:'',label:'Resource Library',text:'The systems account is replacing the files on the Resource Library entry'};
@@ -10513,6 +10589,8 @@ runAutomations=async function(){ await _runAutoRL(); if(!cpStaff()) return;
    reads and writes those instead of the relay, so sending to IM, IM's decision coming home and AWG's all run as they do
    for real, and the journey shows the portals themselves with the same files. */
 if(S.tour){
+  /* the AI's card draft: the journey page supplies the practice text (no Claude in tour mode) */
+  cpDraft=async function(t){ let x=''; try{ const f=window.parent&&window.parent.__tourCardDraft; x=(f&&f(t.id))||''; }catch(e){} if(!x) throw new Error('Claude isn’t reachable from here'); await new Promise(r=>setTimeout(r,500)); return x; };
   const PF={'im-review':'__imr','awg-review':'__awgr'};
   const pq=()=>{ const I=Store.mem.__imr||{}, A=Store.mem.__awgr||{}; S.imPortalQ=(I.queue&&I.queue.items)||{}; S.awgPortalQ=(A.queue&&A.queue.items)||{}; if(A.config) S.awgCfg=Object.assign({},A.config); };
   const _rGetT=rGet; rGet=async function(p,n){ const k=PF[p]; if(!k) return _rGetT(p,n); const F=Store.mem[k]||{}; return F[n]==null?null:{data:clone(F[n]),sha:'tour'}; };
