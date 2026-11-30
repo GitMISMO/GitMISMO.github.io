@@ -114,6 +114,25 @@
     return Object.keys(A).map(function (k) { return A[k]; }).filter(function (a) { return a && a.ticket === t.id && ['Done', 'Declined'].indexOf(a.status) < 0; })
       .sort(function (a, b) { return String(b.id).localeCompare(String(a.id)); });
   }
+  function rlMoveD(t) { var L = t.links || {}, R = t.rl || {}, round = Number(t.commentRound) || 1, card = String((t.cpCard && t.cpCard.text) || '').trim();
+    if (t.state !== 'active' || t.rides || t.practice) return null;
+    if (t.stage === 'comment' && ((t.sub || '') === 'setup' || !(t.dates && t.dates.commentStart) || (!L.resourceLibrary && t.cpFile && t.cpFile.url && (Number(t.cpFile.round) || 1) === (Number(t.commentRound) || 1)))) { var c = R.comment && R.comment.round === round ? R.comment : null;
+      if (c && c.status === 'posted') return null;
+      if (c && c.status === 'requested') return { role: '', text: 'The systems account is making the Resource Library entry; the comment period starts when it is posted' };
+      if (c && c.status === 'failed') return { role: 'website', text: 'The Resource Library posting did not go through: try again, or make the entry by hand' };
+      if (t.rlByHand) return { role: 'website', text: 'Make the Resource Library entry and add its link: the comment period starts that day' };
+      var posted = !!(t.cpFile && t.cpFile.url && (Number(t.cpFile.round) || 1) === round), drafted = !!(t.cpDraft && t.cpDraft.card && String(t.cpDraft.card.text || '').trim());
+      if ((t.sub || '') !== 'setup' && t.dates && t.dates.commentStart) return { role: 'website', text: 'Open for comment without its Resource Library entry: review the posting and press Publish for Comment (its dates stay as they are)' };
+      if (!posted) return null;   /* the facilitator suggests the files; MISMO staff choose and post them (the rule below) */
+      if (!card) return drafted ? { role: 'staff', text: 'Post the Comment Period card the facilitator drafted, then review the Resource Library posting' } : { role: 'facilitator', text: 'Draft the Comment Period card; MISMO staff post it and publish it to the Resource Library' };
+      return { role: 'website', text: 'Review the Resource Library posting and press Publish for Comment: the comment period starts when it is posted' }; }
+    if (t.stage === 'release' && t.kind !== 'Reference Model Change') { var r = R.final || null;
+      if (!(t.finalFiles && (t.finalFiles.files || []).length) && !(r && r.status === 'posted') && !t.rlByHand) return { role: 'facilitator', text: 'Put the license language in the files and Choose the Final Files; MISMO staff then publish them' };
+      if (r && r.status === 'requested') return { role: '', text: 'The systems account is replacing the files on the Resource Library entry' };
+      if (r && r.status === 'failed') return { role: 'website', text: 'The final Resource Library posting did not go through: try again, or replace the files by hand' };
+      if (r && r.status === 'posted') return { role: 'website', text: 'Review Website: Find a Work Product and press Mark Published' };
+      return { role: 'website', text: 'Review the final Resource Library posting and press Publish Final, then Mark Published' }; }
+    return null; }
   function baseMove(ctx, t) {
     if (t.request) return { role: 'staff', text: (t.request.by || 'The facilitator') + ' asked to ' + (ASK_THIS[t.request.kind] || t.request.kind) };
     if (t.split) return { role: '', text: '' };
@@ -122,6 +141,7 @@
     if (t.state === 'hold') return { role: 'staff', hold: true, text: 'On hold' + (t.holdReason ? ': ' + t.holdReason : '') };
     if (t.state !== 'active') return { role: '', text: '' };
     var g = 'Governance', sub = t.sub || '';
+    var rlw = rlMoveD(t); if (rlw) return rlw;   /* CN-109 / CN-111 (Nov 29, 2026): staff post; the systems account makes the Resource Library entry */
     switch (t.stage) {
       case 'approved': return { role: 'staff', text: 'Set the start date, size and target' };
       case 'cfp': return sub === 'published' ? { role: 'staff', text: 'Confirm the Call for Participation is out' } : { role: 'media', text: 'Draft and publish the Call for Participation' };
@@ -263,10 +283,15 @@
     /* the Website Admin: Resource Library entries to make for files posted for comment (instead of an email each, Nov 20) */
     var webP = ((input.people && input.people.roles && input.people.roles.website) || []).some(function (p) { return p && same(p.name, person.name); });
     if (webP) {
-      var rl = T.filter(function (t) { return t.state === 'active' && !t.rides && ['comment', 'post'].indexOf(t.stage) >= 0 && t.cpFile && t.cpFile.url && !(t.links && t.links.resourceLibrary); });
-      count.todo += rl.length;
-      if (rl.length) S.unshift({ key: 'rlEntry', title: 'Resource Library Entries to Make', tone: 'warn', note: 'Make the entry with the file for comment, then put its link in the MMS (Links tab).',
-        rows: rl.map(function (t) { return row(t, 'File for comment: ' + (t.cpFile.name || 'chosen'), t.dates && t.dates.commentEnd ? 'Ends ' + f(t.dates.commentEnd) : '', 'warn'); }) });
+      /* CN-109 (Nov 29, 2026): postings ready to review and press, ones made by hand, and what the systems account posted this week */
+      var ymL = (ym || []).map(function (x) { return x[0]; }); var rdy = T.filter(function (t) { var m = rlMoveD(t); return m && m.role === 'website' && ymL.indexOf(t) < 0; });   /* not again if Your Move lists it */
+      count.todo += rdy.length;
+      if (rdy.length) S.unshift({ key: 'rlEntry', title: 'Resource Library: Ready for You', tone: 'warn', note: 'Open each one, check the posting and press Publish. The systems account makes the entry and the link comes back on its own.',
+        rows: rdy.map(function (t) { return row(t, rlMoveD(t).text, t.stage === 'release' ? 'Publish and Release' : 'Comment Period', 'warn'); }) });
+      var wk = new Date(Date.parse(today + 'T12:00:00Z') - 7 * 864e5).toISOString().slice(0, 10);
+      var posted = []; T.forEach(function (t) { var R = t.rl || {}; ['comment', 'final'].forEach(function (k) { var r = R[k]; if (r && r.status === 'posted' && String(r.postedAt || '').slice(0, 10) >= wk) posted.push([t, k, r]); }); });
+      if (posted.length) S.push({ key: 'rlPosted', title: 'Posted to the Resource Library This Week', tone: 'good', note: 'Made by the systems account after you pressed Publish.',
+        rows: posted.map(function (x) { return row(x[0], x[1] === 'final' ? 'Final files posted (same link)' : 'Posted for comment', f(String(x[2].postedAt || '').slice(0, 10)), 'good'); }) });
     }
     var late = act.filter(function (t) { return pastTarget(t, today); });
     count.late = late.length;

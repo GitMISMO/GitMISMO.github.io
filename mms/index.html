@@ -2117,6 +2117,19 @@ p,.sub,.lede{text-wrap:pretty}
 @media(max-width:560px){:root{--hq-h:62px}.hqtop{padding:0 16px}.hqtop .mastrule{height:40px;margin-inline:11px}.hqtop .hqname{font-size:13px}.hqtop-r{padding-left:11px;gap:10px}.logoplate{padding:7px 10px}.logoplate .wordmark{height:19px}}
 .rc-sum{margin:0 0 6px;font-size:13px}
 .rc2-demo{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;padding:8px 12px;margin:0 0 12px;border:1px solid var(--border);border-left:4px solid #2477b8;border-radius:6px;background:var(--surface-2);font-size:13px;color:var(--ink-2)}
+/* CN-109 (Nov 29, 2026): Ready to Publish, the Resource Library posting */
+.rl-sec h4 .btn{margin-left:6px}
+.rl-list{display:grid;grid-template-columns:max-content 1fr;gap:5px 14px;font-size:13px;margin:2px 0 4px}
+.rl-r{display:contents}
+.rl-r b{color:var(--muted,#5b7287);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em;padding-top:1px}
+.rl-r span{min-width:0;overflow-wrap:anywhere}
+.rl-st{margin:8px 0 0;font-size:13px;border-left:3px solid var(--line,#d5e2ed);padding:2px 0 2px 10px}
+.rl-st.good{border-left-color:var(--good,#0f7b5c)}
+.rl-st.bad{border-left-color:var(--bad,#b42318)}
+.cp-staff{font-size:12.5px}
+@media (max-width:600px){ .rl-list{grid-template-columns:1fr;gap:2px} .rl-r b{margin-top:6px} }
+.rl-sec h4{flex-wrap:wrap;row-gap:6px}
+@media (max-width:600px){ .rl-sec h4 .sp{flex-basis:100%;order:2;margin:0} .rl-sec h4 .btn{order:3;margin-left:0} }
 </style>
 <script src="/assets/session.js"></script>
 <script src="/assets/back.js"></script>
@@ -2191,7 +2204,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-11-30T01:08:44Z',fp:'f9f8001a'};
+window.__mmsBuild={at:'2026-11-30T02:00:53Z',fp:'d0de7329'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -3667,6 +3680,25 @@ function wireArch(m){
     return Object.keys(A).map(function (k) { return A[k]; }).filter(function (a) { return a && a.ticket === t.id && ['Done', 'Declined'].indexOf(a.status) < 0; })
       .sort(function (a, b) { return String(b.id).localeCompare(String(a.id)); });
   }
+  function rlMoveD(t) { var L = t.links || {}, R = t.rl || {}, round = Number(t.commentRound) || 1, card = String((t.cpCard && t.cpCard.text) || '').trim();
+    if (t.state !== 'active' || t.rides || t.practice) return null;
+    if (t.stage === 'comment' && ((t.sub || '') === 'setup' || !(t.dates && t.dates.commentStart) || (!L.resourceLibrary && t.cpFile && t.cpFile.url && (Number(t.cpFile.round) || 1) === (Number(t.commentRound) || 1)))) { var c = R.comment && R.comment.round === round ? R.comment : null;
+      if (c && c.status === 'posted') return null;
+      if (c && c.status === 'requested') return { role: '', text: 'The systems account is making the Resource Library entry; the comment period starts when it is posted' };
+      if (c && c.status === 'failed') return { role: 'website', text: 'The Resource Library posting did not go through: try again, or make the entry by hand' };
+      if (t.rlByHand) return { role: 'website', text: 'Make the Resource Library entry and add its link: the comment period starts that day' };
+      var posted = !!(t.cpFile && t.cpFile.url && (Number(t.cpFile.round) || 1) === round), drafted = !!(t.cpDraft && t.cpDraft.card && String(t.cpDraft.card.text || '').trim());
+      if ((t.sub || '') !== 'setup' && t.dates && t.dates.commentStart) return { role: 'website', text: 'Open for comment without its Resource Library entry: review the posting and press Publish for Comment (its dates stay as they are)' };
+      if (!posted) return null;   /* the facilitator suggests the files; MISMO staff choose and post them (the rule below) */
+      if (!card) return drafted ? { role: 'staff', text: 'Post the Comment Period card the facilitator drafted, then review the Resource Library posting' } : { role: 'facilitator', text: 'Draft the Comment Period card; MISMO staff post it and publish it to the Resource Library' };
+      return { role: 'website', text: 'Review the Resource Library posting and press Publish for Comment: the comment period starts when it is posted' }; }
+    if (t.stage === 'release' && t.kind !== 'Reference Model Change') { var r = R.final || null;
+      if (!(t.finalFiles && (t.finalFiles.files || []).length) && !(r && r.status === 'posted') && !t.rlByHand) return { role: 'facilitator', text: 'Put the license language in the files and Choose the Final Files; MISMO staff then publish them' };
+      if (r && r.status === 'requested') return { role: '', text: 'The systems account is replacing the files on the Resource Library entry' };
+      if (r && r.status === 'failed') return { role: 'website', text: 'The final Resource Library posting did not go through: try again, or replace the files by hand' };
+      if (r && r.status === 'posted') return { role: 'website', text: 'Review Website: Find a Work Product and press Mark Published' };
+      return { role: 'website', text: 'Review the final Resource Library posting and press Publish Final, then Mark Published' }; }
+    return null; }
   function baseMove(ctx, t) {
     if (t.request) return { role: 'staff', text: (t.request.by || 'The facilitator') + ' asked to ' + (ASK_THIS[t.request.kind] || t.request.kind) };
     if (t.split) return { role: '', text: '' };
@@ -3675,6 +3707,7 @@ function wireArch(m){
     if (t.state === 'hold') return { role: 'staff', hold: true, text: 'On hold' + (t.holdReason ? ': ' + t.holdReason : '') };
     if (t.state !== 'active') return { role: '', text: '' };
     var g = 'Governance', sub = t.sub || '';
+    var rlw = rlMoveD(t); if (rlw) return rlw;   /* CN-109 / CN-111 (Nov 29, 2026): staff post; the systems account makes the Resource Library entry */
     switch (t.stage) {
       case 'approved': return { role: 'staff', text: 'Set the start date, size and target' };
       case 'cfp': return sub === 'published' ? { role: 'staff', text: 'Confirm the Call for Participation is out' } : { role: 'media', text: 'Draft and publish the Call for Participation' };
@@ -3816,10 +3849,15 @@ function wireArch(m){
     /* the Website Admin: Resource Library entries to make for files posted for comment (instead of an email each, Nov 20) */
     var webP = ((input.people && input.people.roles && input.people.roles.website) || []).some(function (p) { return p && same(p.name, person.name); });
     if (webP) {
-      var rl = T.filter(function (t) { return t.state === 'active' && !t.rides && ['comment', 'post'].indexOf(t.stage) >= 0 && t.cpFile && t.cpFile.url && !(t.links && t.links.resourceLibrary); });
-      count.todo += rl.length;
-      if (rl.length) S.unshift({ key: 'rlEntry', title: 'Resource Library Entries to Make', tone: 'warn', note: 'Make the entry with the file for comment, then put its link in the MMS (Links tab).',
-        rows: rl.map(function (t) { return row(t, 'File for comment: ' + (t.cpFile.name || 'chosen'), t.dates && t.dates.commentEnd ? 'Ends ' + f(t.dates.commentEnd) : '', 'warn'); }) });
+      /* CN-109 (Nov 29, 2026): postings ready to review and press, ones made by hand, and what the systems account posted this week */
+      var ymL = (ym || []).map(function (x) { return x[0]; }); var rdy = T.filter(function (t) { var m = rlMoveD(t); return m && m.role === 'website' && ymL.indexOf(t) < 0; });   /* not again if Your Move lists it */
+      count.todo += rdy.length;
+      if (rdy.length) S.unshift({ key: 'rlEntry', title: 'Resource Library: Ready for You', tone: 'warn', note: 'Open each one, check the posting and press Publish. The systems account makes the entry and the link comes back on its own.',
+        rows: rdy.map(function (t) { return row(t, rlMoveD(t).text, t.stage === 'release' ? 'Publish and Release' : 'Comment Period', 'warn'); }) });
+      var wk = new Date(Date.parse(today + 'T12:00:00Z') - 7 * 864e5).toISOString().slice(0, 10);
+      var posted = []; T.forEach(function (t) { var R = t.rl || {}; ['comment', 'final'].forEach(function (k) { var r = R[k]; if (r && r.status === 'posted' && String(r.postedAt || '').slice(0, 10) >= wk) posted.push([t, k, r]); }); });
+      if (posted.length) S.push({ key: 'rlPosted', title: 'Posted to the Resource Library This Week', tone: 'good', note: 'Made by the systems account after you pressed Publish.',
+        rows: posted.map(function (x) { return row(x[0], x[1] === 'final' ? 'Final files posted (same link)' : 'Posted for comment', f(String(x[2].postedAt || '').slice(0, 10)), 'good'); }) });
     }
     var late = act.filter(function (t) { return pastTarget(t, today); });
     count.late = late.length;
@@ -6582,7 +6620,7 @@ function wpForm(t){ const W=t.wp||{}; const title=noPart(W.title||String((t.cpCa
     (W.queuedAt&&W.id?fld('Website Id','<input name="wpid" value="'+esc(W.id)+'" readonly>','Fixed once it’s on the website: every share link uses it. To rename it, change the Title; the old name is kept as a search name.'):fld('Website Id',inp('wpid',W.id||wpSlug(title),'e.g. mortgage-compliance-dataset-mcd'),'An id already on the website updates that listing; a new id adds one. Ids never change once listed.'))+
     fld('Title',inp('wptitle',title))+
     fld('Summary',ta('wpsum',W.summary||(t.cpCard&&t.cpCard.text)||'','One or two plain sentences on what it is'),'The public, final description: plain text, one or two sentences, no comment-period wording.')+
-    fld('Category',inp('wpcat',W.category||'','e.g. Digital Mortgage, Credit, Closing'))+
+    fld('Category',sel('wpcat',(typeof WP_CATS!=='undefined'?WP_CATS.map(c=>c[0]):[W.category||'']),(typeof wpCatOf==='function'&&(wpCatOf(t)||wpCatGuess(t)))||W.category||''),'Find a Work Product’s category (CN-109).')+
     fld('Version',inp('wpver',W.version||String(t.wr||'').replace(/_/g,'-')))+
     fld('Status',sel('wpst',['Candidate Recommendation','Recommendation','Final'],W.status||(isStandard(t)?'Candidate Recommendation':'Final')))+
     fld('License',sel('wplic',WP_LIC,String(W.license||wpLicOf(t))))+
@@ -7675,7 +7713,8 @@ const HELP_TOPICS={
     ['MISMO staff do the comment period and publishing steps (Nov 29, 2026): only MISMO staff (the Website Admin, Jonna, Perry and the rest of the MISMO Staff list) set or change the comment dates, choose and post the Files for Comment, the member package and the non-member download, ask for or add the Resource Library entry or link, post the card, open it for comment and Mark Published. Facilitators see these read-only, with one line saying MISMO staff do this step, and the MMS refuses a facilitator’s save of any of them. A comment period opens only once it has its Resource Library link, so members can open it when non-members can.',
      'Facilitators prepare: put the Comment Period (IPR) boilerplate language in the work product files and add them to Files, click Draft the Card (write the title and what the card says) and Suggest the Files for Comment (tick the files for non-members, any member package, and the Resource Library category). Both show on the card as Waiting for MISMO staff, and the next move is MISMO staff’s.',
      'Each work request gets a Comment Period Card, the card people see on mismo.org while it is open for comment. From License Designation on, it shows on the Overview. MISMO staff click Write the Card (or Edit the Card; it starts from the facilitator’s draft), check the title and what the card says, then click Save the Card. Then staff Choose the Files for Comment (the facilitator’s suggestion is ticked already): tick the files that go out for comment (several files that add up to 20 MB or less are zipped into one download, and the zip is saved to Files too; a bigger set, such as Reference Model artifacts, goes out as separate downloads listed on one download page, up to 95 MB a file). The MMS checks each Word, Excel and PDF file for the Comment Period language first and says which ones don’t have it. Leave the [INSERT DATE] in the Comment Period language as it is: the MMS fills in that day’s date in the Word and Excel files it posts (the files in Files stay as they are). Files over 15 MB, and .xlsb files, are too big for the MMS to open: it lists them so you can check their Comment Period language and type in the date yourself. Posting a big set takes a few minutes; keep the tab open until it says Posted. After the comment period, the Overview has a Final Files section: put the designated license’s boilerplate language in the files (in place of the Comment Period language), add them to Files, then Choose the Final Files. The MMS checks each Word, Excel and PDF file for that license language, marks them Final on the Files tab, and Mark Published (MISMO staff) posts them as the public files unless other files are chosen there. Choose the Files for Comment posts the file as the non-member download, and once Governance has approved it for comment, the Website Admin is emailed (Jonna copied) to make the Resource Library entry and put its link in. Draft with AI writes a brief description of what the work product is and that it’s in a 30-day comment period, from the work request, its reviews and its files; edit it or keep it. Saving the card is the approval: that text is what the website shows, and the website adds the member and non-member download. The Resource Library link and the non-member download fill in on their own when the MMS already has them.',
-     'If members get more than non-members (the full Reference Model package, say), MISMO staff click Choose the Member Package on the card and tick those files (the facilitator can suggest them). Nothing is posted; the Website Admin makes the Resource Library entry with them. Without one, members get the same files as non-members. The public comment folder on resources.mismo.org only ever holds the non-member download and its page: anything else there (the rest of an earlier posting, a file in the member package) is moved to the MMS archive, never deleted.',
+     'If members get more than non-members (the full Reference Model package, say), MISMO staff click Choose the Member Package on the card and tick those files (the facilitator can suggest them). Nothing is posted yet; they go in the Resource Library entry. Without one, members get the same files as non-members. The public comment folder on resources.mismo.org only ever holds the non-member download and its page: anything else there (the rest of an earlier posting, a file in the member package) is moved to the MMS archive, never deleted.',
+     'Ready to Publish (CN-109, Nov 29, 2026) shows the whole Resource Library posting: the title, the card’s description, the Find a Work Product category and its folder, and the files (the member package, or the files for comment). The Website Admin gets one email when it’s ready for review, copying Jonna. Only the Website Admin, Jonna and Perry see Publish for Comment. Pressing it sends the files to the systems account, which makes the entry; its link comes back on its own and the comment period starts that day. If it doesn’t go through, the work request says why, with Try Again or Make the Entry by Hand. At Publish and Release the same section offers Publish Final: it replaces the files on the comment entry with the Final Files (same link) and then fills in Website: Find a Work Product for review before Mark Published.',
      'Members click Member Access on the card and open the work product in the Resource Library. They do not use the MMS.',
      'Non-members click Non-Member Access, sign the Proposed (open for comment) license form, and then get the download. The download is the Files for Comment MISMO staff posted last; when they change the files, the card follows on its own. Type a different link on the card only to use another download.',
      'Still needed on the card lists anything missing: the card text, the Resource Library link or the non-member download.',
@@ -7816,11 +7855,11 @@ const HELP_TOPICS={
     'The Comment Period step belongs to the website. Approved work is posted to the standards page and announced.',
     ['Comment Periods lists what is approved but not posted yet.',
      'MISMO staff post the card and the Files for Comment (the facilitator drafts and suggests them), then the Website Admin makes the Resource Library entry. Only MISMO staff set the dates or open a comment period, and never before it has its Resource Library link.',
-'Make the Resource Library entry and put its link on the work request (the Links tab or the Comment Period card). The comment period starts that day on its own: 30 days (ending on the next business day if the 30th is a weekend or MISMO holiday), on mismo.org’s Open for Comment list with the approved card, and the website adds the member and non-member download.',
+'Open the work request, check Ready to Publish and press Publish for Comment (post the card and the files for comment first if the facilitator only drafted or suggested them). The systems account makes the Resource Library entry and its link comes back on its own. The comment period starts that day: 30 days (ending on the next business day if the 30th is a weekend or MISMO holiday), on mismo.org’s Open for Comment list with the approved card, and the website adds the member and non-member download.',
      'The period then runs on its own.',
      'When the period ends, the MMS moves it to Post-Comment.',
      'The website feed in Settings › Website can post and remove open comment periods on the new mismo.org on its own once it is switched on.',
-     'When the facilitator chooses the file for comment, your daily digest lists the Resource Library entry to make (Resource Library Entries to Make). Make the entry with that file (or with the member package, when the facilitator chose one: the email and the card list it), then put its link on the work request’s Links tab.'],
+     'You get one email when a posting is ready for your review, and your daily digest lists what’s waiting (Resource Library: Ready for You) and what the systems account posted this week. If a posting fails, press Try Again, or Make the Entry by Hand: you get the old request email; make the entry and paste its link on the Links tab.'],
     [],
     [['Open Comment Periods','comment']]],
   parts:['Parts: More Than One License Designation','facilitator staff approver',
@@ -7962,10 +8001,10 @@ const RC2_STAGE_HOW={
   awg:['AWG reviews and votes on the call.','Approved goes to License Designation with a recommendation.'],
   designation:['Jonna approves the recommended designation (one per part, if it has parts).','The recommendation is drawn from past designations of the same kind.'],
   'gc-comment':['Governance approves it for public comment, and to publish if the comment period brings no material or significant changes.','Staff record the vote; approved work goes to the website for comment.'],
-  comment:['The facilitator drafts the card and suggests the files; MISMO staff post the card, choose the Files for Comment (the non-member download) and, if members get more, the Member Package; the Website Admin makes the Resource Library entry. It never opens before it has its Resource Library link. It starts the day the Resource Library link is added: 30 days (ending on the next business day if the 30th is a weekend or MISMO holiday), on mismo.org with the approved card; no press release or LinkedIn post; MISMO Media starts drafting the Final or Candidate Recommendation press release.','Moves to Post-Comment by itself when the period ends.'],
+  comment:['The facilitator drafts the card and suggests the files; MISMO staff post the card, choose the Files for Comment (the non-member download) and, if members get more, the Member Package; the Website Admin reviews Ready to Publish and presses Publish for Comment, and the systems account makes the Resource Library entry. It never opens before it has its Resource Library link. It starts the day the entry is posted: 30 days (ending on the next business day if the 30th is a weekend or MISMO holiday), on mismo.org with the approved card; no press release or LinkedIn post; MISMO Media starts drafting the Final or Candidate Recommendation press release.','Moves to Post-Comment by itself when the period ends.'],
   post:['Report what came back from the comment period: no material or significant changes, or changes needed.','Comments from the website form land on the work request. With no material or significant changes it goes straight to Publish and Release (Governance approved publishing at step 9). With changes needed it goes back to In Work and comes through step 11 again.'],
   'gc-publish':['Governance approves it to publish.','Staff record the vote; approved work goes to Release.'],
-  release:['Choose the Final Files, announce it, then MISMO staff Mark Published.','Mark Published also lists it on the website’s Find a Work Product with its public files (members-only products are listed without files); it is posted within half an hour. The press release MISMO Media drafted during the comment period turns Ready to Post, with the facts for it, on its own. The published work request shows its share link (www.mismo.org/standards-resources?get=<website id>) with a Copy button, for press releases and emails; the website id never changes once listed.']
+  release:['The facilitator chooses the Final Files. The Website Admin presses Publish Final (the files on the Resource Library entry are replaced, same link), reviews Website: Find a Work Product, which is filled in for her, then MISMO staff Mark Published.','Mark Published also lists it on the website’s Find a Work Product with its public files (members-only products are listed without files); it is posted within half an hour. The press release MISMO Media drafted during the comment period turns Ready to Post, with the facts for it, on its own. The published work request shows its share link (www.mismo.org/standards-resources?get=<website id>) with a Copy button, for press releases and emails; the website id never changes once listed.']
 };
 const GOV_DESC={'Business Executive Team (BET)':'Approves new work and sets priorities.','Residential Standards Governance Committee':'Governs residential standards.','Commercial Standards Governance Committee':'Governs commercial standards.','Council of Chairs':'Workgroup and community chairs.','Education Council':'Guides MISMO education.'};
 function rc2Tile(x,c){ const [n,d,u,ic]=x, int=/^go:/.test(u);
@@ -8549,8 +8588,9 @@ const _cpAutoNonMemberF=cpAutoNonMember;
 cpAutoNonMember=function(t){ const F=t.cpFile; if(F&&F.url&&!F.off) return F.url; return _cpAutoNonMemberF(t); };
 const _cpSectionF=cpSection;
 cpSection=function(t){ const h=_cpSectionF(t), F=t.cpFile; const can=cpCanEdit(t);
-  const row='<div class="cpf-row"><b>File for Comment:</b> '+(F&&F.url?'<a href="'+esc(F.url)+'" target="_blank" rel="noopener">'+esc(F.name)+'</a> <span class="muted">· posted '+esc(fmtS(String(F.at||'').slice(0,10)))+(F.by?' by '+esc(F.by):'')+'; it’s the non-member download</span>':'<span class="muted">not chosen yet. MISMO staff pick the file that goes out for comment; it becomes the non-member download and the Website Admin is asked to make the Resource Library entry.</span>')+
-    (can?' <button type="button" class="btn sm'+(F&&F.url?'':' pri')+'" data-cpfile="'+esc(t.id)+'">'+(F&&F.url?'Change the Files':'Choose the Files for Comment')+'</button>':'')+'</div>';
+  const cur=F&&F.url&&(typeof cpPosted!=='function'||cpPosted(t));   /* a second comment period chooses its files again */
+  const row='<div class="cpf-row"><b>File for Comment:</b> '+(cur?'<a href="'+esc(F.url)+'" target="_blank" rel="noopener">'+esc(F.name)+'</a> <span class="muted">· posted '+esc(fmtS(String(F.at||'').slice(0,10)))+(F.by?' by '+esc(F.by):'')+'; it’s the non-member download</span>':'<span class="muted">not chosen yet. MISMO staff pick the file that goes out for comment; it becomes the non-member download and goes in the Resource Library posting.</span>')+
+    (can?' <button type="button" class="btn sm'+(cur?'':' pri')+'" data-cpfile="'+esc(t.id)+'">'+(cur?'Change the Files':'Choose the Files for Comment')+'</button>':'')+'</div>';
   return h.replace(/<\/div>\s*$/,row+'</div>'); };
 /* Nov 24 (Meghan: "Does the system update the IPR language and zip it?"): the facilitator still puts the Comment
    Period (IPR) language in the files; the MMS checks each Word, Excel and PDF file for it before posting, and when
@@ -8620,8 +8660,8 @@ function cpfMB(n){ return n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Mat
 async function cpfChoose(t){
   const L=cpfFiles(t); if(!L.length) return toast('No files in this work request’s folder yet. Add the comment-period files on the Files tab first.');
   const v=await modal({title:'Files for Comment',text:esc(t.wr)+' · what non-members download after they sign the Proposed (open for comment) license form',ok:'Check and Post',
-    body:'<p class="muted" style="margin:0 0 8px;font-size:12.5px">Tick the work product files that go out for comment. One file is posted as it is; several are zipped into one download, or, over 20 MB, posted as separate downloads on one download page. Each file needs the Comment Period (IPR) boilerplate language; the MMS checks before posting and fills in its [INSERT DATE] with the day it posts.</p><div class="rv-src-l">'+L.map((f,i)=>'<label class="rv-src-f"><input type="checkbox" name="cpf_'+i+'"'+(i===0?' checked':'')+'><span class="ss-i ss-'+ssKind(f.n)+'">'+ssIc(ssKind(f.n))+'</span><span class="rv-src-n"><b>'+esc(f.n)+'</b><em>'+esc([f.u?fmtS(String(f.u).slice(0,10)):'',ssTag(f.n)||'',f.sz||''].filter(Boolean).join(' · '))+'</em></span></label>').join('')+'</div>'});
-  if(!v) return; const sel=L.filter((f,i)=>v['cpf_'+i]===true); if(!sel.length) return toast('Tick at least one file');
+    body:'<p class="muted" style="margin:0 0 8px;font-size:12.5px">Tick the work product files that go out for comment. One file is posted as it is; several are zipped into one download, or, over 20 MB, posted as separate downloads on one download page. Each file needs the Comment Period (IPR) boilerplate language; the MMS checks before posting and fills in its [INSERT DATE] with the day it posts.</p><div class="rv-src-l">'+L.map((f,i)=>'<label class="rv-src-f"><input type="checkbox" name="cpf_'+i+'"'+(i===0?' checked':'')+'><span class="ss-i ss-'+ssKind(f.n)+'">'+ssIc(ssKind(f.n))+'</span><span class="rv-src-n"><b>'+esc(f.n)+'</b><em>'+esc([f.u?fmtS(String(f.u).slice(0,10)):'',ssTag(f.n)||'',f.sz||''].filter(Boolean).join(' · '))+'</em></span></label>').join('')+'</div>'+(typeof rlCatField==='function'?rlCatField(t):'')});
+  if(!v) return; const cat=String(v.wpcat2||''); const sel=L.filter((f,i)=>v['cpf_'+i]===true); if(!sel.length) return toast('Tick at least one file');
   /* Nov 25 (Erin, Reference Model artifacts): the sizes are known from the list, so a set too big to post says so before anything is fetched */
   const tot=sel.reduce((a,f)=>a+cpfBytes(f),0), huge=sel.filter(f=>cpfBytes(f)>CPF_EACH); if(huge.length||tot>CPF_ALL){ await modal({title:'Too Big to Post Here',text:esc(t.wr),ok:'OK',body:'<p style="margin:0 0 6px">'+(huge.length?esc(huge.map(f=>f.n).join(', '))+(huge.length===1?' is':' are')+' over '+esc(cpfMB(CPF_EACH))+', the most the website takes in one file.':'These files add up to about '+esc(cpfMB(tot))+'; the most that can be posted at once is '+esc(cpfMB(CPF_ALL))+'.')+'</p><ul style="margin:0 0 8px 18px">'+sel.slice().sort((a,b)=>cpfBytes(b)-cpfBytes(a)).map(f=>'<li>'+esc(f.n)+(cpfBytes(f)?' ('+esc(cpfMB(cpfBytes(f)))+')':'')+'</li>').join('')+'</ul><p class="muted" style="margin:0;font-size:12.5px">Choose fewer files, or ask MISMO staff to post the large ones.</p>'}); return; }
   try{
@@ -8663,18 +8703,18 @@ async function cpfChoose(t){
     /* CN-113: a saved non-member link that was the automatic one (the old file or page) gives way to the new file */
     const savedNM=String((x.cpCard&&x.cpCard.nonMember)||'').trim(), staleNM=savedNM&&(savedNM===oldAuto||savedNM===(was&&was.url)||savedNM.startsWith(CPF_BASE));
     if(staleNM) x.cpCard=Object.assign({},x.cpCard,{nonMember:''});
-    x.cpFile={name:label,file:name,path:got.length===1?got[0].f.p:'',parts:got.length>1?got.map(g=>g.f.n):undefined,url,bytes:sep?sum:posts[0].u8.length,
+    if(cat) x.wpCategory=cat; x.cpFile={round:Number(x.commentRound)||1,name:label,file:name,path:got.length===1?got[0].f.p:'',parts:got.length>1?got.map(g=>g.f.n):undefined,url,bytes:sep?sum:posts[0].u8.length,
       files:sep?posts.filter(p=>p.file!=='index.html').map(p=>({name:p.name,file:p.file,url:cpfUrl(t,p.file),bytes:p.u8.length})):undefined,pageEnd:(t.dates&&t.dates.commentEnd)||'',at:new Date().toISOString(),by:(S.me&&S.me.name)||''};
     if(staleNM) hist(x,'Non-member download changed from '+savedNM+' to '+url+' (the card had kept the earlier automatic link)');
     hist(x,(sep?'Files for comment posted as '+got.length+' separate downloads ('+cpfMB(sum)+') on one download page: '+got.map(g=>g.f.n).join(', '):got.length>1?'Files for comment zipped and chosen: '+got.map(g=>g.f.n).join(', '):'File for comment chosen: '+label)+' (posted as the non-member download)'+(off.length?'; posted without the Comment Period language in '+off.length+' file'+(off.length===1?'':'s'):'')+(skipped.length?'; too big to check here: '+skipped.join(', '):'')+(dated?'; the IPR “published on” date filled in as '+day:'')); await saveTicket(x,'File posted',b);
     wpSay(sep?'Posted. The download page with all '+got.length+' files is the non-member download within half an hour (the big files can take a little longer).':'Posted. It’s the non-member download within half an hour.','ok');
-    try{ await cpfNotice(S.tickets[t.id]||x); }catch(e){}
+    try{ if(typeof rlReadyCheck==='function') await rlReadyCheck(S.tickets[t.id]||x); }catch(e){}   /* CN-109: the Website Admin is told the Resource Library posting is ready to review (the old request is only for making it by hand) */
     if(typeof publishFeed==='function') try{ publishFeed(); }catch(e){}
   }catch(e){ wpSay('The file didn’t post ('+e.message+').','bad'); }
 }
 document.addEventListener('click',e=>{ const b=e.target&&e.target.closest&&e.target.closest('[data-cpfile]'); if(!b) return; e.preventDefault(); if(S.viewAs) return; const t=S.tickets[b.dataset.cpfile]; if(t) cpfChoose(t); });
 /* the Resource Library notice: once, when the work is at Comment Period and the file is chosen, until the link is in */
-function cpfNeedsNotice(t){ return t&&t.state==='active'&&t.stage==='comment'&&t.cpFile&&t.cpFile.url&&!(t.links&&t.links.resourceLibrary)&&!t.rlNoticeAt&&!rmRider(t); }
+function cpfNeedsNotice(t){ return t&&t.state==='active'&&t.stage==='comment'&&t.cpFile&&t.cpFile.url&&!(t.links&&t.links.resourceLibrary)&&!t.rlNoticeAt&&!rmRider(t)&&!!t.rlByHand; }   /* CN-109 (Nov 29, 2026): only when staff choose to make the entry by hand */
 async function cpfNotice(t){ if(!cpfNeedsNotice(t)||!S.canWrite||!S.isStaff&&!sameName(t.facilitator,S.me&&S.me.name)) return false;
   const to=peopleFor('website',t).map(p=>p.email).filter(Boolean); if(!to.length) return false;
   /* copies the Director in Settings › People and Roles (no personal address is written into the code) */
@@ -8748,6 +8788,7 @@ async function crChoose(t){
     const x=clone(S.tickets[t.id]||t), b=clone(x); x.finalFiles={files:sel.map(f=>({n:f.n,p:f.p,sz:f.sz||''})),boiler:k,at:new Date().toISOString(),by:(S.me&&S.me.name)||'',off:off.map(s=>s.split(':')[0]),unchecked};
     hist(x,'Final files chosen ('+(k?crLabel(t)+' license language':'license language')+'): '+sel.map(f=>f.n).join(', ')+(off.length?'; without the license language: '+off.map(s=>s.split(':')[0]).join(', '):'')+(unchecked.length?'; too big to check here: '+unchecked.join(', '):''));
     await saveTicket(x,'Final files saved',b);
+    try{ if(typeof rlReadyCheck==='function') await rlReadyCheck(S.tickets[x.id]||x); }catch(e){}   /* CN-109: the Website Admin is told the final posting is ready */
   }catch(e){ wpSay('The final files weren’t saved ('+e.message+').','bad'); } }
 document.addEventListener('click',e=>{ const b=e.target&&e.target.closest&&e.target.closest('[data-crfile]'); if(!b) return; e.preventDefault(); if(S.viewAs) return; const t=S.tickets[b.dataset.crfile]; if(t) crChoose(t); });
 /* Mark Published: the Final Files are the public files unless other files are chosen there */
@@ -9291,7 +9332,7 @@ cpSection=function(t){ const h=_cpSectionM(t); const can=cpCanEdit(t), M=t.cpMem
   const how='<div class="cpf-how" style="font-size:12.5px;line-height:1.5;color:var(--ink-2);margin:10px 0 0;border-left:3px solid var(--line,#d5e2ed);padding:2px 0 2px 10px"><b>How the files go out</b>'+
     '<div><b>1. Non-members:</b> the facilitator suggests the files; MISMO staff Choose the Files for Comment, and the MMS checks them and posts them as the Non-Member Access download.</div>'+
     '<div><b>2. Members:</b> if members get more than non-members (the full Reference Model package, say), MISMO staff Choose the Member Package from Files; otherwise members get the same files.</div>'+
-    '<div><b>3. The Resource Library:</b> the Website Admin makes the entry with the member package and adds its link, which turns on Member Access and opens the comment period (never before).</div></div>';
+    '<div><b>3. The Resource Library:</b> the Website Admin reviews Ready to Publish and presses Publish for Comment. The systems account makes the entry with the member package; its link turns on Member Access and opens the comment period (never before).</div></div>';
   const row='<div class="cpf-row"><b>Member Package:</b> '+(F.length?F.map(f=>'<a href="'+esc(ssUrl(f))+'" target="_blank" rel="noopener">'+esc(f.n)+'</a>').join(', ')+' <span class="muted">· chosen '+esc(fmtS(String(M.at||'').slice(0,10)))+(M.by?' by '+esc(M.by):'')+'; for the Resource Library entry'+(rl?' (link added)':'')+'</span>':'<span class="muted">'+(M&&M.same?'the same files as non-members':'not chosen; members get the same files as non-members')+'</span>')+
     (can?' <button type="button" class="btn sm" data-cpmem="'+esc(t.id)+'">'+(F.length?'Change the Member Package':'Choose the Member Package')+'</button>':'')+'</div>';
   return h.replace(/<\/div>\s*$/,row+how+'</div>'); };
@@ -10106,7 +10147,8 @@ const SO_FIELDS=[[['dates','commentStart'],'the comment period dates'],[['dates'
   [['links','resourceLibrary'],'the Resource Library link'],[['rlNoticeAt'],'the Resource Library request'],
   [['cpFile'],'the Files for Comment'],[['cpMember'],'the member package'],[['cpCard','nonMember'],'the non-member download'],
   [['cpCard','text'],'the Comment Period card'],[['cpCard','title'],'the Comment Period card'],
-  [['wp'],'the website listing'],[['dates','published'],'publishing it']];
+  [['wp'],'the website listing'],[['dates','published'],'publishing it'],
+  [['rl'],'the Resource Library posting'],[['rlByHand'],'the Resource Library request']];   /* CN-109: Publish for Comment / Publish Final */
 function soGet(o,p){ let v=o; for(const k of p){ if(v==null||typeof v!=='object') return ''; v=v[k]; } return v==null?'':v; }
 function soSame(a,b){ return (typeof a==='object'||typeof b==='object')?JSON.stringify(a||'')===JSON.stringify(b||''):String(a)===String(b); }
 /* what a save would change that only MISMO staff may change (plain words, no repeats); [] when nothing */
@@ -10145,7 +10187,7 @@ async function cpSuggest(t){
   const v=await modal({title:'Suggest the Files for Comment',text:esc(t.wr)+' · for MISMO staff to check and post',ok:'Save for MISMO Staff',body:
     '<p class="muted" style="margin:0 0 8px;font-size:12.5px">MISMO staff choose and post the files, ask for the Resource Library entry and open the comment period. Put the Comment Period (IPR) language in the files first; staff see what you suggest here.</p>'+
     fld('Files for Comment (non-members)',list('cps_'))+fld('Member Package (if members get more)',list('cpm_'),'Leave blank if members get the same files.')+
-    fld('Resource Library Category',inp('cat',D.category||'','Reference Models, Guides, …'),'Where the entry should go in the Resource Library.')+fld('Note for MISMO Staff',ta('note',D.note||''))});
+    (typeof WP_CATS!=='undefined'?fld('Find a Work Product Category',sel('cat',WP_CATS.map(c=>c[0]),(typeof wpCatOk==='function'&&wpCatOk(D.category)?D.category:(typeof wpCatOf==='function'&&wpCatOf(t))||(typeof wpCatGuess==='function'?wpCatGuess(t):''))),'The website lists it under this category, and its Resource Library entry goes in this folder (CN-109).'):fld('Resource Library Category',inp('cat',D.category||'','Reference Models, Guides, …'),'Where the entry should go in the Resource Library.'))+fld('Note for MISMO Staff',ta('note',D.note||''))});
   if(!v) return; const pick=pre=>L.filter((f,i)=>v[pre+i]===true).map(f=>({n:f.n,p:f.p,sz:f.sz||''}));
   const list1=pick('cps_'), mem=pick('cpm_'); if(!list1.length) return toast('Tick at least one file for comment');
   const x=clone(S.tickets[t.id]||t), b=clone(x);
@@ -10207,6 +10249,208 @@ if(typeof wpResend==='function'){ const _wpResendSO=wpResend; wpResend=async fun
 /* the comment period starts on its own only in a MISMO staff tab or the MMS Robot: adding the link is staff's step */
 const _cpAutoStartSO=cpAutoStart;
 cpAutoStart=async function(t){ if(!soStaff()) return; return _cpAutoStartSO(t); };
+/* ---------- The system posts to the Resource Library (CN-109, Nov 29, 2026: Jonna) ----------
+   The Website Admin no longer makes the Resource Library entry by hand. When Governance approves a work product for
+   comment (and again at Publish and Release), its work request shows Ready to Publish: the title, the description
+   (the card as approved; at final, the final description), the Find a Work Product category and its library folder,
+   and the files (the member package, or the files for comment; at final, the Final Files). Only the Website Admin
+   (Vanessa), the Director (Jonna) and the PM (Perry) see its button, Publish for Comment or Publish Final. Vanessa
+   gets one email when it's ready for her review, copying Jonna. Pressing it sends the files up the way the website's
+   public files go (small pieces the MMS Robot joins) and the Robot saves them in mms-data (rl-files/<key>/) and writes
+   the request to data/rl-queue.json. The Higher Logic Jobs workflow (System-Wide Editor's) signs in as the systems
+   account, makes the entry (at final it replaces the files on the comment entry and keeps its link) and writes
+   data/rl-results.json. The MMS reads that on its automatic pass: at comment the link is saved and the comment period
+   starts that day; at final the Website: Find a Work Product section is filled in for Vanessa to review and press
+   Mark Published. A failure shows on the work request with Try Again, or Make the Entry by Hand (the old request). */
+const WP_CATS=[['Datasets','a2a8b608-6bd4-46c2-a8c0-01a2294edc22'],['Reference Models','ae585707-7ffb-497e-b3db-01a2294f1be2'],['APIs','d758cdaa-e9ae-4eea-877b-01a2294f3b70'],
+  ['Digital Mortgage','b7b6d9d5-d81d-4bdf-b673-01a2294f82cd'],['Guides and Guidelines','4b05787a-0d46-4e63-a5b4-01a2294fa281'],['White Papers and FAQs','bd779657-e37d-4d36-b146-01a2294fc224'],
+  ['Forms and Templates','76cb7a64-6860-435a-993f-01a22950c9a3'],['Toolkits and Resources','a3769227-e0c7-421f-8253-01a22950ea55'],['Other','e8786d59-e73e-4da6-a736-01a229510af8']];
+const RL_LIBRARY='753e02ae-1846-42c2-b358-bde2ec371419';
+const wpCatFolder=c=>(WP_CATS.find(x=>x[0]===c)||[])[1]||'';
+const wpCatOk=c=>WP_CATS.some(x=>x[0]===c);
+function wpCatGuess(t){ const s=[t.name,t.product,t.workgroup,(t.cpCard||{}).title].join(' ').toLowerCase();
+  if(t.kind==='Reference Model Change'||/reference model|\brelease v?\d/.test(s)) return 'Reference Models';
+  if(/\bapis?\b/.test(s)) return 'APIs';
+  if(/white paper|\bfaqs?\b/.test(s)) return 'White Papers and FAQs';
+  if(/toolkit/.test(s)) return 'Toolkits and Resources';
+  if(/\bforms?\b|template|checklist/.test(s)&&!/form \d/.test(s)) return 'Forms and Templates';
+  if(/guide(line)?s?\b|engineering guideline|\bmeg\b|best practice|implementation/.test(s)&&!/dataset/.test(s)) return 'Guides and Guidelines';
+  if(/dataset|data set|data point|mapping|specification|documents to data/.test(s)) return 'Datasets';
+  if(/enote|e-?clos|emortgage|evault|remote online|\bron\b|smartdoc|digital/.test(s)) return 'Digital Mortgage';
+  return 'Other'; }
+function wpCatOf(t){ const D=t&&t.cpDraft&&t.cpDraft.files; return wpCatOk(t.wpCategory)?t.wpCategory:(t.wp&&wpCatOk(t.wp.category)?t.wp.category:(D&&wpCatOk(D.category)?D.category:'')); }   /* the facilitator's suggestion counts until staff confirm */
+function rlCatField(t){ const c=wpCatOf(t)||wpCatGuess(t);
+  return fld('Find a Work Product Category',sel('wpcat2',WP_CATS.map(x=>x[0]),c),(wpCatOf(t)?'':'A best guess from its name. ')+'The website lists it under this category, and its Resource Library entry goes in this folder.'); }
+
+const rlRound=t=>Number(t&&t.commentRound)||1;
+/* who may do what */
+const cpStaff=()=>!!(S.canWrite&&!S.viewAs&&S.isStaff);
+const rlCanPress=()=>!!(S.canWrite&&!S.viewAs&&(isRole('website',S.me)||isRole('director',S.me)||isRole('pm',S.me)));
+function rlPressers(){ const out=[]; ['website','director','pm'].forEach(r=>peopleFor(r).forEach(p=>{ if(p&&p.name&&!out.some(o=>sameName(o,p.name))) out.push(p.name); })); return out; }
+
+/* ---------- the buttons: Review and Publish (View As shows what that person sees) ---------- */
+const rlCanPressV=()=>{ const w=S.viewAs?viewer():S.me; return !!(S.canWrite&&w&&(isRole('website',w)||isRole('director',w)||isRole('pm',w))); };
+const _stageActionsRL=stageActions;
+stageActions=function(t){ let A=_stageActionsRL(t);
+  if(t.state==='active'&&!t.rides){
+    if(t.stage==='comment'&&rlWaiting(t,'comment')&&rlCanPressV()&&rlReady(t,'comment').ok) A.unshift({label:'Review and Publish for Comment →',fn:()=>rlPress(t,'comment'),cls:'pri'});
+    if(t.stage==='release'&&rlWaiting(t,'final')&&rlCanPressV()&&rlReady(t,'final').ok){ A=A.map(a=>/^Mark Published/.test(a.label)?Object.assign({},a,{cls:''}):a); A.unshift({label:'Review and Publish Final →',fn:()=>rlPress(t,'final'),cls:'pri'}); } }
+  return A; };
+
+/* ---------- Ready to Publish ---------- */
+/* this round's files for comment (a second comment period chooses them again) */
+const cpPosted=t=>!!(t&&t.cpFile&&t.cpFile.url&&(Number(t.cpFile.round)||1)===rlRound(t));
+const rlKeyOf=(t,stage)=>'rl-'+((t.wp&&t.wp.id)||pubDir(t))+'-'+stage;
+/* still to post at this stage: a comment period with no Resource Library link yet (or a new round), or the final files */
+function rlWaiting(t,stage){ if(!t||t.state!=='active'||t.practice||rmRider(t)) return false; const R=(t.rl||{})[stage];
+  if(stage==='comment') return t.stage==='comment'&&(t.sub==='setup'||!(t.dates&&t.dates.commentStart)||(!(t.links&&t.links.resourceLibrary)&&cpPosted(t)))&&   /* open without its entry (WR2026_01, Nov 25): the posting adds it and keeps the dates */
+    !(R&&R.status==='posted'&&R.round===rlRound(t));
+  return t.stage==='release'&&!(R&&R.status==='posted'); }
+function rlDesc(t,stage){ const c=String((t.cpCard&&t.cpCard.text)||'').trim();
+  if(stage==='comment') return c;
+  return String(t.rlFinalDesc||(t.wp&&t.wp.summary)||c.split(/(?<=[.!?])\s+/).filter(x=>!/\b(comment|open through|proposed)\b/i.test(x)).join(' ')).trim(); }
+function rlFilesFor(t,stage){
+  if(stage==='final'){ const F=t.finalFiles; return F&&(F.files||[]).length?F.files.map(f=>({n:f.n,p:f.p,sz:f.sz||'',src:'sp'})):[]; }
+  const M=cpmFiles(t); if(M.length) return M.map(f=>({n:f.n,p:f.p,sz:f.sz||'',src:'sp'}));
+  const C=t.cpFile; if(!cpPosted(t)) return [];
+  if((C.files||[]).length) return C.files.map(f=>({n:f.name,file:f.file,url:f.url,bytes:f.bytes,src:'web'}));
+  return [{n:C.name,file:C.file,url:C.url,bytes:C.bytes,src:'web'}]; }
+function rlPosting(t,stage){ const title=pubTitle(t), cat=wpCatOf(t)||wpCatGuess(t);   /* the best guess until someone confirms it */
+  return {wp:(t.wp&&t.wp.id)||pubDir(t),ticket:t.id,wr:t.wr,stage,title,description:rlDesc(t,stage),category:cat,folder:wpCatFolder(cat),library:RL_LIBRARY,
+    catGuess:!wpCatOf(t),files:rlFilesFor(t,stage),entryUrl:stage==='final'||rlRound(t)>1?String((t.links&&t.links.resourceLibrary)||''):''}; }
+function rlReady(t,stage){ const P=rlPosting(t,stage), miss=[];
+  if(stage==='comment'){ if(!P.description) miss.push('the Comment Period card text'); if(!cpPosted(t)) miss.push('the files for comment, posted by MISMO staff'+(cpSuggested(t)?' (the facilitator suggested them)':'')); }
+  else { if(!P.files.length) miss.push('the Final Files'); if(!P.description) miss.push('the final description'); }
+  return {ok:!miss.length,miss,P}; }
+function rlFileLine(f){ return esc(f.n)+(f.bytes||f.sz?' <span class="muted">· '+esc(f.bytes?cpfMB(f.bytes):f.sz)+'</span>':''); }
+function rlSection(t,stage){ if(!rlWaiting(t,stage)&&!((t.rl||{})[stage])) return '';
+  const R=(t.rl||{})[stage]||null, Q=rlReady(t,stage), P=Q.P, fin=stage==='final', press=rlCanPress(), lbl=fin?'Publish Final':'Publish for Comment';
+  const st=R&&R.round!==undefined&&!fin&&R.round!==rlRound(t)?null:R;   /* an earlier round's posting doesn't count for this one */
+  let status='', btn='';
+  if(st&&st.status==='posted') status='<p class="rl-st good">Posted '+esc(fmtS(String(st.postedAt||'').slice(0,10)))+' by the systems account'+(st.url?': <a href="'+esc(st.url)+'" target="_blank" rel="noopener">the Resource Library entry</a>':'')+'.'+(fin?' The files on the entry were replaced; the link stays the same. Review Website: Find a Work Product and press Mark Published.':' The comment period started that day.')+'</p>';
+  else if(st&&st.status==='requested') status='<p class="rl-st">'+esc(st.by||'')+' pressed '+lbl+' '+esc(fmtS(String(st.requestedAt||'').slice(0,10)))+'. The systems account makes the entry'+(fin?' (replacing the files)':'')+'; the link comes back here on its own, usually within the hour.</p>';
+  else if(st&&st.status==='failed') status='<p class="rl-st bad"><b>It didn’t post.</b> '+esc(st.message||'The posting job reported a problem.')+'</p>';
+  if(press&&(!st||st.status==='failed')) btn='<button type="button" class="btn sm'+(Q.ok?' pri':'')+'" data-rlpress="'+esc(t.id)+'" data-rlstage="'+stage+'"'+(Q.ok?'':' disabled')+'>'+(st&&st.status==='failed'?'Try Again':lbl)+'</button>'+
+    (st&&st.status==='failed'||!st?'<button type="button" class="btn sm ghost" data-rlhand="'+esc(t.id)+'" data-rlstage="'+stage+'">Make the Entry by Hand</button>':'');
+  const edit=(press||cpCanEdit(t))&&(!st||st.status==='failed')?'<button type="button" class="btn sm ghost" data-rledit="'+esc(t.id)+'" data-rlstage="'+stage+'">'+(fin?'Edit the Category or Description':'Change the Category')+'</button>':'';
+  const row=(k,v)=>'<div class="rl-r"><b>'+k+'</b><span>'+v+'</span></div>';
+  return '<div class="psec full rl-sec" data-rl="'+stage+'"><h4>Ready to Publish'+(fin?': Final':': for Comment')+'<span class="sp muted" style="font-size:12px;font-weight:500">The Resource Library entry the systems account makes</span>'+btn+edit+'</h4>'+
+    '<div class="rl-list">'+row('Title',esc(P.title))+row('Description',P.description?esc(P.description):'<span class="muted">'+(fin?'not written yet':'the card isn’t written yet')+'</span>')+
+    row('Category',esc(P.category)+' <span class="muted">· '+(P.catGuess?'a best guess from its name; change it if it’s wrong':'its Resource Library folder')+'</span>')+
+    row('Files',P.files.length?P.files.map(rlFileLine).join('<br>')+(fin?'':' <span class="muted">· '+(cpmFiles(t).length?'the member package':'the files for comment')+'</span>'):'<span class="muted">'+(fin?'the Final Files aren’t chosen yet':'the files for comment aren’t posted yet')+'</span>')+
+    (P.entryUrl?row('Entry',(fin?'replaces the files on ':'updates ')+'<a href="'+esc(P.entryUrl)+'" target="_blank" rel="noopener">the comment entry</a>, same link'):'')+'</div>'+
+    (Q.ok||st?'':'<p class="rl-st">Still needed: '+esc(Q.miss.join(', '))+'.</p>')+status+
+    (press?'':'<p class="rl-st muted">'+esc(rlPressers().join(', ')||'MISMO staff')+' review'+(rlPressers().length===1?'s':'')+' it and press '+lbl+'. Nothing goes live until then.</p>')+'</div>'; }
+/* the Ready to Publish part sits right after the comment card (or after Final Files at Publish and Release) */
+const _renderPanelRLP=renderPanel;
+renderPanel=function(){ _renderPanelRLP(); const P=$('#panel'); if(!S.panel||String(S.panel).startsWith('arch:')) return; const t=S.tickets[S.panel]; if(!t) return; const pb=$('.pb',P); if(!pb) return;
+  const cp=$('.cp-sec',pb); if(cp&&!$('.rl-sec[data-rl="comment"]',pb)&&t.stage==='comment'){ const w=document.createElement('div'); w.innerHTML=rlSection(t,'comment'); if(w.firstChild) cp.parentNode.insertBefore(w.firstChild,cp.nextSibling); }
+  if(t.stage==='release'&&!$('.rl-sec[data-rl="final"]',pb)){ const host=$('.cr-sec',pb); const w=document.createElement('div'); w.innerHTML=rlSection(t,'final'); if(w.firstChild){ if(host) host.parentNode.insertBefore(w.firstChild,host.nextSibling); else { const o=$('[data-wtab="over"]',pb); if(o) o.appendChild(w.firstChild); } } } };
+
+/* ---------- edit the category or the final description ---------- */
+async function rlEdit(t,stage){ const fin=stage==='final';
+  const v=await modal({title:fin?'The Final Posting':'Category',text:esc(t.wr)+' · '+esc(pubTitle(t)),ok:'Save',body:rlCatField(t)+(fin?fld('Final Description',ta('desc',rlDesc(t,'final'),'One or two plain sentences on what it is'),'Plain text, no comment-period wording. It also fills in Find a Work Product’s summary.'):'')});
+  if(!v) return; const x=clone(S.tickets[t.id]||t), b=clone(x); if(wpCatOk(v.wpcat2)) x.wpCategory=v.wpcat2; if(fin) x.rlFinalDesc=String(v.desc||'').replace(/\s+/g,' ').trim();
+  hist(x,'Resource Library posting updated (category: '+(x.wpCategory||'none')+')'); await saveTicket(x,'Saved',b); try{ await rlReadyCheck(S.tickets[x.id]||x); }catch(e){} }
+
+/* ---------- Publish for Comment / Publish Final ---------- */
+async function rlBytes(f){ if(S.tour) return new Uint8Array(0);
+  if(f.src==='web'){ const r=await fetch(f.url,{cache:'no-store'}); if(!r.ok) throw new Error(f.n+' could not be read from the website ('+r.status+')'); return new Uint8Array(await r.arrayBuffer()); }
+  const file=await rvSrcGet({n:f.n,p:f.p}); return new Uint8Array(await file.arrayBuffer()); }
+let rlBusy=false;
+async function rlPress(t0,stage){ if(rlBusy) return; const t=S.tickets[t0.id]||t0; if(!rlCanPress()) return toast('The Website Admin, Jonna or Perry publish to the Resource Library');
+  if(t.practice) return toast('Practice: nothing is sent to the Resource Library');
+  const Q=rlReady(t,stage); if(!Q.ok) return toast('Still needed: '+Q.miss.join(', ')); const P=Q.P, fin=stage==='final';
+  const v=await modal({title:fin?'Publish Final':'Publish for Comment',text:esc(t.wr)+' · the systems account makes the Resource Library entry',ok:fin?'Publish Final':'Publish for Comment',
+    body:'<div class="rl-list">'+[['Title',esc(P.title)],['Description',esc(P.description)],['Folder','Resource Library › '+esc(P.category)],['Files',P.files.map(rlFileLine).join('<br>')]].concat(P.entryUrl?[['Entry',(fin?'Replaces the files on ':'Updates ')+'<a href="'+esc(P.entryUrl)+'" target="_blank" rel="noopener">the comment entry</a>; the link stays the same']]:[]).map(([k,x])=>'<div class="rl-r"><b>'+k+'</b><span>'+x+'</span></div>').join('')+'</div>'+
+      '<p class="muted" style="margin:10px 0 0;font-size:12.5px">'+(fin?'Once it’s posted, Website: Find a Work Product is filled in for you to review; nothing goes to Find a Work Product until you press Mark Published.':'Members get it as soon as it’s posted, and the comment period starts that day.')+' Keep this tab open while the files go up.</p>'});
+  if(!v) return; rlBusy=true;
+  try{ const key=rlKeyOf(t,stage), q=Date.now().toString(36)+Math.random().toString(36).slice(2,6), now=new Date().toISOString(); const posts=[];
+    /* the result already there for this key (an earlier round) isn't taken as this one's */
+    let prior=''; try{ const r=await rGet('mms','rl-results'); const D=(r&&r.data&&r.data.docs)||{}; const d=D[key]||D['rl-results/'+key]; prior=d?JSON.stringify(d):''; }catch(e){}
+    for(const [fi,f] of P.files.entries()){ wpSay('Getting '+f.n+'…'); const u8=await rlBytes(f); const file=f.file||wpFileName(f.n), n=Math.max(1,Math.ceil(u8.length/WP_PIECE));
+      for(let i=0;i<n;i++){ wpSay('Sending '+f.n+' for the Resource Library: '+Math.round(i/n*100)+'%. Keep this tab open.'); await wpPut('wpup-'+q+'-'+fi+'-'+i,{c:wpB64(u8.subarray(i*WP_PIECE,(i+1)*WP_PIECE))}); }
+      posts.push({name:f.n,file,bytes:u8.length||Number(f.bytes)||0,chunks:n}); }
+    const doc={wp:P.wp,stage,title:P.title,description:P.description,category:P.category,folder:P.folder,library:P.library,ticket:t.id,wr:t.wr,round:rlRound(t),entryUrl:P.entryUrl||undefined,requestedAt:now,by:(S.me&&S.me.name)||''};
+    await write('wpqueue',q,{key:q,ticket:t.id,id:'rl',rl:{key,doc},files:posts,status:'ready',at:now,by:doc.by});
+    wpSay('','');
+    const x=clone(S.tickets[t.id]||t), b=clone(x); x.rl=Object.assign({},x.rl,{[stage]:{key,q,status:'requested',requestedAt:now,by:doc.by,round:rlRound(t),prior}});
+    hist(x,(fin?'Publish Final':'Publish for Comment')+' pressed: the systems account makes the Resource Library entry in '+P.category+' with '+posts.map(p=>p.name).join(', ')); await saveTicket(x,'Sent to the Resource Library',b);
+    wpSay('Sent. The Resource Library link comes back here on its own.','ok');
+  }catch(e){ wpSay('It wasn’t sent ('+e.message+').','bad'); }
+  finally{ rlBusy=false; } }
+async function rlByHand(t0,stage){ const t=S.tickets[t0.id]||t0; if(!rlCanPress()) return;
+  if(stage==='final'){ await modal({title:'Make the Entry by Hand',text:esc(t.wr),ok:'OK',body:'<p style="margin:0">Replace the files on the Resource Library entry'+((t.links&&t.links.resourceLibrary)?' (<a href="'+esc(t.links.resourceLibrary)+'" target="_blank" rel="noopener">open it</a>)':'')+' with the Final Files, keep its link, then press Mark Published.</p>'}); return; }
+  const v=await modal({title:'Make the Entry by Hand',text:esc(t.wr),ok:'Send Me the Details',body:'<p style="margin:0">The Website Admin gets the old Resource Library request email with the file and the card. Make the entry, then paste its link in the Links tab; the comment period starts that day.</p>'});
+  if(!v) return; const x=clone(S.tickets[t.id]||t), b=clone(x); x.rlByHand=true; hist(x,'The Resource Library entry is being made by hand'); await saveTicket(x,'Saved',b);
+  try{ await cpfNotice(S.tickets[x.id]||x); }catch(e){} }
+document.addEventListener('click',e=>{ const b=e.target&&e.target.closest&&e.target.closest('[data-rlpress],[data-rlhand],[data-rledit]'); if(!b) return; e.preventDefault(); if(S.viewAs) return;
+  const id=b.dataset.rlpress||b.dataset.rlhand||b.dataset.rledit, t=S.tickets[id]; if(!t) return; const st=b.dataset.rlstage;
+  if(b.dataset.rlpress) rlPress(t,st); else if(b.dataset.rlhand) rlByHand(t,st); else rlEdit(t,st); });
+
+/* ---------- the result comes back ---------- */
+async function rlApply(t0,stage,res){ const t=(typeof freshTicket==='function'?await freshTicket(t0.id):null)||S.tickets[t0.id]||t0; const R=(t.rl||{})[stage]; if(!R) return false;
+  const x=clone(t), b=clone(t), now=new Date().toISOString(), fin=stage==='final';
+  if(res.status==='posted'){ const url=String(res.url||'').trim()||String((t.links&&t.links.resourceLibrary)||'');
+    x.rl=Object.assign({},x.rl,{[stage]:Object.assign({},R,{status:'posted',url,postedAt:res.postedAt||now,message:''})});
+    if(!fin){ x.links=Object.assign({},x.links,{resourceLibrary:url}); x.cpRlBefore='';   /* a new posting starts this round's comment period, even on the same entry */
+      hist(x,'Posted to the Resource Library by the systems account: '+url); }
+    else { const W=x.wp||{}, title=noPart(W.title||pubTitle(x)); if(url&&!(x.links&&x.links.resourceLibrary)) x.links=Object.assign({},x.links,{resourceLibrary:url});
+      if(!W.queuedAt) x.wp=Object.assign({},W,{id:W.id||wpSlug(title),title,summary:rlDesc(x,'final'),category:wpCatOf(x),version:W.version||String(x.wr||'').replace(/_/g,'-'),status:W.status||(isStandard(x)?'Candidate Recommendation':'Final'),
+        license:W.license||wpLicOf(x),membersOnly:W.membersOnly!=null?W.membersOnly:/member/i.test((x.designation||{}).availableTo||''),aliases:W.aliases||[],libraryUrl:(x.links&&x.links.resourceLibrary)||url,filledAt:now});
+      hist(x,'The final files replaced the comment files on the Resource Library entry (systems account); Website: Find a Work Product is filled in for review'); } }
+  else { x.rl=Object.assign({},x.rl,{[stage]:Object.assign({},R,{status:'failed',message:String(res.message||'').slice(0,300),failedAt:res.failedAt||res.postedAt||now})}); hist(x,'The Resource Library posting didn’t go through: '+(res.message||'no reason given')); }
+  await saveTicket(x,res.status==='posted'?'Posted to the Resource Library':'The Resource Library posting failed',b); return true; }
+let rlBackBusy=false;
+async function rlBack(){ if(rlBackBusy||S.mode!=='relay'||!cpStaff()||S.tour) return;
+  const wait=liveTickets().filter(t=>Object.values(t.rl||{}).some(r=>r&&r.status==='requested')); if(!wait.length) return; rlBackBusy=true;
+  try{ const [rr,wq]=await Promise.all([rGet('mms','rl-results'),rGet('mms','wpqueue')]); const D=(rr&&rr.data&&rr.data.docs)||{}, Wq=(wq&&wq.data&&wq.data.docs)||{};
+    for(const t of wait) for(const [stage,R] of Object.entries(t.rl||{})){ if(!R||R.status!=='requested') continue;
+      const d=D[R.key]||D['rl-results/'+R.key]; const fresh=d&&JSON.stringify(d)!==(R.prior||'')&&!(d.postedAt&&Date.parse(d.postedAt)<Date.parse(R.requestedAt)-6e4);
+      if(fresh&&(d.status==='posted'||d.status==='failed')){ await rlApply(t,stage,d); continue; }
+      const w=Wq[R.q]||Wq['wpqueue/'+R.q]; if(w&&w.status==='error') await rlApply(t,stage,{status:'failed',message:'The files didn’t reach the posting job ('+(w.error||'error')+')'}); } }
+  catch(e){ console.warn('rl back',e); } finally{ rlBackBusy=false; } }
+
+/* ---------- one email to the Website Admin when a posting is ready for review (replaces the old request) ---------- */
+async function rlReadyCheck(t){ if(!t||!S.canWrite||S.viewAs) return false;
+  for(const stage of ['comment','final']){ if(!rlWaiting(t,stage)) continue; const R=(t.rl||{})[stage]; if(R&&(R.status==='requested'||R.status==='posted')&&(stage==='final'||R.round===rlRound(t))) continue;
+    const Q=rlReady(t,stage), sug=stage==='comment'&&!cpPosted(t)&&!!cpSuggested(t)&&!!(Q.P.description||(t.cpDraft&&t.cpDraft.card&&t.cpDraft.card.text));
+    if(!Q.ok&&!sug) continue; const tag=stage+(stage==='comment'?'-'+rlRound(t):''); if((t.rlReady||{})[tag]) continue;
+    const to=peopleFor('website',t).map(p=>p.email).filter(Boolean); if(!to.length) continue;
+    const cc=peopleFor('director').map(p=>p.email).filter(e=>e&&!to.includes(e)), P=Q.P, link='https://resources.mismo.org/mms/#wr='+encodeURIComponent(t.id), fin=stage==='final';
+    const G=cpSuggested(t)||{}, files=P.files.length?P.files.map(f=>'  '+f.n).join('\n'):(G.list||[]).map(f=>'  '+f.n+' (suggested by '+(G.by||'the facilitator')+'; choose and post them first)').join('\n');
+    const body=pubTitle(t)+' ('+t.wr+') is ready for your review'+(fin?' to publish as '+(isStandard(t)?'a Candidate Recommendation':'Final'):' to publish for comment')+'. The MMS has the whole Resource Library posting ready:\n\n'+
+      'Title: '+P.title+'\nDescription: '+(P.description||'(not written yet)')+'\nCategory (its folder): '+(P.category||'(not chosen yet)')+'\nFiles:\n'+files+'\n'+(P.entryUrl?'Entry: replaces the files on '+P.entryUrl+' (same link)\n':'')+
+      '\nOpen it, check it and press '+(fin?'Publish Final':'Publish for Comment')+': '+link+'\n\nThe systems account makes the entry and the link comes back to the MMS on its own. Nothing goes live until you press it.'+(fin?' Then review Website: Find a Work Product and press Mark Published.':' The comment period starts the day it’s posted.');
+    await queueMail({to,cc,subject:'Ready for your review: '+t.wr+' '+P.title+' ('+(fin?'publish final':'publish for comment')+')',body,ticket:t.id,kind:'stage',key:t.id+'-rlready-'+tag});
+    const x=clone(S.tickets[t.id]||t); x.rlReady=Object.assign({},x.rlReady,{[tag]:new Date().toISOString()}); await saveTicket(x); }
+  return true; }
+
+/* ---------- who's next ---------- */
+const _whoseMoveRL=whoseMove;
+whoseMove=function(t){ const w=_whoseMoveRL(t); if(!t||t.state!=='active'||t.rides) return w;
+  if(t.stage==='comment'&&rlWaiting(t,'comment')){ const R=(t.rl||{}).comment, cur=R&&R.round===rlRound(t)?R:null;
+    if(cur&&cur.status==='requested') return {role:'',label:'Resource Library',text:'The systems account is making the Resource Library entry; the comment period starts when it’s posted'};
+    if(cur&&cur.status==='failed') return {role:'website',label:'Website Admin',text:'The Resource Library posting didn’t go through: try again, or make the entry by hand'};
+    if(t.rlByHand) return {role:'website',label:'Website Admin',text:'Make the Resource Library entry and add its link: the comment period starts that day'};
+    const hasCard=!!String((t.cpCard&&t.cpCard.text)||'').trim();
+    if(t.sub!=='setup'&&t.dates&&t.dates.commentStart) return {role:'website',label:'Website Admin',text:'Open for comment without its Resource Library entry: review the posting and press Publish for Comment (its dates stay as they are)'};
+    if(!cpPosted(t)) return w;   /* the facilitator suggests the files; MISMO staff choose and post them (staffonly.js) */
+    if(!hasCard) return (t.cpDraft&&t.cpDraft.card&&String(t.cpDraft.card.text||'').trim())?{role:'staff',label:'MISMO Staff',text:'Post the Comment Period card the facilitator drafted, then review the Resource Library posting'}
+      :{role:'facilitator',label:'Facilitator',text:'Draft the Comment Period card; MISMO staff post it and publish it to the Resource Library'};
+    return {role:'website',label:'Website Admin',text:'Review the Resource Library posting and press Publish for Comment: the comment period starts when it’s posted'}; }
+  if(t.stage==='release'&&!t.practice&&!rmRider(t)){ const R=(t.rl||{}).final;
+    if(!(t.finalFiles&&(t.finalFiles.files||[]).length)&&!(R&&R.status==='posted')&&!t.rlByHand) return {role:'facilitator',label:'Facilitator',text:'Put the license language in the files and Choose the Final Files; MISMO staff then publish them'};
+    if(R&&R.status==='requested') return {role:'',label:'Resource Library',text:'The systems account is replacing the files on the Resource Library entry'};
+    if(R&&R.status==='failed') return {role:'website',label:'Website Admin',text:'The final Resource Library posting didn’t go through: try again, or replace the files by hand'};
+    if(R&&R.status==='posted') return {role:'website',label:'Website Admin',text:'Review Website: Find a Work Product and press Mark Published'};
+    return {role:'website',label:'Website Admin',text:'Review the final Resource Library posting and press Publish Final, then Mark Published'}; }
+  return w; };
+
+const _runAutoRL=runAutomations;
+runAutomations=async function(){ await _runAutoRL(); if(!cpStaff()) return;
+  try{ await rlBack(); }catch(e){}
+  try{ for(const t of liveTickets()) if(rlWaiting(t,'comment')||rlWaiting(t,'final')) await rlReadyCheck(t); }catch(e){} };
 /* ---------- the browser's Back button (CN-033, Nov 25, 2026) ----------
    The shared /assets/back.js (owned by Forms and shared pages, loaded in <head> right after session.js; never copied
    here) makes each change of page in the left menu a step in the browser's history. It follows the menu button that
