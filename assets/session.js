@@ -438,8 +438,9 @@
     /* Option A: on a narrow screen the first name drops away and the initials remain */
     '@media (max-width:560px){.rs-who .rs-first,.rs-who .rs-chev{display:none}.rs-who{width:40px;padding:0;justify-content:center}}',
 
-    '.rs-menu{position:absolute;right:0;top:calc(100% + 8px);width:300px;z-index:9000;background:var(--rs-card);',
-    'border:1px solid var(--rs-line);border-radius:14px;overflow:hidden;box-shadow:var(--rs-shadow);text-align:left}',
+    '.rs-menu{position:absolute;right:0;top:calc(100% + 8px);width:340px;max-width:calc(100vw - 16px);z-index:9000;background:var(--rs-card);',
+    'border:1px solid var(--rs-line);border-radius:14px;overflow:hidden auto;max-height:calc(100vh - 90px);box-shadow:var(--rs-shadow);text-align:left;',
+    'font-family:"IBM Plex Sans","Libre Franklin",system-ui,-apple-system,"Segoe UI",Arial,sans-serif}',
     '.rs-mhead{display:flex;gap:11px;align-items:center;padding:15px 16px;border-bottom:1px solid var(--rs-line)}',
     '.rs-mhead .rs-av{width:38px;height:38px;font-size:13px}',
     '.rs-mname{font-size:14px;font-weight:700;color:var(--rs-ink)}',
@@ -452,9 +453,35 @@
     '.rs-mgroup{font-size:11.5px;font-weight:600;color:var(--rs-soft);margin:10px 0 2px;padding-top:8px;border-top:1px solid var(--rs-line)}',
     '.rs-mlab + .rs-mgroup{border-top:0;padding-top:0;margin-top:0}',
     '.rs-mnone{color:var(--rs-soft)}',
-    '.rs-msec{max-height:min(52vh,420px);overflow:auto}',
+    /* Bookmarks and All Tools (Jonna's request, 28 Nov 2026): squared corners, no pills; the same 13px for every row */
+    '.rs-bhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}.rs-bhead .rs-mlab{margin:0}',
+    '.rs-same{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--rs-soft);cursor:pointer}',
+    '.rs-sw{width:30px;height:18px;border-radius:4px;border:0;padding:0;background:var(--rs-line);position:relative;cursor:pointer;flex:0 0 auto}',
+    '.rs-sw span{position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:2px;background:#fff;transition:left .12s}',
+    '.rs-sw.on{background:var(--rs-brand)}.rs-sw.on span{left:14px}',
+    '.rs-brow,.rs-trow,.rs-frow{display:flex;align-items:center;gap:6px;min-height:32px;font-size:13px;color:var(--rs-ink);border-radius:4px}',
+    '.rs-kid{padding-left:22px}',
+    '.rs-bname{flex:1 1 auto;min-width:0;color:var(--rs-ink);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    'a.rs-bname:hover{color:var(--rs-brand-text);text-decoration:underline}',
+    '.rs-ib{width:28px;height:28px;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:4px;background:transparent;color:var(--rs-soft);padding:0;cursor:pointer}',
+    '.rs-ib:hover{background:var(--rs-brand-soft);color:var(--rs-ink)}.rs-ib svg{width:15px;height:15px}',
+    '.rs-pin.on{color:var(--rs-brand)}.rs-grip{cursor:grab}.rs-grip svg{width:13px;height:13px}',
+    '.rs-caret svg{transition:transform .12s}.rs-caret.shut svg{transform:rotate(-90deg)}',
+    '.rs-ficon{display:inline-flex;color:var(--rs-soft)}.rs-ficon svg{width:15px;height:15px}',
+    '.rs-fname{flex:1 1 auto;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rs-fcount{font-size:12px;color:var(--rs-soft)}',
+    '.rs-fname-in{flex:1 1 auto;min-width:0;font:inherit;font-size:13px;font-weight:600;color:var(--rs-ink);background:var(--rs-card);border:1px solid var(--rs-brand);border-radius:4px;padding:3px 6px}',
+    '.rs-bempty{margin:6px 0 2px;font-size:13px;color:var(--rs-soft)}',
+    '.rs-bnew{margin-top:6px;display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:12.5px;font-weight:600;color:var(--rs-ink);background:var(--rs-card);border:1px solid var(--rs-line);border-radius:4px;padding:5px 10px;cursor:pointer;white-space:nowrap}',
+    '.rs-bnew:hover{border-color:var(--rs-brand);color:var(--rs-brand-text)}.rs-bnew svg{width:13px;height:13px}',
+    '.rs-drop-before{box-shadow:inset 0 2px 0 var(--rs-brand)}.rs-drop-after{box-shadow:inset 0 -2px 0 var(--rs-brand)}.rs-drop-into{background:var(--rs-brand-soft);outline:1px solid var(--rs-brand)}',
+    '.rs-dragging{opacity:.5}',
+    '.rs-find{display:flex;align-items:center;gap:7px;height:32px;border:1px solid var(--rs-line);border-radius:4px;padding:0 9px;margin-bottom:6px;color:var(--rs-soft)}',
+    '.rs-find svg{width:14px;height:14px;flex:0 0 auto}.rs-find input{border:0;outline:0;background:transparent;font:inherit;font-size:13px;color:var(--rs-ink);width:100%;min-width:0}',
+    '.rs-tlist{max-height:min(40vh,300px);overflow:auto}.rs-tnone{margin:6px 0 0;font-size:12.5px;color:var(--rs-soft)}',
+    '.rs-menu .rs-mlink{font-family:inherit;font-size:13px;font-weight:500;line-height:inherit;color:var(--rs-ink);width:100%;box-sizing:border-box;background:transparent;border-left:0;border-right:0;border-top:0;text-align:left;cursor:pointer}',
+    '.rs-ib:focus-visible,.rs-sw:focus-visible,.rs-bnew:focus-visible,.rs-mlink:focus-visible,a.rs-bname:focus-visible{outline:2px solid var(--rs-brand);outline-offset:1px}',
     '.rs-here{font-size:10px;font-weight:700;color:var(--rs-brand-text);margin-left:6px}',
-    '.rs-role{font-size:11px;font-weight:600;padding:2px 9px;border-radius:4px;border:1px solid transparent}',
+    '.rs-role{font-size:11px;font-weight:600;padding:2px 7px;border-radius:4px;border:1px solid transparent;white-space:nowrap;flex:0 0 auto}',
     '.rs-r-admin{background:var(--rs-admin-bg);color:var(--rs-admin);border-color:var(--rs-admin-bd)}',
     '.rs-r-staff{background:var(--rs-staff-bg);color:var(--rs-staff);border-color:var(--rs-staff-bd)}',
     '.rs-r-view{background:transparent;color:var(--rs-view);border-color:var(--rs-view-bd)}',
@@ -465,7 +492,7 @@
     '.rs-mfoot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 16px}',
     '.rs-mexp{font-size:11.5px;color:var(--rs-soft)}',
     '.rs-mout{font:inherit;font-size:12.5px;font-weight:600;color:var(--rs-ink);background:var(--rs-card);border:1px solid var(--rs-line);',
-    'border-radius:8px;padding:6px 12px;cursor:pointer}',
+    'border-radius:4px;padding:6px 12px;cursor:pointer}',
     '.rs-mout:hover{border-color:var(--rs-brand);color:var(--rs-brand-text)}',
 
     /* the sign-in screen — Direction 1, a card over a dimmed page */
@@ -572,7 +599,7 @@
     for (var i = 0; i < els.length; i++) {
       var open = els[i].querySelector('.rs-menu') && !els[i].querySelector('.rs-menu').hidden;
       renderInto(els[i]);
-      if (open) { var m = els[i].querySelector('.rs-menu'), w = els[i].querySelector('.rs-who'); if (m) m.hidden = false; if (w) w.setAttribute('aria-expanded', 'true'); }
+      if (open) { var m = els[i].querySelector('.rs-menu'), w = els[i].querySelector('.rs-who'); if (m) { m.hidden = false; bmRestoreFocus(m); } if (w) w.setAttribute('aria-expanded', 'true'); }
     }
   }
   /* What this person may reach, as it is now. The menu otherwise shows what they had when
@@ -607,6 +634,254 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { refreshMe(120000); });
   else refreshMe(120000);
 
+  /* ---------- Bookmarks and All Tools in the sign-in menu (Jonna's request, 28 Nov 2026; Perry, 30 Nov) ----------
+     Bookmarks: the tools a person pinned, in their own order and folders. All Tools: every tool they can use, A to Z.
+     Saved with the account through the relay's prefs route (beside the home page's pins) once the relay keeps
+     bookmarks; until then, in this browser, and carried to the account the first time it can be. "Same as My Home
+     Page" makes Bookmarks and the home page's Pinned one list (tools only; folders wait while it is on). */
+  var BM_LOCAL = 'resources:menu:bookmarks:', HOME_PINS = 'resources:home:pins:';
+  var bm = { email: '', acct: 'unknown', pins: 'unknown', pinObjs: {}, at: 0, saveT: null, pinT: null, focus: null, rename: null, drag: null };
+  function lsGet(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function bmKey(s) { return BM_LOCAL + String(s.email || '').toLowerCase(); }
+  function bmGet() { var s = read(); var b = s ? lsGet(bmKey(s), null) : null;
+    return b && Array.isArray(b.items) ? { same: b.same === true, items: b.items } : { same: false, items: [] }; }
+  function toolOf(k) { for (var i = 0; i < TOOLS.length; i++) if (TOOLS[i].key === k) return TOOLS[i]; return null; }
+  function homeIds() { var s = read(); var v = s ? lsGet(HOME_PINS + s.email, null) : null; return Array.isArray(v) ? v : []; }
+  function sharedKeys() { return homeIds().filter(function (id) { return /^tool:/.test(id); }).map(function (id) { return id.slice(5); }); }
+  function bmTools(b) { var out = []; b.items.forEach(function (x) { if (x.kind === 'tool') out.push(x.key); else if (x.kind === 'folder') (x.items || []).forEach(function (y) { out.push(y.key); }); }); return out; }
+  function bmHas(b, k) { return bmTools(b).indexOf(k) >= 0; }
+  function bmPut(b) { var s = read(); if (!s) return; lsSet(bmKey(s), b); bmSave(); renderAll(); }
+
+  /* The shared list writes the home page's pins: tool pins take the new order, every other pin stays where it was. */
+  function setShared(keys) {
+    var s = read(); if (!s) return;
+    var q = keys.slice(), out = [];
+    homeIds().forEach(function (id) { if (/^tool:/.test(id)) { if (q.length) out.push('tool:' + q.shift()); } else out.push(id); });
+    q.forEach(function (k) { out.push('tool:' + k); });
+    lsSet(HOME_PINS + s.email, out); pinsSave(out); renderAll();
+  }
+  function pinsSave(ids) {
+    var s = read(); if (!s || !s.token || s.viewAs || bm.pins !== 'on') return;
+    var pins = [], ok = true;
+    ids.forEach(function (id) {
+      if (/^tool:/.test(id)) { var t = toolOf(id.slice(5)); if (t && t.path) pins.push({ kind: 'tool', key: t.key, id: id, title: 'Open ' + t.name, page: '', href: t.path }); }
+      else if (bm.pinObjs[id]) pins.push(bm.pinObjs[id]); else ok = false;
+    });
+    if (!ok) return;   // a pin this menu can't describe: the home page saves the list itself next time it opens
+    clearTimeout(bm.pinT);
+    bm.pinT = setTimeout(function () { relayPrefs('PUT', { pins: pins }).then(function (r) { if (r && r.status === 429) bm.pinT = setTimeout(function () { pinsSave(ids); }, 300000); }, function () {}); }, 700);
+  }
+  function relayPrefs(method, prefs) {
+    var s = read(); if (!s || !s.token) return Promise.reject(new Error('signed out'));
+    return fetch(RELAY_URL + '/hub/auth/prefs', method === 'GET' ? { cache: 'no-store', headers: { 'Authorization': 'Bearer ' + s.token } }
+      : { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + s.token }, body: JSON.stringify({ prefs: prefs }) });
+  }
+  function bmSave() {
+    var s = read(); if (!s || s.viewAs || bm.acct !== 'on') return;
+    clearTimeout(bm.saveT);
+    bm.saveT = setTimeout(function () { relayPrefs('PUT', { bookmarks: bmGet() }).then(function (r) { if (r && r.status === 429) bm.saveT = setTimeout(bmSave, 300000); }, function () {}); }, 700);
+  }
+  /* Read the account's pins and bookmarks (at most once a minute; when the menu opens). An older relay answers without
+     a bookmarks field: bookmarks then stay in this browser, and move to the account the first time it can keep them. */
+  function bmSync(force) {
+    var s = read(); if (!s || !s.token) return;
+    if (!force && bm.email === s.email && Date.now() - bm.at < 60000) return;
+    bm.email = s.email; bm.at = Date.now();
+    relayPrefs('GET').then(function (r) { if (r.status === 404) { bm.pins = bm.acct = 'off'; return null; } return r.ok ? r.json() : null; })
+      .then(function (b) {
+        var cur = read(); if (!b || !b.prefs || !cur || cur.email !== s.email) return;
+        bm.pins = 'on';
+        (b.prefs.pins || []).forEach(function (p) { if (p && p.id) bm.pinObjs[p.id] = p; });
+        if (b.known && Array.isArray(b.prefs.pins)) lsSet(HOME_PINS + s.email, b.prefs.pins.map(function (p) { return p.id; }));
+        if (!Object.prototype.hasOwnProperty.call(b.prefs, 'bookmarks')) { bm.acct = 'off'; renderAll(); return; }
+        bm.acct = 'on';
+        var local = lsGet(bmKey(s), null);
+        if (b.prefs.bookmarks && Array.isArray(b.prefs.bookmarks.items)) lsSet(bmKey(s), b.prefs.bookmarks);
+        else if (local && Array.isArray(local.items) && (local.items.length || local.same)) bmSave();
+        renderAll();
+      }, function () {});
+  }
+
+  /* Moving things: a tool can go anywhere (loose or into a folder); a folder only among the loose items. */
+  function bmFind(b, id) {
+    for (var i = 0; i < b.items.length; i++) {
+      var x = b.items[i];
+      if ((x.kind === 'tool' && 'tool:' + x.key === id) || (x.kind === 'folder' && 'folder:' + x.id === id)) return { list: b.items, i: i, folder: null };
+      if (x.kind === 'folder') for (var j = 0; j < (x.items || []).length; j++) if ('tool:' + x.items[j].key === id) return { list: x.items, i: j, folder: x };
+    }
+    return null;
+  }
+  function bmTake(b, id) { var f = bmFind(b, id); if (!f) return null; return f.list.splice(f.i, 1)[0]; }
+  function bmSlots(b) {   /* every place a tool could go, top to bottom */
+    var out = [];
+    b.items.forEach(function (x, i) {
+      out.push({ folder: null, i: i });
+      if (x.kind === 'folder' && x.open !== false) { (x.items || []).forEach(function (y, j) { out.push({ folder: x, i: j }); }); out.push({ folder: x, i: (x.items || []).length }); }
+    });
+    out.push({ folder: null, i: b.items.length });
+    return out;
+  }
+  function bmMoveKey(id, dir) {
+    var b = bmGet(), f = bmFind(b, id); if (!f) return;
+    if (/^folder:/.test(id)) {   /* a folder swaps with the loose item next to it */
+      var to = f.i + dir; if (to < 0 || to >= b.items.length) return;
+      var it = b.items.splice(f.i, 1)[0]; b.items.splice(to, 0, it);
+    } else {
+      var here = { folder: f.folder, i: f.i }, item = bmTake(b, id), slots = bmSlots(b), at = -1;
+      for (var k = 0; k < slots.length; k++) if (slots[k].folder === here.folder && slots[k].i === here.i) { at = k; break; }
+      var n = slots[Math.max(0, Math.min(slots.length - 1, at + dir))];
+      (n.folder ? n.folder.items : b.items).splice(n.i, 0, item);
+    }
+    bm.focus = id; bmPut(b);
+  }
+  function bmDrop(id, targetId, where) {   /* where: before, after or into */
+    if (id === targetId) return;
+    var b = bmGet(), item = bmTake(b, id); if (!item) return;
+    var t = bmFind(b, targetId); if (!t) return;
+    if (item.kind === 'folder' && t.folder) t = bmFind(b, 'folder:' + t.folder.id);
+    if (where === 'into' && item.kind === 'tool' && t.list[t.i].kind === 'folder') { var fo = t.list[t.i]; fo.items = fo.items || []; fo.items.push(item); fo.open = true; }
+    else t.list.splice(where === 'after' ? t.i + 1 : t.i, 0, item);
+    bm.focus = id; bmPut(b);
+  }
+
+  var PIN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="FILL" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.8a2 2 0 0 1-1.1 1.8l-1.8.9A2 2 0 0 0 5 15.2V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.8a2 2 0 0 0-1.1-1.8l-1.8-.9A2 2 0 0 1 15 10.8V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>';
+  var GRIP = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="9" cy="6" r="1.3"/><circle cx="15" cy="6" r="1.3"/><circle cx="9" cy="12" r="1.3"/><circle cx="15" cy="12" r="1.3"/><circle cx="9" cy="18" r="1.3"/><circle cx="15" cy="18" r="1.3"/></svg>';
+  var FOLDER = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9L9.6 3.9A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>';
+  var CARET = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>';
+  var PENCIL = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg>';
+  var TRASH = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>';
+  var HOME = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>';
+  var PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+  var SEARCH = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+  function roleTag(r) { return r === 'admin' ? '<span class="rs-role rs-r-admin">Admin</span>' : r === 'staff' ? '<span class="rs-role rs-r-staff">Edit</span>' : '<span class="rs-role rs-r-view">View</span>'; }
+  function hereMark(t, herePath) { return herePath && String(t.path || '').toLowerCase() === herePath ? '<span class="rs-here">&bull; you are here</span>' : ''; }
+  function nameLink(t, herePath) { return (t.path ? '<a class="rs-bname" href="' + esc(t.path) + '">' : '<span class="rs-bname">') + esc(t.name) + hereMark(t, herePath) + (t.path ? '</a>' : '</span>'); }
+  function pinBtn(t, on) { return '<button type="button" class="rs-ib rs-pin' + (on ? ' on' : '') + '" data-bm-pin="' + esc(t.key) + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Unpin ' : 'Pin ') + esc(t.name) + '" title="' + (on ? 'Unpin' : 'Pin') + '">' + PIN_SVG.replace('FILL', on ? 'currentColor' : 'none') + '</button>'; }
+  function handle(id, label, pos, n) { return '<button type="button" class="rs-ib rs-grip" data-bm-handle="' + esc(id) + '" aria-label="Move ' + esc(label) + ': drag, or use the arrow keys. Position ' + pos + ' of ' + n + '." title="Drag, or use the arrow keys">' + GRIP + '</button>'; }
+
+  function bookmarksHTML(herePath) {
+    var b = bmGet(), same = b.same, rows = '', n = 0;
+    if (same) {
+      var keys = sharedKeys().filter(function (k) { var t = toolOf(k); return t && api.role(k); });
+      keys.forEach(function (k, i) { var t = toolOf(k);
+        rows += '<div class="rs-brow" draggable="true" data-bm-item="tool:' + esc(k) + '">' + handle('tool:' + k, t.name, i + 1, keys.length) + nameLink(t, herePath) + roleTag(api.role(k)) + pinBtn(t, true) + '</div>'; });
+      n = keys.length;
+    } else {
+      var top = b.items.filter(function (x) { return x.kind === 'folder' || (toolOf(x.key) && api.role(x.key)); });
+      top.forEach(function (x, i) {
+        if (x.kind === 'tool') { var t = toolOf(x.key); n++;
+          rows += '<div class="rs-brow" draggable="true" data-bm-item="tool:' + esc(x.key) + '">' + handle('tool:' + x.key, t.name, i + 1, top.length) + nameLink(t, herePath) + roleTag(api.role(x.key)) + pinBtn(t, true) + '</div>';
+          return; }
+        var kids = (x.items || []).filter(function (y) { return toolOf(y.key) && api.role(y.key); }), open = x.open !== false, fid = 'folder:' + x.id;
+        var nameHTML = bm.rename === x.id
+          ? '<input class="rs-fname-in" data-bm-rename="' + esc(x.id) + '" value="' + esc(x.name) + '" maxlength="40" aria-label="Folder name">'
+          : '<span class="rs-fname">' + esc(x.name) + '</span>' + (open ? '' : '<span class="rs-fcount">' + kids.length + '</span>');
+        rows += '<div class="rs-fold" data-bm-item="' + esc(fid) + '"><div class="rs-frow" draggable="true" data-bm-folder="' + esc(x.id) + '">' + handle(fid, x.name + ' folder', i + 1, top.length) +
+          '<button type="button" class="rs-ib rs-caret' + (open ? '' : ' shut') + '" data-bm-toggle="' + esc(x.id) + '" aria-expanded="' + open + '" aria-label="' + (open ? 'Close ' : 'Open ') + esc(x.name) + '">' + CARET + '</button>' +
+          '<span class="rs-ficon">' + FOLDER + '</span>' + nameHTML +
+          '<button type="button" class="rs-ib" data-bm-ren="' + esc(x.id) + '" aria-label="Rename ' + esc(x.name) + '" title="Rename">' + PENCIL + '</button>' +
+          '<button type="button" class="rs-ib" data-bm-del="' + esc(x.id) + '" aria-label="Delete the ' + esc(x.name) + ' folder; its tools move back to loose bookmarks" title="Delete folder">' + TRASH + '</button></div>';
+        if (open) kids.forEach(function (y, j) { var t = toolOf(y.key); n++;
+          rows += '<div class="rs-brow rs-kid" draggable="true" data-bm-item="tool:' + esc(y.key) + '">' + handle('tool:' + y.key, t.name, j + 1, kids.length) + nameLink(t, herePath) + roleTag(api.role(y.key)) + pinBtn(t, true) + '</div>'; });
+        else n += kids.length;
+        rows += '</div>';
+      });
+    }
+    if (!rows) rows = '<p class="rs-bempty">Pin tools from the list below to keep them here.</p>';
+    return '<div class="rs-msec rs-bsec"><div class="rs-bhead"><span class="rs-mlab">Bookmarks</span>' +
+      '<label class="rs-same"><span>Same as My Home Page</span><button type="button" class="rs-sw' + (same ? ' on' : '') + '" role="switch" aria-checked="' + same + '" data-bm-same aria-label="Same as My Home Page"><span></span></button></label></div>' +
+      '<div class="rs-blist" data-bm-list>' + rows + '</div>' +
+      (same ? '' : '<button type="button" class="rs-bnew" data-bm-new>' + PLUS + 'New Folder</button>') + '</div>';
+  }
+  function allToolsHTML(herePath) {
+    var b = bmGet(), pinned = b.same ? sharedKeys() : bmTools(b);
+    var mine = TOOLS.filter(function (t) { return api.role(t.key); }).slice().sort(function (a, c) { return a.name.localeCompare(c.name, 'en', { sensitivity: 'base' }); });
+    var rows = mine.map(function (t) { return '<div class="rs-trow" data-bm-name="' + esc(t.name.toLowerCase()) + '">' + nameLink(t, herePath) + roleTag(api.role(t.key)) + pinBtn(t, pinned.indexOf(t.key) >= 0) + '</div>'; }).join('');
+    if (!rows) rows = '<div class="rs-mrow rs-mnone">No tools yet. A MISMO administrator can add them.</div>';
+    var find = mine.length > 10 ? '<label class="rs-find">' + SEARCH + '<input type="search" data-bm-find placeholder="Find a Tool" aria-label="Find a tool" autocomplete="off"></label>' : '';
+    return '<div class="rs-msec"><div class="rs-mlab">All Tools</div>' + find + '<div class="rs-tlist">' + rows + '</div><p class="rs-tnone" hidden>No tools match.</p></div>';
+  }
+  function togglePin(k) {
+    var b = bmGet();
+    if (b.same) { var ks = sharedKeys(), at = ks.indexOf(k); if (at >= 0) ks.splice(at, 1); else ks.push(k); setShared(ks); return; }
+    if (bmHas(b, k)) bmTake(b, 'tool:' + k); else b.items.push({ kind: 'tool', key: k });
+    bmPut(b);
+  }
+  function wireMenu(menu) {
+    menu.addEventListener('click', function (e) {
+      var t = e.target.closest ? e.target : null; if (!t) return;
+      var x;
+      if ((x = t.closest('[data-bm-pin]'))) { e.stopPropagation(); bm.focus = 'pin:' + x.getAttribute('data-bm-pin'); togglePin(x.getAttribute('data-bm-pin')); return; }
+      if ((x = t.closest('[data-bm-same]'))) { e.stopPropagation(); var b = bmGet();
+        if (!b.same) b.same = true;
+        else { b.same = false; sharedKeys().forEach(function (k) { if (!bmHas(b, k)) b.items.push({ kind: 'tool', key: k }); }); }   /* turning it off keeps everything */
+        bm.focus = 'same'; bmPut(b); return; }
+      if ((x = t.closest('[data-bm-new]'))) { e.stopPropagation(); var b2 = bmGet(), id = 'f' + Date.now().toString(36);
+        b2.items.push({ kind: 'folder', id: id, name: 'New Folder', open: true, items: [] }); bm.rename = id; bmPut(b2); return; }
+      if ((x = t.closest('[data-bm-toggle]'))) { e.stopPropagation(); var b3 = bmGet(), f3 = bmFind(b3, 'folder:' + x.getAttribute('data-bm-toggle'));
+        if (f3) { f3.list[f3.i].open = f3.list[f3.i].open === false; bm.focus = 'toggle:' + x.getAttribute('data-bm-toggle'); bmPut(b3); } return; }
+      if ((x = t.closest('[data-bm-ren]'))) { e.stopPropagation(); bm.rename = x.getAttribute('data-bm-ren'); renderAll(); return; }
+      if ((x = t.closest('[data-bm-del]'))) { e.stopPropagation(); var b4 = bmGet(), f4 = bmFind(b4, 'folder:' + x.getAttribute('data-bm-del'));
+        if (f4) { var gone = b4.items.splice(f4.i, 1)[0]; Array.prototype.splice.apply(b4.items, [f4.i, 0].concat(gone.items || [])); bmPut(b4); } return; }
+      if (t.closest('[data-bm-handle]') || t.closest('[data-bm-rename]') || t.closest('[data-bm-find]')) e.stopPropagation();
+    });
+    menu.addEventListener('keydown', function (e) {
+      var h = e.target.closest && e.target.closest('[data-bm-handle]');
+      if (h && /^Arrow(Up|Down|Left|Right)$/.test(e.key)) { e.preventDefault(); e.stopPropagation();
+        var id = h.getAttribute('data-bm-handle'), dir = (e.key === 'ArrowUp' || e.key === 'ArrowLeft') ? -1 : 1;
+        if (bmGet().same) { var ks = sharedKeys(), k = id.slice(5), at = ks.indexOf(k), to = at + dir;
+          if (at >= 0 && to >= 0 && to < ks.length) { ks.splice(at, 1); ks.splice(to, 0, k); bm.focus = id; setShared(ks); } }
+        else bmMoveKey(id, dir);
+        return; }
+      var r = e.target.closest && e.target.closest('[data-bm-rename]');
+      if (r) { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); r.blur(); } else if (e.key === 'Escape') { e.preventDefault(); bm.rename = null; renderAll(); } }
+    });
+    menu.addEventListener('focusout', function (e) {
+      var r = e.target.closest && e.target.closest('[data-bm-rename]'); if (!r || bm.rename !== r.getAttribute('data-bm-rename')) return;
+      var b = bmGet(), f = bmFind(b, 'folder:' + bm.rename), v = String(r.value || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+      bm.focus = 'ren:' + bm.rename; bm.rename = null;
+      if (f && v) { f.list[f.i].name = v; bmPut(b); } else renderAll();
+    });
+    menu.addEventListener('input', function (e) {
+      if (!e.target.matches || !e.target.matches('[data-bm-find]')) return;
+      var q = e.target.value.trim().toLowerCase(), rows = menu.querySelectorAll('.rs-trow'), shown = 0;
+      for (var i = 0; i < rows.length; i++) { var hit = !q || rows[i].getAttribute('data-bm-name').indexOf(q) >= 0; rows[i].hidden = !hit; if (hit) shown++; }
+      var none = menu.querySelector('.rs-tnone'); if (none) none.hidden = shown > 0;
+    });
+    /* Drag and drop: a line shows where it will land; a tool dropped on a folder's name goes into it. */
+    function clearDrop() { var d = menu.querySelectorAll('.rs-drop-before,.rs-drop-after,.rs-drop-into'); for (var i = 0; i < d.length; i++) d[i].classList.remove('rs-drop-before', 'rs-drop-after', 'rs-drop-into'); }
+    function target(e) {
+      var el = e.target.closest && (e.target.closest('.rs-frow') || e.target.closest('.rs-brow')); if (!el || !bm.drag) return null;
+      var id = el.classList.contains('rs-frow') ? 'folder:' + el.getAttribute('data-bm-folder') : el.getAttribute('data-bm-item');
+      var r = el.getBoundingClientRect(), y = e.clientY - r.top;
+      var where = el.classList.contains('rs-frow') && /^tool:/.test(bm.drag) && y > r.height * 0.3 && y < r.height * 0.7 ? 'into' : (y < r.height / 2 ? 'before' : 'after');
+      return { el: el, id: id, where: where };
+    }
+    menu.addEventListener('dragstart', function (e) {
+      var it = e.target.closest && (e.target.closest('.rs-frow') || e.target.closest('.rs-brow')); if (!it) return;
+      bm.drag = it.classList.contains('rs-frow') ? 'folder:' + it.getAttribute('data-bm-folder') : it.getAttribute('data-bm-item');
+      try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', bm.drag); } catch (x) {}
+      it.classList.add('rs-dragging');
+    });
+    menu.addEventListener('dragover', function (e) { var t = target(e); if (!t) return; e.preventDefault(); clearDrop(); t.el.classList.add('rs-drop-' + t.where); });
+    menu.addEventListener('dragleave', function (e) { if (e.target === menu) clearDrop(); });
+    menu.addEventListener('drop', function (e) { var t = target(e); clearDrop(); if (!t) return; e.preventDefault(); e.stopPropagation();
+      var id = bm.drag; bm.drag = null;
+      if (bmGet().same) { var ks = sharedKeys(), k = id.slice(5), tk = t.id.slice(5), a = ks.indexOf(k); if (a < 0) return; ks.splice(a, 1);
+        var at = ks.indexOf(tk); if (at < 0) at = ks.length; ks.splice(t.where === 'after' ? at + 1 : at, 0, k); bm.focus = id; setShared(ks); }
+      else bmDrop(id, t.id, t.where); });
+    menu.addEventListener('dragend', function () { bm.drag = null; clearDrop(); var d = menu.querySelector('.rs-dragging'); if (d) d.classList.remove('rs-dragging'); });
+  }
+  function bmRestoreFocus(menu) {
+    if (bm.rename) { var inp = menu.querySelector('[data-bm-rename]'); if (inp) { inp.focus(); inp.select(); } return; }
+    var f = bm.focus; bm.focus = null; if (!f) return;
+    var sel = f === 'same' ? '[data-bm-same]' : /^pin:/.test(f) ? '[data-bm-pin="' + f.slice(4) + '"]' : /^toggle:/.test(f) ? '[data-bm-toggle="' + f.slice(7) + '"]'
+      : /^ren:/.test(f) ? '[data-bm-ren="' + f.slice(4) + '"]' : '[data-bm-handle="' + f + '"]';
+    var el = null; try { el = menu.querySelector(sel); } catch (e) {}
+    if (el) el.focus();
+  }
+
   function renderInto(el) {
     var s = read();
     if (!s) {
@@ -614,26 +889,14 @@
       el.querySelector('.rs-signin').addEventListener('click', function () { openModal({}); });
       return;
     }
-    /* Every tool this person has access to, as the admin panel lists them, and nothing else. */
+    /* Bookmarks first, then every tool this person has access to, A to Z (Jonna's request, 28 Nov 2026). */
     var hereT = currentEntry(), herePath = hereT ? String(hereT.path).toLowerCase() : null;
-    var lastGroup = null, rows = '';
-    TOOLS.forEach(function (t) {
-      var r = api.role(t.key);
-      if (!r) return;
-      if (t.group !== lastGroup) { rows += '<div class="rs-mgroup">' + esc(t.group) + '</div>'; lastGroup = t.group; }
-      var pill = r === 'admin' ? '<span class="rs-role rs-r-admin">Admin</span>'
-               : r === 'staff' ? '<span class="rs-role rs-r-staff">Edit</span>'
-               : '<span class="rs-role rs-r-view">View</span>';
-      var here = herePath && String(t.path || '').toLowerCase() === herePath ? '<span class="rs-here">&bull; you are here</span>' : '';
-      rows += (t.path ? '<a class="rs-mrow rs-mlinkrow" href="' + esc(t.path) + '">' : '<div class="rs-mrow">') +
-              '<span>' + esc(t.name) + here + '</span>' + pill + (t.path ? '</a>' : '</div>');
-    });
-    if (!rows) rows = '<div class="rs-mrow rs-mnone">No tools yet. A MISMO administrator can add them.</div>';
     /* Shown only to admins. Anyone else never sees a way into it, rather than seeing a
        gear that leads to a sign-in they cannot pass. */
-    var pwLink = s.passwords ? '<button type="button" class="rs-mlink rs-mpw">' + KEY_ICON + 'Change password</button>' : '';
+    var homeLink = '<a class="rs-mlink" href="https://resources.mismo.org/">' + HOME + 'MISMO Resources Home</a>';
+    var pwLink = s.passwords ? '<button type="button" class="rs-mlink rs-mpw">' + KEY_ICON + 'Change Password</button>' : '';
     var adminLink = api.isAdmin()
-      ? '<a class="rs-mlink" href="/initiative-hub/admin.html">' + GEAR + 'Admin panel</a>' : '';
+      ? '<a class="rs-mlink" href="/initiative-hub/admin.html">' + GEAR + 'Admin Panel</a>' : '';
 
     el.innerHTML =
       '<span class="rs-wrap">' +
@@ -644,10 +907,10 @@
         '<div class="rs-menu" role="menu" hidden>' +
           '<div class="rs-mhead"><span class="rs-av">' + esc(initials(s.name)) + '</span>' +
             '<div><div class="rs-mname">' + esc(s.name) + '</div><div class="rs-mmail">' + esc(s.email) + '</div></div></div>' +
-          '<div class="rs-msec"><div class="rs-mlab">Your access</div>' + rows + '</div>' +
-          pwLink + adminLink +
+          bookmarksHTML(herePath) + allToolsHTML(herePath) +
+          homeLink + pwLink + adminLink +
           '<div class="rs-mfoot"><span class="rs-mexp">Signed in until ' + esc(timeOf(s.expiresAt)) + '</span>' +
-            '<button type="button" class="rs-mout">Sign out</button></div>' +
+            '<button type="button" class="rs-mout">Sign Out</button></div>' +
         '</div>' +
       '</span>';
 
@@ -658,8 +921,9 @@
       closeMenus();
       menu.hidden = !open;
       btn.setAttribute('aria-expanded', String(open));
-      if (open) refreshMe(30000);
+      if (open) { refreshMe(30000); bmSync(false); }
     });
+    wireMenu(menu);
     el.querySelector('.rs-mout').addEventListener('click', function () { api.signOut(); });
     var mpw = el.querySelector('.rs-mpw'); if (mpw) mpw.addEventListener('click', function () { closeMenus(); openChangePassword(); });
   }

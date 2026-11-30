@@ -6,6 +6,7 @@ keep their own changelogs.
 
 ## Nov 30, 2026
 
+- **The account menu has Bookmarks and one A to Z list** (Jonna's request, Nov 28; Perry approved the preview). The menu (the name chip at the top right of every tool, from `assets/session.js`) now starts with Bookmarks: the tools a person pinned, in their own order and folders (drag, or a handle and the arrow keys; new, rename, delete, open and close folders), with a "Same as My Home Page" switch that makes Bookmarks and the home page's Pinned one list. Below it, All Tools lists every tool the person can use A to Z with no group headings, each with its Admin, Edit or View tag and a pin, and a Find a Tool box past 10 tools. The links at the bottom match (13px, IBM Plex Sans, Title Case), with a new first link, MISMO Resources Home. Bookmarks are kept in the browser until the bundled Relay Request 12 is deployed, then move to the person's account on their own (a `bookmarks` field beside `pins` on `/hub/auth/prefs`).
 - **Background problems now show on System Health instead of pop-ups** (CN-120). These pages had no pop-ups,
   banners or toasts about problems in the background (flows, feeds, GitHub jobs, storage): every message here is about
   the person's own action (a form sent, a file picked, a save kept for later). The one that named a background cause,
