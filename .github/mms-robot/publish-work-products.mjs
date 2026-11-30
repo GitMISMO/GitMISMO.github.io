@@ -21,6 +21,27 @@ export async function publishWorkProducts({ RW, GH = 'https://api.github.com', O
     if (!r.ok) throw Object.assign(new Error('GitHub ' + r.status), { status: r.status }); return (await r.json()).content.sha;
   }
   async function del(repo, p, sha) { await fetch(url(repo, p), { method: 'DELETE', headers: Object.assign({ 'Content-Type': 'application/json' }, head), body: JSON.stringify({ message: 'MMS Robot: tidy ' + p, sha, committer: { name: 'MMS Robot', email: 'workrequests@mismo.org' } }) }).catch(() => {}); }
+  /* CN-113 (Nov 29, 2026): a comment folder keeps only what non-members get (d.keep). Anything else in it is first saved to
+     the MMS archive (private mms-data, branch "archive", work-products/<folder>/<file>; over 15 MB in .partNNN pieces with a
+     .bytes size file), and only once that is saved is it taken off the public site. Archive, never delete. */
+  const ARCHIVE = 'archive';
+  async function listDir(repo, p) { const r = await fetch(url(repo, p), { headers: head }); if (r.status === 404) return []; if (!r.ok) throw Object.assign(new Error('GitHub ' + r.status), { status: r.status });
+    const b = await r.json(); return Array.isArray(b) ? b.filter(x => x && x.type === 'file') : []; }
+  async function shaOn(repo, p, ref) { const r = await fetch(url(repo, p) + '?ref=' + encodeURIComponent(ref), { headers: head }); if (r.status === 404) return null; if (!r.ok) throw Object.assign(new Error('GitHub ' + r.status), { status: r.status }); return (await r.json()).sha || null; }
+  async function putOn(repo, p, buf, ref, message) { const sha = await shaOn(repo, p, ref);
+    const r = await fetch(url(repo, p), { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, head),
+      body: JSON.stringify(Object.assign({ message, content: buf.toString('base64'), branch: ref, committer: { name: 'MMS Robot', email: 'workrequests@mismo.org' } }, sha ? { sha } : {})) });
+    if (!r.ok) throw Object.assign(new Error('GitHub ' + r.status + ' saving to the archive'), { status: r.status }); }
+  async function tidyFolder(dir, keep) { const K = new Set(keep.map(String)); let moved = 0;
+    for (const f of await listDir('work-products', dir)) { if (K.has(f.name)) continue;
+      const g = await get('work-products', f.path, true); if (!g || !g.buf) throw new Error('could not read ' + f.path + ' to archive it');
+      const ap = `work-products/${f.path}`, why = `MMS Robot: archive ${f.path} (not part of the non-member download)`;
+      if (g.buf.length <= PART) await putOn('mms-data', ap, g.buf, ARCHIVE, why);
+      else { for (let i = 0, n = 1; i < g.buf.length; i += PART, n++) await putOn('mms-data', `${ap}.part${String(n).padStart(3, '0')}`, g.buf.subarray(i, i + PART), ARCHIVE, why + ' part ' + n);
+        await putOn('mms-data', `${ap}.bytes`, Buffer.from(String(g.buf.length)), ARCHIVE, why + ' size'); }
+      const r = await fetch(url('work-products', f.path), { method: 'DELETE', headers: Object.assign({ 'Content-Type': 'application/json' }, head), body: JSON.stringify({ message: `MMS Robot: ${f.path} moved to the MMS archive (not part of the non-member download)`, sha: g.sha, committer: { name: 'MMS Robot', email: 'workrequests@mismo.org' } }) });
+      if (!r.ok) throw new Error('GitHub ' + r.status + ' taking ' + f.path + ' off the public site'); moved++; }
+    return moved; }
   const PUB = 'https://resources.mismo.org/work-products/files/';
   const q = await get('mms-data', 'data/wpqueue.json'); if (!q || !q.data) return { ready: 0 };
   const docs = (q.data.docs || {}); const ready = Object.values(docs).filter(d => d && d.id && (d.status === 'ready' ||
@@ -59,7 +80,8 @@ export async function publishWorkProducts({ RW, GH = 'https://api.github.com', O
       }
       if (d.fileOnly) {   /* a comment-period file (Nov 20): saved at <fileOnly>/<file> for the card's non-member download; no listing changes */
         if (!/^comment\/[A-Za-z0-9_.-]+$/.test(d.fileOnly)) throw new Error('not a comment-period folder');
-        done[d.key] = { status: 'done', doneAt: new Date().toISOString(), files: out.length }; continue;
+        const archived = Array.isArray(d.keep) ? await tidyFolder(d.fileOnly, d.keep) : 0;
+        done[d.key] = Object.assign({ status: 'done', doneAt: new Date().toISOString(), files: out.length }, archived ? { archived } : {}); continue;
       }
       const i = list.findIndex(p => p.id === d.id), old = i >= 0 ? list[i] : {};
       if (d.replace && i < 0) throw new Error('no product ' + d.id + ' to fix');
