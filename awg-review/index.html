@@ -856,9 +856,34 @@ const ago=iso=>{ if(!iso) return ""; const d=Math.floor((Date.now()-new Date(iso
 const YR=String(new Date().getFullYear());
 
 /* ---------- the relay ---------- */
-async function get(n){ const r=await fetch(U(n),{headers:{Authorization:"Bearer "+tok()},cache:"no-store"}); if(r.status===404) return {data:null,sha:null}; if(!r.ok) throw new Error(n+" "+r.status); const j=await r.json(); return {data:(j&&j.data)||null,sha:(j&&j.sha)||null}; }
+/* GitHub's hourly limit (CN-014 / CN-117, Nov 29, 2026): every app shares the relay's one GitHub account and its 5,000 calls
+   an hour. A rate-limit answer (HTTP 429, error RATE_LIMITED, or "rate limit exceeded" in the message) pauses every relay
+   read and save here for 5 minutes, or until the reset time the answer gives. Re-reads are skipped; a save waits on the
+   page (nothing is undone or lost) and is sent when the pause ends, with a quiet line saying it will save shortly. */
+let rlUntil=0; const RL_MS=300000;
+const paused=()=>Date.now()<rlUntil;
+const sleep=ms=>new Promise(s=>setTimeout(s,ms));
+async function rateLimited(r){ if(r.ok||r.status===404||r.status===409||r.status===422) return false;
+  let j=null, t=""; try{ t=await r.clone().text(); j=JSON.parse(t); }catch(e){}
+  const err=String((j&&(j.error||j.code))||""), msg=String((j&&j.message)||t||"");
+  if(r.status!==429&&err!=="RATE_LIMITED"&&!/rate limit exceeded/i.test(msg+" "+err)) return false;
+  /* the reset time, if the answer gives one: Retry-After (seconds), or reset/resetAt/retryAfter in the body (seconds, epoch or ISO) */
+  let until=0; const ra=+(r.headers&&r.headers.get&&r.headers.get("retry-after")); if(ra>0) until=Date.now()+ra*1000;
+  const rs=j&&(j.resetAt||j.reset||j.resetTime);
+  if(!until&&rs!=null){ const n=+rs; until=isNaN(n)?Date.parse(rs)||0:(n>1e12?n:n>1e9?n*1000:Date.now()+n*1000); }
+  if(!until&&j&&+j.retryAfter>0) until=Date.now()+j.retryAfter*1000;
+  if(!(until>Date.now())||until>Date.now()+3900000) until=Date.now()+RL_MS;
+  rlUntil=Math.max(rlUntil,until); return true; }
+/* wait out a pause; a save says so once, quietly */
+async function waitOut(saving){ if(!paused()) return; if(saving) toast("GitHub’s hourly limit was reached. Your change is kept here and will save shortly."); while(paused()) await sleep(Math.min(15000,rlUntil-Date.now()+50)); }
+class RL extends Error{ constructor(){ super("GitHub’s hourly limit was reached; trying again shortly"); this.rl=true; } }
+async function get(n,saving){ await waitOut(saving); const r=await fetch(U(n),{headers:{Authorization:"Bearer "+tok()},cache:"no-store"}); if(r.status===404) return {data:null,sha:null}; if(await rateLimited(r)) throw new RL(); if(!r.ok) throw new Error(n+" "+r.status); const j=await r.json(); return {data:(j&&j.data)||null,sha:(j&&j.sha)||null}; }
 async function put(n,content,sha){ return fetch(U(n),{method:"PUT",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok()},body:JSON.stringify({content,sha:sha||undefined})}); }
-async function update(n,fn){ for(let i=0;i<5;i++){ const g=await get(n); const next=fn(g.data?clone(g.data):null); const r=await put(n,next,g.sha); if(r.ok) return next; if(r.status!==409&&r.status!==422) throw new Error("save "+r.status); await new Promise(s=>setTimeout(s,300+i*400)); } throw new Error("busy"); }
+/* read, change, write; on a clash (someone saved first) read again and redo the change. A rate-limit answer doesn't count
+   as a try: the save waits for the pause to end and goes again from a fresh read. */
+async function update(n,fn){ for(let i=0;i<5;){ let g; try{ g=await get(n,true); }catch(e){ if(e.rl) continue; throw e; }
+    const next=fn(g.data?clone(g.data):null); const r=await put(n,next,g.sha); if(r.ok) return next; if(await rateLimited(r)) continue;
+    if(r.status!==409&&r.status!==422) throw new Error("save "+r.status); await sleep(300+i*400); i++; } throw new Error("busy"); }
 /* Claude, through the relay's Ask route on this project (the key stays in the relay) */
 async function ask(prompt){ const r=await fetch(RELAY+"/"+PROJECT+"/ask",{method:"POST",cache:"no-store",headers:{Authorization:"Bearer "+tok(),"Content-Type":"application/json"},body:JSON.stringify({prompt})}); const b=await r.json().catch(()=>({})); if(!r.ok) throw new Error((b&&b.message)||("Claude "+r.status)); return String((b&&b.text)||""); }
 
@@ -935,10 +960,10 @@ async function load(role){
   S.queue=(q.data&&q.data.items)||{}; S.cfg=cfg.data||{}; S.bt=bt.data||null;
   S.up=(up.data&&up.data.items)||[]; S.upAt=(up.data&&up.data.asOf)||"";
   S.learn=Object.assign({},(l0.data&&l0.data.rows)||{},(l1.data&&l1.data.rows)||{});
-  S.loaded=true; render();
+  S.loaded=true; const now=Date.now(); lastRead.queue=lastRead.att=lastRead.cfg=lastRead.open=now; render();
 }
 async function openDoc(rep){ if(S.docs[rep]) return S.docs[rep]; const g=await get("rev-"+safe(rep)); if(g.data) S.docs[rep]=g.data; return S.docs[rep]||null; }
-async function refreshQueue(){ try{ const q=await get("queue"); S.queue=(q.data&&q.data.items)||{}; }catch(e){} }
+async function refreshQueue(){ if(paused()) return; try{ const q=await get("queue"); S.queue=(q.data&&q.data.items)||{}; }catch(e){} }
 /* someone else recorded AWG's decision while this page had an older copy */
 function staleErr(srv){ const e=new Error((srv.decidedBy||"Someone")+" recorded AWG’s decision"+(srv.outcome?" ("+srv.outcome+")":"")+(srv.calls&&srv.calls.length&&srv.calls[srv.calls.length-1].at?" on "+fmtDE(srv.calls[srv.calls.length-1].at)+" at "+fmtT(srv.calls[srv.calls.length-1].at):"")+". Your change wasn’t saved; the page now shows the decision."); e.stale=true; e.srv=srv; return e; }
 /* save one submission; on a clash keep the newest note on each row and the newest call record */
@@ -1328,7 +1353,7 @@ function draftView(){ const B=S.bt, D=B&&B.draft; const lv=Object.values(S.learn
 function flowHtml(){ const st=(n,t,d)=>'<div class="fl-s"><span class="fl-n">'+n+'</span><b>'+t+'</b><span>'+d+'</span></div>';
   return '<div class="flow">'+st(1,'IM Approves','In IM Review. The rows IM approved, with IM’s wording and the work request’s documents, come straight here.')+'<span class="fl-a">›</span>'+st(2,'The Draft Is Built','Software checks and Claude’s architecture read, the first time the chair or facilitator opens it.')+'<span class="fl-a">›</span>'+st(3,'On the Agenda','It waits for the next AWG call with its recommendation and the architecture points to discuss.')+'<span class="fl-a">›</span>'+st(4,'AWG Votes','After the call, the AWG chair and facilitator record the outcome, any conditions and any objections. Attendance and quorum come from Meeting Trackers; the minutes line is ready to paste.')+'</div>'; }
 /* ---------- help, by role ---------- */
-const HELP_R=[["rec", "AWG Chair and Facilitator", "You run the AWG call and record what AWG voted. The AWG chair and facilitator record decisions.", ["Open each submission from On the Agenda. Each one has the draft: a recommendation and the architecture points behind it.", "Read The Draft Recommends card and the flagged rows. Click an item number to see just those rows. If the submission changed, click Ask Claude Again for a fresh read.", "On the call, talk through the draft and the rows marked AWG or flagged. Add a note to any row for the record.", "Under Record the AWG Vote, pick the call date and the outcome, add any conditions, then mark anyone who Objects or Abstains (those buttons show once an outcome is picked).", "Click Record the Decision. The For the Minutes line is ready to copy.", "The MMS takes it from there: approved goes to License Designation with a recommendation for Jonna; returned goes back to the facilitator, or to IM if AWG asks for that. To keep a submission for the next call, pick Carried to Next Call and click Save and Carry."], ["Who was there and quorum come from Meeting Trackers, where Erin logs each call. The voting members, chairs and call dates come from there too.", "Download for Excel gives the form with AWG’s decision, notes, the face-page fields and the vote tabulation.", "Each card on the agenda shows about how long it takes to read: an estimate from the rows marked AWG, the flagged rows and the rest.", "Record the Decision stays off when Meeting Trackers shows no quorum for that call, unless the review method is Expedited Review.", "Until the MMS goes live on Nov 20, emails to facilitators wait in MMS Notifications instead of sending."]], ["mem", "AWG Members", "You read submissions before the call and vote on them.", ["Coming to AWG shows what is still at IM and how long it has been there, so you can see what is next.", "On the Agenda lists what the next call will vote on.", "Open a submission to read the draft, the rows marked AWG, IM’s decision and the documents. Click a document to open the file itself.", "Bring questions to the call. The vote is recorded there; you do not need to do anything in this page."], ["Attendance is taken in Meeting Trackers.", "Each agenda card shows about how long it takes to read before the call.", "Decided shows every past AWG decision, with the minutes it came from."]], ["fac", "Submitting Facilitators", "You follow your submission through AWG. You do not decide here.", ["Once IM approves your submission, it comes to AWG on its own and shows on Coming to AWG, then On the Agenda.", "Open it to see the draft and, after the call, AWG’s decision and any conditions.", "If AWG approves, the MMS recommends the license designation and sends it to Jonna. Nothing for you to move.", "If AWG returns it, the work request comes back to you in the MMS with AWG’s notes."], ["You hear about each decision in your MMS daily digest.", "Add or update files from the work request’s Files tab in the MMS; they show here."]], ["staff", "MISMO Staff", "You watch how AWG and the draft are doing.", ["Trends shows what AWG decided each year, how many calls, attendance and how often work was carried over.", "How the Draft Is Doing shows how often the draft’s recommendation matched AWG’s vote.", "Decided lists every past decision, read from the AWG minutes and approval forms.", "Access to this page is set in People & Access."], ["The roster and call dates come from Meeting Trackers. Change them there.", "Press \\ to filter the left menu; Ctrl+K (or ⌘K) to search."]]];
+const HELP_R=[["rec", "AWG Chair and Facilitator", "You run the AWG call and record what AWG voted. The AWG chair and facilitator record decisions.", ["Open each submission from On the Agenda. Each one has the draft: a recommendation and the architecture points behind it.", "Read The Draft Recommends card and the flagged rows. Click an item number to see just those rows. If the submission changed, click Ask Claude Again for a fresh read.", "On the call, talk through the draft and the rows marked AWG or flagged. Add a note to any row for the record.", "Under Record the AWG Vote, pick the call date and the outcome, add any conditions, then mark anyone who Objects or Abstains (those buttons show once an outcome is picked).", "Click Record the Decision. The For the Minutes line is ready to copy.", "The MMS takes it from there: approved goes to License Designation with a recommendation for Jonna; returned goes back to the facilitator, or to IM if AWG asks for that. To keep a submission for the next call, pick Carried to Next Call and click Save and Carry."], ["Who was there and quorum come from Meeting Trackers, where Erin logs each call. With a submission open they show here within 2 or 3 minutes, without reloading. The voting members, chairs and call dates come from there too (re-read every 15 minutes).", "If a quiet line says GitHub’s hourly limit was reached, keep working: your notes and decisions stay on the page and save on their own within a few minutes (MISMO’s apps share one GitHub account and its 5,000 calls an hour).", "Download for Excel gives the form with AWG’s decision, notes, the face-page fields and the vote tabulation.", "Each card on the agenda shows about how long it takes to read: an estimate from the rows marked AWG, the flagged rows and the rest.", "Record the Decision stays off when Meeting Trackers shows no quorum for that call, unless the review method is Expedited Review.", "Until the MMS goes live on Nov 20, emails to facilitators wait in MMS Notifications instead of sending."]], ["mem", "AWG Members", "You read submissions before the call and vote on them.", ["Coming to AWG shows what is still at IM and how long it has been there, so you can see what is next.", "On the Agenda lists what the next call will vote on.", "Open a submission to read the draft, the rows marked AWG, IM’s decision and the documents. Click a document to open the file itself.", "Bring questions to the call. The vote is recorded there; you do not need to do anything in this page."], ["Attendance is taken in Meeting Trackers.", "Each agenda card shows about how long it takes to read before the call.", "Decided shows every past AWG decision, with the minutes it came from."]], ["fac", "Submitting Facilitators", "You follow your submission through AWG. You do not decide here.", ["Once IM approves your submission, it comes to AWG on its own and shows on Coming to AWG, then On the Agenda.", "Open it to see the draft and, after the call, AWG’s decision and any conditions.", "If AWG approves, the MMS recommends the license designation and sends it to Jonna. Nothing for you to move.", "If AWG returns it, the work request comes back to you in the MMS with AWG’s notes."], ["You hear about each decision in your MMS daily digest.", "Add or update files from the work request’s Files tab in the MMS; they show here."]], ["staff", "MISMO Staff", "You watch how AWG and the draft are doing.", ["Trends shows what AWG decided each year, how many calls, attendance and how often work was carried over.", "How the Draft Is Doing shows how often the draft’s recommendation matched AWG’s vote.", "Decided lists every past decision, read from the AWG minutes and approval forms.", "Access to this page is set in People & Access."], ["The roster and call dates come from Meeting Trackers. Change them there.", "Press \\ to filter the left menu; Ctrl+K (or ⌘K) to search."]]];
 function helpView(){ const roles=HELP_R, k=S.helpRole&&roles.some(r=>r[0]===S.helpRole)?S.helpRole:roles[0][0], R=roles.find(r=>r[0]===k)||roles[0];
   return '<div class="head"><div><h1>Help</h1><div class="sub">How AWG Review works, for each person who uses it. Pick who you are.</div></div></div><div class="help">'+
     '<div class="seg hr-seg" role="tablist" aria-label="Pick who you are">'+roles.map(r=>'<button type="button" role="tab" data-hrole="'+r[0]+'" aria-pressed="'+(r[0]===k)+'">'+esc(r[1])+'</button>').join('')+'</div>'+
@@ -1440,21 +1465,40 @@ function wire(){ const m=$("#main"); tabRoles(m); $$(".chart",m).forEach(tipOn);
    second step per click and Back would need pressing twice. AWG Review has no right-hand panels or drawers for Back to close. */
 document.addEventListener("click",e=>{ const b=e.target.closest(".hq nav button[data-hq]"); if(!b) return; const v=b.dataset.hq; location.hash=v==="waiting"?"#/":"#/"+v; });
 window.addEventListener("hashchange",()=>{ S.edit=null; const r=route(); if(r.view==="review") S.filter="awg"; window.scrollTo(0,0); render(); });
-setInterval(async()=>{ if(document.hidden||route().view==="review"||route().view==="add"||route().view==="setup") return; await refreshQueue(); render(); },60000);
 
 /* ---------- start: sign in, then the gate decides who gets in ---------- */
 function start(){ toastEl(); const rs=RS(); if(!rs){ setTimeout(start,100); return; }
   rs.requireAccess(PROJECT,{toolName:"AWG Review",eyebrow:"Governance · Architecture Workgroup"}).then(load).catch(e=>{ console.error("awg-review",e); }); }
 /* attendance and the roster come from Meeting Trackers: re-read them while the page stays open (inside the page's
-   code, so it can see the page's data). An open submission someone else just decided reloads to show the decision. */
+   code, so it can see the page's data). An open submission someone else just decided reloads to show the decision.
+   refreshOpen(what) reads only the parts asked for ({att, cfg, open}); with nothing given it reads all three. */
 const busy=()=>{ const a=document.activeElement; return S.saving>0||S.edit!=null||!!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); };
-async function refreshOpen(){ if(document.hidden||!S.loaded) return; try{ const [att,cfg]=await Promise.all(["attendance","config"].map(n=>get(n).catch(()=>({data:null})))); const A=Object.fromEntries(Object.entries((att&&att.data)||{}).filter(([k])=>/^\d{4}-\d{2}-\d{2}$/.test(k)));
-  let ch=JSON.stringify(A)!==JSON.stringify(S.att||{})||(cfg&&cfg.data&&(JSON.stringify(cfg.data.roster)!==JSON.stringify((S.cfg||{}).roster)||JSON.stringify(cfg.data.reviewers||[])!==JSON.stringify((S.cfg||{}).reviewers||[]))); S.att=A; if(cfg&&cfg.data) S.cfg=Object.assign({},S.cfg,{roster:cfg.data.roster,reviewers:cfg.data.reviewers||S.cfg.reviewers,calls:cfg.data.calls||S.cfg.calls,when:cfg.data.when||S.cfg.when});
+async function refreshOpen(what){ if(document.hidden||!S.loaded||paused()) return; const W=what||{att:1,cfg:1,open:1};
+  try{ const [att,cfg]=await Promise.all([W.att?"attendance":"",W.cfg?"config":""].map(n=>n?get(n).catch(()=>({data:null})):Promise.resolve(null)));
+  let ch=false;
+  if(att){ const A=Object.fromEntries(Object.entries((att&&att.data)||{}).filter(([k])=>/^\d{4}-\d{2}-\d{2}$/.test(k))); if(att.data){ ch=JSON.stringify(A)!==JSON.stringify(S.att||{}); S.att=A; } }
+  if(cfg&&cfg.data){ ch=ch||JSON.stringify(cfg.data.roster)!==JSON.stringify((S.cfg||{}).roster)||JSON.stringify(cfg.data.reviewers||[])!==JSON.stringify((S.cfg||{}).reviewers||[]); S.cfg=Object.assign({},S.cfg,{roster:cfg.data.roster,reviewers:cfg.data.reviewers||S.cfg.reviewers,calls:cfg.data.calls||S.cfg.calls,when:cfg.data.when||S.cfg.when}); }
   const r=route(), d=r.view==="review"&&S.docs[r.rep]; let note="";
-  if(d&&!d.hist&&d.status!=="decided"){ const g=await get("rev-"+safe(r.rep)).catch(()=>null); if(g&&g.data&&g.data.status==="decided"&&!busy()){ S.docs[r.rep]=g.data; await refreshQueue(); ch=true; note=staleErr(g.data).message.replace(/ Your change.*$/,""); } }
+  if(W.open&&d&&!d.hist&&d.status!=="decided"&&!paused()){ const g=await get("rev-"+safe(r.rep)).catch(()=>null); if(g&&g.data&&g.data.status==="decided"&&!busy()){ S.docs[r.rep]=g.data; await refreshQueue(); ch=true; note=staleErr(g.data).message.replace(/ Your change.*$/,""); } }
   if(!ch) return; if(r.view!=="review"||!busy()){ const y=window.scrollY; render(); window.scrollTo(0,y); } if(note) toast(note); }catch(e){} }
-setInterval(refreshOpen,120000);
-window.__awgr={S,load,render,readForm,softDraft,rowFlags,buildDraft,refreshOpen,today};
+/* re-reading the relay (CN-117, Nov 29, 2026). Busy files, while you're on the page that shows them: the open submission
+   (rev-<id>) and attendance on a submission, the list (queue) on the list pages: every 2 minutes, or 3 when nobody has
+   touched the page for 2 minutes. Was: the list every minute, attendance, the roster and the open submission every 2.
+   Everything else every 15 minutes: config (the roster, who records, call dates) and attendance off a submission.
+   Nothing while the tab is hidden or GitHub's hourly limit is paused; one catch-up read when the tab shows again (only for
+   what's more than a minute old). Add and Setup pages re-read nothing busy (someone is typing there). */
+const BUSY_MS=120000, BUSY_IDLE_MS=180000, CALM_MS=900000, lastRead={};
+const readDue=(k,ms)=>Date.now()-(lastRead[k]||0)>=ms;
+function rereads(catchUp){ if(!S.loaded||document.hidden||paused()) return; const r=route(), idle=Date.now()-lastAct>120000;
+  const bm=catchUp?60000:idle?BUSY_IDLE_MS:BUSY_MS, cm=catchUp?60000:CALM_MS, W={};
+  if(r.view==="review"){ if(readDue("open",bm)){ lastRead.open=Date.now(); W.open=1; } }
+  else if(r.view!=="help"&&r.view!=="add"&&r.view!=="setup"&&readDue("queue",bm)){ lastRead.queue=Date.now(); refreshQueue().then(()=>{ if(!busy()&&route().view===r.view) render(); }); }
+  if(readDue("att",r.view==="review"?bm:cm)){ lastRead.att=Date.now(); W.att=1; }
+  if(readDue("cfg",cm)){ lastRead.cfg=Date.now(); W.cfg=1; }
+  if(W.open||W.att||W.cfg) refreshOpen(W); }
+setInterval(()=>rereads(false),15000);
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden) rereads(true); });
+window.__awgr={S,load,render,readForm,softDraft,rowFlags,buildDraft,refreshOpen,today,rereads,lastRead,rl:()=>rlUntil};
 if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",start); else start();
 })();
 
