@@ -16,7 +16,7 @@
    LinkedIn post only). The Final / Candidate Recommendation release is asked for while the work is out for
    comment with draftNow true and readyToPost false: draft and finalize it, don't post it. When the work reaches
    Release the same entry turns readyToPost true (readyAt = that date): post it then.
-   stage is the work request's MMS step today (e.g. "Comment Period", "Post-Comment", "Release"); inComment is true while
+   stage is the work request's MMS step today (e.g. "Comment Period", "Post-Comment", "Publish and Release"); inComment is true while
    it is out for public comment, so MISMO Media can mark those drafts (the release itself must not say it is going to
    comment: it announces the Final or Candidate Recommendation). */
 import fs from 'fs';
@@ -29,7 +29,8 @@ async function data(name) {
 }
 const gnorm = s => String(s || '').toLowerCase().replace(/\(.*?\)/g, ' ').replace(/\b(cop|dwg|community of practice|development workgroup|workgroup|task force|area of focus|docs)\b/g, ' ').replace(/[^a-z0-9]/g, '');
 const rank = p => { p = String(p).toLowerCase(); return /^chair|^co-chair/.test(p) ? 0 : /vice/.test(p) ? 1 : /lead/.test(p) ? 2 : /rep/.test(p) ? 3 : 4; };
-const STAGE_NAME = { approved: 'Approved', cfp: 'Call for Participation', kickoff: 'Kickoff', work: 'In Work', aireview: 'AI Review', im: 'IM Review', awg: 'AWG Review', designation: 'License Designation', 'gc-comment': 'Governance Approval to Comment', comment: 'Comment Period', post: 'Post-Comment', 'gc-publish': 'Governance Approval to Publish', release: 'Release', published: 'Published' };
+/* the steps' names as the MMS shows them since Nov 28, 2026 (Kickoff Meeting; Governance Approval to Comment and Publish; Publish and Release) */
+const STAGE_NAME = { approved: 'Approved', cfp: 'Call for Participation', kickoff: 'Kickoff Meeting', work: 'In Work', aireview: 'AI Review', im: 'IM Review', awg: 'AWG Review', designation: 'License Designation', 'gc-comment': 'Governance Approval to Comment and Publish', comment: 'Comment Period', post: 'Post-Comment', 'gc-publish': 'Governance Approval to Publish', release: 'Publish and Release', published: 'Published' };
 const TYPE = k => /call for participation/i.test(k) ? 'cfp' : /linkedin post/i.test(k) ? 'comment' : /announcement/i.test(k) ? 'release' : '';
 const shard = id => { const m = String(id).match(/(19|20)\d{2}/); return 'tickets-' + (m ? m[0] : 'other'); };
 const clean = s => String(s || '').trim();
