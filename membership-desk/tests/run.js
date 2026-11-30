@@ -3,6 +3,8 @@
 // The run fails (exit code 1) if any check fails. Page Checks (tools/desk.js check) run alongside these.
 const { chromium } = require('playwright');
 const { open, backJs } = require('./harness');
+const { pieced, stored } = require('./pieces');
+const harnessSample = () => require('./harness').sample();
 
 const results = [];
 const only = process.argv.slice(2);
@@ -95,6 +97,63 @@ const noErrors = (errs) => expect(!errs.length, 'Page errors:\n' + errs.join('\n
     await s.page.evaluate(() => { window.dispatchEvent(new Event('focus')); document.dispatchEvent(new Event('visibilitychange')); });
     await s.page.waitForTimeout(9000);
     expect(n === 0, n + ' relay calls after the desk opened');
+    noErrors(s.errs); await s.close();
+  });
+
+  /* 5-8. The people list in pieces (CN-124, Nov 30, 2026): read as one list, never shown half-loaded, the old shape still reads,
+     and the Largest Saved File line shows to Jonna only. Made-up companies, about 1.6 MB, so it takes several pieces. */
+  const madeUp = (k) => Array.from({ length: k }, (_, i) => ({ k: 'c' + i, n: 'Example Company ' + String(i).padStart(5, '0'), cid: String(100000 + i), m: i % 3 ? 1 : 0, l: i % 3 ? 'Active' : 'Prospect',
+    p: [0, 1, 2].map(j => ['e:p' + i + '-' + j + '@example.com', 'Person ' + i + '-' + j, 'Made-Up Title', 'p' + i + '-' + j + '@example.com', j ? 'Billing' : 'Primary,Voting Rep']) }));
+  const withPeople = (people) => Object.assign(harnessSample(), people);
+  const coState = (s) => s.page.evaluate(async () => { document.querySelector('.hq nav button[data-hq="contacts"]').click(); await new Promise(r => setTimeout(r, 600));
+    const n = (document.getElementById('cu-co-n') || {}).textContent || ''; window.__desk.openCU(); await new Promise(r => setTimeout(r, 600));
+    return { list: n, n: (document.getElementById('cu-co-n') || {}).textContent || '', opts: document.querySelectorAll('#cu-cos option').length,
+      names: [...document.querySelectorAll('#cu-cos option')].map(o => o.value) }; });
+  const BIG = 6000;
+
+  await check('People list in pieces: every company is read back from all the pieces as one list', async () => {
+    const st = pieced({ companies: madeUp(BIG), applied: { u1: { r: 'Contact updated', ok: true } }, writtenAt: '2026-11-30T12:00:00Z', writtenBy: 'Test' }, 'v1');
+    const n = st.people.pieces.n;
+    expect(n >= 3, 'expected the made-up list to take 3 or more pieces, got ' + n);
+    for (let i = 0; i < n; i++) expect(stored(st['people-' + i]) <= 500 * 1024, 'piece ' + i + ' is ' + stored(st['people-' + i]) + ' bytes');
+    expect(stored(st.people) < 4096, 'data/people is not small: ' + stored(st.people));
+    const s = await open({ browser, store: withPeople(st), hash: '' });
+    const c = await coState(s);
+    expect(c.opts === BIG, 'the company list has ' + c.opts + ' of ' + BIG + ' companies');
+    expect(new Set(c.names).size === BIG && c.names.includes('Example Company 00000') && c.names.includes('Example Company ' + String(BIG - 1).padStart(5, '0')), 'a company is missing or doubled');
+    expect(/6,000 companies/.test(c.list), 'the count line is wrong: ' + c.list);
+    noErrors(s.errs); await s.close();
+  });
+
+  await check('People list in pieces: a half-written list (a piece from another save) is never shown', async () => {
+    const st = pieced({ companies: madeUp(BIG), applied: {} }, 'v2');
+    st['people-1'] = Object.assign({}, st['people-1'], { ver: 'v1' }); /* an older piece left behind mid-save */
+    const s = await open({ browser, store: withPeople(st), settle: 12000 });
+    const c = await coState(s);
+    expect(c.opts === 0, 'part of the list was shown: ' + c.opts + ' companies');
+    expect(!c.list, 'a company count showed for a half-written list: ' + c.list);
+    expect(/arrives the next time Member 360 is open/.test(await s.page.evaluate(() => document.getElementById('pane-b').textContent)), 'the form does not say the list arrives later');
+    expect((s.reads || []).filter(x => x === 'people').length === 3, 'expected the list to be read 3 times before giving up');
+    noErrors(s.errs); await s.close();
+  });
+
+  await check('People list: the old one-file shape still reads', async () => {
+    const s = await open({ browser, store: withPeople({ people: { companiesPacked: JSON.stringify(madeUp(3)), applied: {} } }) });
+    const c = await coState(s);
+    expect(c.opts === 3, 'expected 3 companies from the one-file list, got ' + c.opts);
+    noErrors(s.errs); await s.close();
+  });
+
+  await check('Largest Saved File: one quiet line at the foot of the menu, for Jonna only', async () => {
+    const st = withPeople(pieced({ companies: madeUp(BIG), applied: {} }, 'v3'));
+    let s = await open({ browser, store: st, me: { email: 'jcritchley@mismo.org', name: 'Jonna Critchley' } });
+    let r = await s.page.evaluate(() => window.__deskSizeLine());
+    expect(r && r.shown && /^People list piece \d+: [\d,]+ KB of 1 MB \(\d+%\)$/.test(r.txt), 'the line is wrong for Jonna: ' + JSON.stringify(r));
+    expect(r.bytes <= 500 * 1024, 'the largest file is over 500 KB: ' + r.bytes);
+    noErrors(s.errs); await s.close();
+    s = await open({ browser, store: st });
+    r = await s.page.evaluate(() => ({ hidden: document.getElementById('rail-size').hidden }));
+    expect(r.hidden, 'the line shows to someone who is not Jonna');
     noErrors(s.errs); await s.close();
   });
 

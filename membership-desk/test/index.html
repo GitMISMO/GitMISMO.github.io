@@ -579,6 +579,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
   </nav>
   <div class="mast-right">
     <div class="rail-apt" id="rail-apt" title="When the latest Case Management data from Aptify reached the Membership Desk"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg><span><small>Case Management from Aptify Data Updated</small><b id="rail-apt-d">—</b></span></div>
+    <div class="rail-apt" id="rail-size" hidden><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 7v10c0 1.7 3.6 3 8 3s8-1.3 8-3V7"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span><small>Largest Saved File</small><b id="rail-size-d">—</b></span></div>
       <button class="theme-btn" id="theme-btn" type="button"><svg class="ti ti-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6.4 6.4 0 009 9 9 9 0 11-9-9z"/></svg><svg class="ti ti-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.1"/><path d="M12 2.4v2.3M12 19.3v2.3M4.2 4.2l1.7 1.7M18.1 18.1l1.7 1.7M2.4 12h2.3M19.3 12h2.3M4.2 19.8l1.7-1.7M18.1 5.9l1.7-1.7"/></svg><span id="theme-lab">Dark Mode</span></button>
   </div>
 </aside>
@@ -715,7 +716,28 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
   window.__deskAdmin=()=>{try{return RS().role(PROJECT)==="admin";}catch(e){return false;}};
   window.__deskSaveCases=async data=>window.__deskKeep(async()=>{for(let i=0;i<3;i++){const g=await get("cases");const r=await put("cases",data,g.sha);if(r.ok)return true;if(r.status!==409)throw new Error("save "+r.status);}throw new Error("busy");});
   window.__deskMe=()=>{try{const c=RS().current()||{};return {name:c.name||"",email:c.email||""};}catch(e){return {name:"",email:""};}};
-  const get=async p=>{const r=await fetch(URL(p),{headers:{Authorization:"Bearer "+tok()},cache:"no-store"});if(!r.ok)throw new Error(p+" "+r.status);const j=await r.json();return {data:j&&j.data,sha:j&&j.sha};};
+  /* every file read is measured as the relay stores it (laid out), for the Largest Saved File line (CN-124) */
+  const SIZES=window.__deskSizes={},enc=new TextEncoder();
+  const get=async p=>{const r=await fetch(URL(p),{headers:{Authorization:"Bearer "+tok()},cache:"no-store"});if(!r.ok)throw new Error(p+" "+r.status);const j=await r.json();
+    try{if(j&&j.data!=null)SIZES[p]=enc.encode(JSON.stringify(j.data,null,2)).length;else delete SIZES[p];}catch(e){}return {data:j&&j.data,sha:j&&j.sha};};
+  /* The people list in pieces (CN-124, approved by Jonna, Nov 30, 2026). Member 360 writes it; the list neared the relay's 1 MB, so it
+     can come as a small data/people that points at pieces: {pieces:{ver,n,companies},applied,writtenAt,writtenBy}, and people-0 …
+     people-(n-1), each {ver,i,n,companies:[...]} (or companiesPacked, one packed line). Every piece is read and checked (same ver, its
+     own number, the full count) before the list is used, so a partial or half-rewritten list is never shown: on a mismatch it reads
+     again (twice, a few seconds apart), and then gives up, and the form says the list arrives later rather than show part of it.
+     The old one-file shape (companies, or companiesPacked) still reads as before. */
+  const getPeople=async()=>{for(let t=0;;t++){const g=await get("people");const d=g.data||{},pc=d.pieces;
+      if(!pc||typeof pc!=="object")return g;
+      const n=+pc.n;if(!(n>0&&n<=50))throw new Error("people pieces: bad count");
+      const parts=await Promise.all(Array.from({length:n},(_,i)=>get("people-"+i)));
+      const L=[];let ok=true;
+      for(let i=0;i<n&&ok;i++){const x=parts[i].data||{};if(x.ver!==pc.ver||+x.i!==i){ok=false;break;}
+        let c=x.companies;if(!Array.isArray(c)){try{c=JSON.parse(x.companiesPacked||"null");}catch(e){c=null;}}
+        if(!Array.isArray(c)){ok=false;break;}for(const y of c)L.push(y);}
+      if(ok&&(pc.companies==null||L.length===+pc.companies)){const o=Object.assign({},d,{companies:L});delete o.pieces;return {data:o,sha:g.sha,pieces:n};}
+      if(t>=2)throw new Error("people pieces did not match");
+      await new Promise(r=>setTimeout(r,3000*(t+1)));}};
+  window.__deskGetPeople=getPeople;
   const put=async(p,content,sha)=>fetch(URL(p),{method:"PUT",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok()},body:JSON.stringify({content,sha:sha||undefined})});
   const slug=v=>String(v||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
   const PRE={members:"m",square:"sq",free:"free",iif:"iif",fix:"fix"},idOf=(k,x)=>x.id||PRE[k]+"-"+(x.cid||slug(x.name));
@@ -751,7 +773,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
    A missing file starts a new list; any other read error stops the save, so nothing already there is ever written over. */
 window.__deskCU=async fn=>window.__deskKeep(async()=>{for(let i=0;i<4;i++){const g=await get("contactupdates").catch(e=>{if(/ 404$/.test(String(e&&e.message)))return {data:null,sha:undefined};throw e;});const P=(g.data&&Array.isArray(g.data.items))?g.data:{items:[]};fn(P);P.writtenAt=new Date().toISOString();const r=await put("contactupdates",P,g.sha);if(r.ok)return P;if(r.status!==409)throw new Error("save "+r.status);}throw new Error("busy");});
 async function load(){say("Opening the Membership Desk…","Loading what's waiting and what's been set up.");
-    const [T,S,C,Dn,I,AP,CUd,PPd]=await Promise.all(["todos","square","cases","done","invoices","applications","contactupdates","people"].map(p=>get(p).catch(e=>{console.error(e);return {data:null,err:e};})));
+    const [T,S,C,Dn,I,AP,CUd,PPd]=await Promise.all(["todos","square","cases","done","invoices","applications","contactupdates","people"].map(p=>(p==="people"?getPeople():get(p)).catch(e=>{console.error(e);return {data:null,err:e};})));
     if(!T.data&&!S.data&&T.err&&S.err){say("The Membership Desk couldn't load","Please refresh. If it keeps happening, email Jonna.");return;}
     /* if the finished list does not load, stop rather than show finished set-ups as still to do (Doss Docs came back on the To Do this way; Jonna, Nov 25, 2026) */
     if([T,S,C,Dn,I,AP,CUd,PPd].some(x=>x&&x.err&&window.__deskIsLimit(x.err))){say("Opening the Membership Desk…","It opens on its own in a few minutes. Keep this tab open.");setTimeout(load,window.__deskWaitMs());return;}
@@ -1488,6 +1510,15 @@ document.querySelectorAll(".hq nav button[data-hq]").forEach(b=>b.addEventListen
 document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));
 function renderAll(){const t=(document.querySelector(".hq nav button[aria-current]")||{dataset:{hq:"home"}}).dataset.hq;renderHome();if(t!=="home")show(t);}
 $("asof").textContent=new Date(TODAY+"T12:00:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})+" · Membership Desk";window.__railApt=()=>{try{const c=(window.DESK&&window.DESK.cases)||{},d=String(c.fromEmail||c.asOf||"").slice(0,10),el=$("rail-apt-d");if(el)el.textContent=d?new Date(d+"T12:00:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",year:"numeric"}):"Not yet";const r=$("rail-apt");if(r)r.title="The latest Case Management data from Aptify on the desk is from "+(d?fmt(d):"no report yet")+(c.fromEmail?", from the weekly Aptify email received "+new Date(c.fromEmail).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"")}catch(e){console.error("rail apt",e)}};window.__railApt();
+/* System Health (CN-124, Nov 30, 2026): the largest file the desk read, measured as it is stored, against the save limit of 1 MB.
+   The desk has no System Health page, so this is one quiet line at the foot of the menu, shown to Jonna only (CN-120). */
+window.__deskSizeLine=()=>{try{const me=(window.__deskMe&&window.__deskMe())||{},e=String(me.email||"").toLowerCase(),box=$("rail-size");if(!box)return null;
+  const jonna=/^(jonna|jcritchley)@(mismo|mba)\.org$/.test(e)||/^jonna critchley$/i.test(String(me.name||"").trim());
+  const S=window.__deskSizes||{},big=Object.keys(S).sort((a,b)=>S[b]-S[a])[0];box.hidden=!jonna||!big;if(!big)return null;
+  const kb=Math.round(S[big]/1024),pct=Math.round(S[big]/1048576*100),nm=/^people(-\d+)?$/.test(big)?"People list"+(big==="people"?"":" piece "+(+big.slice(7)+1)):big.charAt(0).toUpperCase()+big.slice(1);
+  const txt=nm+": "+kb.toLocaleString("en-US")+" KB of 1 MB ("+pct+"%)";$("rail-size-d").textContent=txt;
+  box.title="The largest file the desk read when it opened, as it is stored. A file can't be saved past 1 MB; above 80% it needs splitting.";box.style.color=pct>=80?"#ffb3a8":"";return {name:big,bytes:S[big],pct,txt,shown:!box.hidden};}catch(e){console.error("size line",e);return null;}};
+window.__deskSizeLine();
 window.__desk={todo:()=>TODO,finished,open:openPane,go,cu:()=>CU_ITEMS.map(u=>({u,company:u.company,what:cuWhat(u)})),openCU};
 renderHome();
 /* a link from an email opens the set-up straight away: #todo/<id> */

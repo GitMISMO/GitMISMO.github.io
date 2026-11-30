@@ -9,7 +9,7 @@ const { execFileSync } = require('child_process');
 
 const DESK = path.resolve(__dirname, '..');
 
-const SESSION = `window.ResourcesSession={current:()=>({email:'tester@example.org',name:'Test Person'}),
+const SESSION = (me) => `window.ResourcesSession={current:()=>(${JSON.stringify(me || { email: 'tester@example.org', name: 'Test Person' })}),
   token:()=>'t',canEdit:()=>true,role:()=>'admin',requireAccess:()=>Promise.resolve(),signIn:()=>Promise.resolve(),
   onChange:()=>{},require:()=>Promise.resolve(),ready:Promise.resolve()};`;
 
@@ -55,7 +55,7 @@ async function open(opts = {}) {
   await page.route('**/*', async r => {
     const u = r.request().url();
     if (u.startsWith('http://desk.test/membership-desk/') && !u.includes('/releases/')) return r.fulfill({ body: html, contentType: 'text/html' });
-    if (u.includes('/assets/session.js')) return r.fulfill({ contentType: 'application/javascript', body: SESSION });
+    if (u.includes('/assets/session.js')) return r.fulfill({ contentType: 'application/javascript', body: SESSION(opts.me) });
     if (u.includes('/assets/back.js')) return r.fulfill({ contentType: 'application/javascript', body: await backJs() });
     if (u.includes('lambda-url')) {
       const name = decodeURIComponent((u.split('/data/')[1] || '').split('?')[0]);
@@ -66,6 +66,7 @@ async function open(opts = {}) {
       if (m !== 'GET' && opts.writable && name) { const b = JSON.parse(r.request().postData() || '{}'); store[name] = b.content; (opts.puts = opts.puts || []).push({ name, at: Date.now() });
         return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, sha: 's' + opts.puts.length }) }); }
       if (m !== 'GET') return r.fulfill({ status: 403, contentType: 'application/json', body: '{"error":"read only in tests"}' });
+      (opts.reads = opts.reads || []).push(name);
       if (name in store && store[name] !== null) return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: store[name], sha: 's0' }) });
       return r.fulfill({ status: 404, contentType: 'application/json', body: '{"error":"NOT_FOUND"}' });
     }
@@ -74,7 +75,7 @@ async function open(opts = {}) {
   });
   await page.goto('http://desk.test/membership-desk/' + (opts.hash || ''));
   await page.waitForTimeout(opts.settle || 2500);
-  return { browser, page, errs, store, backLoaded: !!BACK, close: () => opts.browser ? page.close() : browser.close() };
+  return { browser, page, errs, store, get reads() { return opts.reads || []; }, backLoaded: !!BACK, close: () => opts.browser ? page.close() : browser.close() };
 }
 
-module.exports = { open, DESK, backJs };
+module.exports = { open, DESK, backJs, sample };

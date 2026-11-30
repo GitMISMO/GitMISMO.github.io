@@ -85,7 +85,7 @@ same session as any change to one. Add fields; never rename or remove one anothe
 | `done` | the desk | the desk, Member 360 | Every set-up marked done, with who, when, order and dates. Never deleted: Undo marks one undone |
 | `setupinfo` | the desk | Member 360 | Still Needed details the team filled in on a set-up; Member 360 adds them to the company |
 | `contactupdates` | the desk | Member 360 | Contact changes sent from Contact Updates (add someone, change details or roles, someone has left), with who and when. Never deleted: Withdraw only marks one. Member 360 applies each one once (Nov 24, 2026) |
-| `people` | Member 360, whenever someone who can save has it open (and every 5 minutes) | the desk | Each member's and prospect's current contacts and roles, for the Contact Updates form, and what Member 360 did with each update (In Member 360, or Needs a Look with the reason) |
+| `people` (+ `people-0`, `people-1` …) | Member 360, whenever someone who can save has it open (and every 5 minutes) | the desk | Each member's and prospect's current contacts and roles, for the Contact Updates form, and what Member 360 did with each update (In Member 360, or Needs a Look with the reason). Either one file (`companies`, or `companiesPacked`) or, since CN-124, a small `people` that points at pieces (see Rules and Decisions) |
 | `invoices` | the desk | the desk, Member 360 | Invoices added on Payment in Process. Never deleted: Entered by Mistake only marks one |
 | `cases` | the weekly Aptify email (MISMO Cases sheet); administrators can also drop the report on Case Management | the desk | MISMO-only case management numbers and the latest cases. Its date is the Aptify Data Updated date at the foot of the menu |
 
@@ -138,6 +138,18 @@ The desk sends no email of its own.
   Jonna, as one quiet line in Settings). The desk keeps only messages about the person's own action (a save that didn't
   go through, a file they picked, the quiet `#rl-note` "Your change is kept here and will save shortly"), worded calmly
   and never naming GitHub, the relay, flows, jobs or feeds. Browser check 3 fails if `#rl-note` names one.
+- The people list in pieces (Nov 30, 2026, CN-124): the list neared the save relay's 1 MB (795 KB on Nov 30, up to 1.1 MB
+  as Aptify data loaded), so it may come as a small `people` file, `{pieces:{ver,n,companies},applied,writtenAt,writtenBy}`,
+  pointing at `people-0` … `people-(n-1)`, each `{ver,i,n,companiesPacked}` (or `companies`) and no more than 400 KB as
+  stored. `getPeople` in the sign-in script reads every piece and uses the list only when each piece has the same `ver`,
+  its own number, and the total matches `companies`; otherwise it reads again twice, a few seconds apart, then gives up,
+  and the form says the list arrives the next time Member 360 is open. A partial list is never shown. The old one-file
+  shape still reads. Member 360 writes it (the pieces first, `people` last, then removes any piece numbered `n` or above);
+  `tests/pieces.js` is the reference splitter and the shape the browser checks use (checks 5 to 8). Checked with the real
+  list (2 pieces, 400 and 376 KB) and a doubled copy (4 pieces, none over 400 KB): every record came back unchanged.
+- Largest Saved File (CN-124): every file the desk reads is measured as stored (`window.__deskSizes`), and the largest
+  shows against the 1 MB limit as one quiet line at the foot of the menu, to Jonna only (the desk has no System Health
+  page; CN-120). It turns pink at 80% or more. It adds no relay reads.
 - Plain language and Title Case headings; squared-off buttons and tags, never pills; no big empty spaces.
 
 ## Safety Net
