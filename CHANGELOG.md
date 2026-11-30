@@ -4,6 +4,12 @@ What changed in this repository's own pages (the home page, `assets/`, `forms/`,
 tools with their own folder here (Membership Desk, Accounting Desk, Connected Systems, MMS, IM Review, AWG Review)
 keep their own changelogs.
 
+## Nov 30, 2026
+
+- **Team HQ brings Connected Systems with it** (CN-119). `connected-systems` is now in Team HQ's `also` in
+  `assets/tools.json`: the next time People & Access is opened and saved, people with Team HQ get Connected Systems at
+  Team HQ's level. People given Connected Systems on its own keep it (People & Access stopped removing such keys in CN-027).
+
 ## Nov 29, 2026
 
 - **Saves wait out GitHub's hourly limit instead of failing** (CN-117). Submit an Idea and the home page's pins

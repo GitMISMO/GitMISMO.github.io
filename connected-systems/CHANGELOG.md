@@ -1,5 +1,6 @@
 # Connected Systems: Changes
 
+- **Nov 30, 2026** — Everyone with Team HQ gets Connected Systems too, at Team HQ's level (CN-119: it is in Team HQ's `also` in `assets/tools.json`); people given Connected Systems on its own keep it. Help says so.
 - **Nov 29, 2026** — Saves wait out GitHub's hourly limit instead of failing (CN-117). Connected Systems saves nothing, so for it this means reads: an open page now looks for a new map every 15 minutes instead of every 5, never while its tab is hidden (one catch-up when you come back), and when MISMO's tools reach GitHub's hourly limit it stops reading until the limit resets (5 minutes, or the time GitHub gives), says it is waiting and until when, then loads or catches up on its own. Help says so; two new browser checks force a 429 and count the reads.
 - **Nov 28, 2026** — Full-screen map: tapping a box no longer covers half the map. Its lines light up across the whole map and its name sits in a slim bar along the bottom (the map moves up to make room); Details opens its full story beside the map, Map or Back returns, × lets go.
 - **Nov 28, 2026** — Full-screen map: Fit always brings back the whole map (it also undoes a zoom the phone made on its own) and says so, and while the map is full screen only the map zooms, not the page.

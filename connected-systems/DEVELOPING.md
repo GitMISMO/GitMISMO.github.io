@@ -75,9 +75,9 @@ asserts stop the build if anything else shifted. Rebuilding with the same stamp 
 
 Relay key `connected-systems` in `_internal/projects.json`: repo GitMISMO/connected-systems-data, `readable:
 ["data/"]`, `writable: []`. That repository holds nothing but the copy, so the key reaches nothing else. People &
-Access: the Connected Systems row in `assets/tools.json` (View is enough). It is not in Team HQ's `also` yet (CN-027:
-People & Access would take it from people who have it on its own), so Team HQ people are given it separately. Jonna
-(Nov 24, 2026, CN-028): People & Access gives staff full access to every system, so this only matters for non-staff.
+Access: the Connected Systems row in `assets/tools.json` (View is enough). It is also in Team HQ's `also` (CN-119, Nov 30, 2026):
+People & Access gives people with Team HQ Connected Systems at Team HQ's level, and since CN-027 it never removes or
+lowers it for people given Connected Systems on its own (they keep it).
 
 ## Safety Net
 
