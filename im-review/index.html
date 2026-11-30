@@ -764,10 +764,34 @@ const nwj=L=>L.filter(Boolean).map(x=>'<span class="nw">'+esc(x)+'</span>').join
 const pct=(a,b)=>b?Math.round(a/b*100):0;
 
 /* ---------- the relay ---------- */
-async function get(n){ const r=await fetch(U(n),{headers:{Authorization:"Bearer "+tok()},cache:"no-store"}); if(r.status===404) return {data:null,sha:null}; if(!r.ok) throw new Error(n+" "+r.status); const j=await r.json(); return {data:(j&&j.data)||null,sha:(j&&j.sha)||null}; }
+/* GitHub's hourly limit (CN-014 / CN-117, Nov 29, 2026): every app shares the relay's one GitHub account and its 5,000 calls
+   an hour. A rate-limit answer (HTTP 429, error RATE_LIMITED, or "rate limit exceeded" in the message) pauses every relay
+   read and save here for 5 minutes, or until the reset time the answer gives. Reads wait or are skipped; a save waits on the
+   page (nothing is undone or lost) and is sent when the pause ends, with a quiet line saying it will save shortly. */
+let rlUntil=0; const RL_MS=300000;
+const paused=()=>Date.now()<rlUntil;
+const sleep=ms=>new Promise(s=>setTimeout(s,ms));
+async function rateLimited(r){ if(r.ok||r.status===404||r.status===409||r.status===422) return false;
+  let j=null, t=""; try{ t=await r.clone().text(); j=JSON.parse(t); }catch(e){}
+  const err=String((j&&(j.error||j.code))||""), msg=String((j&&j.message)||t||"");
+  if(r.status!==429&&err!=="RATE_LIMITED"&&!/rate limit exceeded/i.test(msg+" "+err)) return false;
+  /* the reset time, if the answer gives one: Retry-After (seconds), or reset/resetAt/retryAfter in the body (seconds, epoch or ISO) */
+  let until=0; const ra=+(r.headers&&r.headers.get&&r.headers.get("retry-after")); if(ra>0) until=Date.now()+ra*1000;
+  const rs=j&&(j.resetAt||j.reset||j.resetTime);
+  if(!until&&rs!=null){ const n=+rs; until=isNaN(n)?Date.parse(rs)||0:(n>1e12?n:n>1e9?n*1000:Date.now()+n*1000); }
+  if(!until&&j&&+j.retryAfter>0) until=Date.now()+j.retryAfter*1000;
+  if(!(until>Date.now())||until>Date.now()+3900000) until=Date.now()+RL_MS;
+  rlUntil=Math.max(rlUntil,until); return true; }
+/* wait out a pause; a save says so once, quietly */
+async function waitOut(saving){ if(!paused()) return; if(saving) toast("GitHub’s hourly limit was reached. Your change is kept here and will save shortly."); while(paused()) await sleep(Math.min(15000,rlUntil-Date.now()+50)); }
+class RL extends Error{ constructor(){ super("GitHub’s hourly limit was reached; trying again shortly"); this.rl=true; } }
+async function get(n,saving){ await waitOut(saving); const r=await fetch(U(n),{headers:{Authorization:"Bearer "+tok()},cache:"no-store"}); if(r.status===404) return {data:null,sha:null}; if(await rateLimited(r)) throw new RL(); if(!r.ok) throw new Error(n+" "+r.status); const j=await r.json(); return {data:(j&&j.data)||null,sha:(j&&j.sha)||null}; }
 async function put(n,content,sha){ return fetch(U(n),{method:"PUT",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok()},body:JSON.stringify({content,sha:sha||undefined})}); }
-/* read, change, write; on a clash (someone saved first) read again and redo the change */
-async function update(n,fn){ for(let i=0;i<5;i++){ const g=await get(n); const next=fn(g.data?clone(g.data):null); const r=await put(n,next,g.sha); if(r.ok) return next; if(r.status!==409&&r.status!==422) throw new Error("save "+r.status); await new Promise(s=>setTimeout(s,300+i*400)); } throw new Error("busy"); }
+/* read, change, write; on a clash (someone saved first) read again and redo the change. A rate-limit answer doesn't count
+   as a try: the save waits for the pause to end and goes again from a fresh read. */
+async function update(n,fn){ for(let i=0;i<5;){ let g; try{ g=await get(n,true); }catch(e){ if(e.rl) continue; throw e; }
+    const next=fn(g.data?clone(g.data):null); const r=await put(n,next,g.sha); if(r.ok) return next; if(await rateLimited(r)) continue;
+    if(r.status!==409&&r.status!==422) throw new Error("save "+r.status); await sleep(300+i*400); i++; } throw new Error("busy"); }
 
 /* ---------- decisions ---------- */
 const DEC=["Approved as Submitted","Approved with Modification","Returned","Denied","Withdrawn","Deferred"];
@@ -822,10 +846,10 @@ async function load(role){
   S.queue=(q.data&&q.data.items)||{}; S.cfg=Object.assign({imauto:{}},cfg.data||{}); S.bt=bt.data||null;
   S.learn=Object.assign({},(l0.data&&l0.data.rows)||{},(l1.data&&l1.data.rows)||{});
   try{ const a=await get("attendance"); S.att=Object.fromEntries(Object.entries(a.data||{}).filter(([k])=>/^\d{4}-\d{2}-\d{2}$/.test(k))); }catch(e){ S.att={}; }
-  S.loaded=true; render();
+  S.loaded=true; const now=Date.now(); lastRead.queue=lastRead.att=lastRead.open=now; render();
 }
 async function openDoc(rep){ if(S.docs[rep]) return S.docs[rep]; const g=await get("rev-"+safe(rep)); if(g.data) S.docs[rep]=g.data; return S.docs[rep]||null; }
-async function refreshQueue(){ try{ const q=await get("queue"); S.queue=(q.data&&q.data.items)||{}; }catch(e){} }
+async function refreshQueue(){ if(paused()) return; try{ const q=await get("queue"); S.queue=(q.data&&q.data.items)||{}; }catch(e){} }
 
 /* someone else finished this review while this page had an older copy */
 function staleErr(srv){ const e=new Error((srv.decidedBy||"Someone")+" finished this review"+(srv.decidedAt?" on "+fmtDE(srv.decidedAt)+" at "+fmtT(srv.decidedAt):"")+". Your change wasn’t saved; the page now shows the finished review."); e.stale=true; e.srv=srv; return e; }
@@ -851,7 +875,10 @@ async function saveDoc(doc){
 }
 /* read the newest copy, keeping this page's own decisions that haven't saved yet */
 async function pullDoc(rep){ const g=await get("rev-"+safe(rep)); if(!g.data) return S.docs[rep]||null; const loc=S.docs[rep];
-  const out=loc&&!loc.hist&&g.data.status!=="decided"?mergeRows(clone(g.data),loc):g.data; S.docs[rep]=out; return out; }
+  const out=loc&&!loc.hist&&g.data.status!=="decided"?mergeRows(clone(g.data),loc):g.data;
+  /* update the page's copy in place: the buttons on screen hold it, so an Agree clicked after a re-read that changed nothing
+     (and so didn't redraw) still lands on the copy that gets saved (Nov 29, 2026) */
+  if(loc&&loc!==out){ Object.keys(loc).forEach(k=>delete loc[k]); Object.assign(loc,out); S.docs[rep]=loc; return loc; } S.docs[rep]=out; return out; }
 const rowSig=d=>JSON.stringify([d.status,(d.rows||[]).map(r=>r.final?[r.final.dec,r.final.at,r.final.by]:0),d.final||0]);
 /* the real time a review takes, so the estimate can be tuned: when it was first opened, and
    the minutes someone was active on it (counted in 15-second steps while the page is in front
@@ -1198,7 +1225,7 @@ function draftView(){ const B=S.bt, D=B&&B.draft, C=B&&B.claude, E=B&&B.edits, k
 }
 
 /* ---------- help, by role ---------- */
-const HELP_R=[["imfac", "IM Chair and Facilitator", "You run the IM call and record what IM decided. Colleen and Erin record IM’s decisions.", ["Before the call, check Waiting for IM. Each submission arrives on its own when a facilitator sends it to IM from the MMS.", "Take attendance in Meeting Trackers as usual. Who was there and quorum show here from Meeting Trackers within a few minutes, without reloading.", "Open a submission and start with Needs a Look: rows where the draft suggests a change or is not sure. For each one, click Agree, or Change or Add Something.", "Clean rows have no issues found. Skim them, then click Agree with All Clean Rows.", "To change a row, pick the decision, edit the comment or use a quick comment, and add suggested wording. Write what the draft missed or got wrong when you can; it is how the draft learns.", "A documentation submission (an I-Guide or white paper) has no rows: open the documents, pick the IM Decision, add a comment and click Finish IM Review.", "When every row is decided, click Finish IM Review. Nothing is final until then; Undo clears a row.", "The MMS takes it from there: approved goes straight to AWG, returned goes back to the facilitator as Updates Needed."], ["Click a document to open the file itself in a new tab: the submission form and anything else filed with the work request.", "Add Documents (top of Documents) saves the approved Submission Form or updated artifacts into the work request’s files in SharePoint while you record the decision; they’re listed here right away and join the work request’s Files in the MMS when the decision reaches it.", "A resubmission shows the earlier IM decision, so you can see what changed.", "Download for Excel gives the decision form in the usual Reference Model Changes layout.", "Kinds of rows IM agrees with almost every time can later arrive already approved, so you only see the exceptions.", "Each card shows about how long the review should take. It is an estimate from the rows that need a look, or for a documentation submission, the documents to read.", "The roster, voting members and call dates come from Meeting Trackers. Change them there, not here.", "Calls that land on a MISMO holiday are skipped. If a call is moved, it shows here once Meeting Trackers has the new date."]], ["members", "IM Members", "You read submissions before the call and weigh in on it. Colleen and Erin record the decisions.", ["Open a submission from Waiting for IM. The oldest is first.", "Read Needs a Look: each row shows the draft decision, the comment and any suggested wording.", "Click a document to open the file itself in a new tab.", "Bring your questions to the call. The decisions are recorded there."], ["Each card shows about how long the review should take: an estimate from the rows that need a look, or for a documentation submission, the documents to read.", "A resubmission shows the earlier IM decision, so you can see what changed.", "Trends shows what IM has decided each year since 2020."]], ["fac", "Submitting Facilitators", "You follow your submission through IM. You do not decide here.", ["Run AI Review in the MMS, make the fixes, and send the submission to IM. It shows up here on its own.", "Open it from Waiting for IM to see the draft and, once IM finishes, the decision on every row.", "If IM returns it, the work request goes back to you in the MMS as Updates Needed, with IM’s comments and suggested wording.", "Make the changes and resubmit. The resubmission links back to the earlier decision.", "If IM approves it, it goes to AWG by itself. Nothing for you to move."], ["You hear about each decision in your MMS daily digest.", "Click a document to open it. Add files from the work request’s Files tab in the MMS."]], ["staff", "MISMO Staff", "You keep IM Review set up and watch how the draft is doing.", ["Colleen and Erin record IM’s decisions; MISMO staff admins can step in. Access to this page is set in People & Access.", "Watch How the Draft Is Doing: how often IM agreed with each kind of draft.", "Once IM has agreed with a kind of row 95% of the time over 30 or more rows, you can let that kind arrive already approved.", "Use Trends for decisions, rows, days to approval, resubmissions and the reasons IM changes rows, by year."], ["Facilitators, IM members and staff can open every submission and follow along; Colleen and Erin record the decisions.", "Press \\ to filter the left menu; Ctrl+K (or ⌘K) to search."]]];
+const HELP_R=[["imfac", "IM Chair and Facilitator", "You run the IM call and record what IM decided. Colleen and Erin record IM’s decisions.", ["Before the call, check Waiting for IM. Each submission arrives on its own when a facilitator sends it to IM from the MMS.", "Take attendance in Meeting Trackers as usual. Who was there and quorum show here from Meeting Trackers within 2 or 3 minutes while a submission is open, without reloading. Other reviewers’ decisions show up on the same timing.", "Open a submission and start with Needs a Look: rows where the draft suggests a change or is not sure. For each one, click Agree, or Change or Add Something.", "Clean rows have no issues found. Skim them, then click Agree with All Clean Rows.", "To change a row, pick the decision, edit the comment or use a quick comment, and add suggested wording. Write what the draft missed or got wrong when you can; it is how the draft learns.", "A documentation submission (an I-Guide or white paper) has no rows: open the documents, pick the IM Decision, add a comment and click Finish IM Review.", "When every row is decided, click Finish IM Review. Nothing is final until then; Undo clears a row.", "The MMS takes it from there: approved goes straight to AWG, returned goes back to the facilitator as Updates Needed."], ["If a quiet line says GitHub’s hourly limit was reached, keep working: your decisions stay on the page and save on their own within a few minutes (MISMO’s apps share one GitHub account and its 5,000 calls an hour).", "Click a document to open the file itself in a new tab: the submission form and anything else filed with the work request.", "Add Documents (top of Documents) saves the approved Submission Form or updated artifacts into the work request’s files in SharePoint while you record the decision; they’re listed here right away and join the work request’s Files in the MMS when the decision reaches it.", "A resubmission shows the earlier IM decision, so you can see what changed.", "Download for Excel gives the decision form in the usual Reference Model Changes layout.", "Kinds of rows IM agrees with almost every time can later arrive already approved, so you only see the exceptions.", "Each card shows about how long the review should take. It is an estimate from the rows that need a look, or for a documentation submission, the documents to read.", "The roster, voting members and call dates come from Meeting Trackers. Change them there, not here.", "Calls that land on a MISMO holiday are skipped. If a call is moved, it shows here once Meeting Trackers has the new date."]], ["members", "IM Members", "You read submissions before the call and weigh in on it. Colleen and Erin record the decisions.", ["Open a submission from Waiting for IM. The oldest is first.", "Read Needs a Look: each row shows the draft decision, the comment and any suggested wording.", "Click a document to open the file itself in a new tab.", "Bring your questions to the call. The decisions are recorded there."], ["Each card shows about how long the review should take: an estimate from the rows that need a look, or for a documentation submission, the documents to read.", "A resubmission shows the earlier IM decision, so you can see what changed.", "Trends shows what IM has decided each year since 2020."]], ["fac", "Submitting Facilitators", "You follow your submission through IM. You do not decide here.", ["Run AI Review in the MMS, make the fixes, and send the submission to IM. It shows up here on its own.", "Open it from Waiting for IM to see the draft and, once IM finishes, the decision on every row.", "If IM returns it, the work request goes back to you in the MMS as Updates Needed, with IM’s comments and suggested wording.", "Make the changes and resubmit. The resubmission links back to the earlier decision.", "If IM approves it, it goes to AWG by itself. Nothing for you to move."], ["You hear about each decision in your MMS daily digest.", "Click a document to open it. Add files from the work request’s Files tab in the MMS."]], ["staff", "MISMO Staff", "You keep IM Review set up and watch how the draft is doing.", ["Colleen and Erin record IM’s decisions; MISMO staff admins can step in. Access to this page is set in People & Access.", "Watch How the Draft Is Doing: how often IM agreed with each kind of draft.", "Once IM has agreed with a kind of row 95% of the time over 30 or more rows, you can let that kind arrive already approved.", "Use Trends for decisions, rows, days to approval, resubmissions and the reasons IM changes rows, by year."], ["Facilitators, IM members and staff can open every submission and follow along; Colleen and Erin record the decisions.", "Press \\ to filter the left menu; Ctrl+K (or ⌘K) to search."]]];
 function helpView(){ const roles=HELP_R, k=S.helpRole&&roles.some(r=>r[0]===S.helpRole)?S.helpRole:roles[0][0], R=roles.find(r=>r[0]===k)||roles[0];
   return '<div class="head"><div><h1>Help</h1><div class="sub">How IM Review works, for each person who uses it. Pick who you are.</div></div></div><div class="help">'+
     '<div class="seg hr-seg" role="tablist" aria-label="Pick who you are">'+roles.map(r=>'<button type="button" role="tab" data-hrole="'+r[0]+'" aria-pressed="'+(r[0]===k)+'">'+esc(r[1])+'</button>').join('')+'</div>'+
@@ -1336,26 +1363,38 @@ function wire(){ const m=$("#main"); tabRoles(m); $$(".chart",m).forEach(tipOn);
    second step per click and Back would need pressing twice. IM Review has no right-hand panels or drawers for Back to close. */
 document.addEventListener("click",e=>{ const b=e.target.closest(".hq nav button[data-hq]"); if(!b) return; const v=b.dataset.hq; location.hash=v==="waiting"?"#/":"#/"+v; });
 window.addEventListener("hashchange",()=>{ S.edit=null; S.focus=-1; const r=route(); if(r.view==="review") S.filter=String(r.rep||"").charAt(0)==="h"?"changed":"look"; window.scrollTo(0,0); render(); });
-setInterval(async()=>{ if(document.hidden||route().view==="review") return; await refreshQueue(); render(); },60000);
 const busy=()=>{ const a=document.activeElement; return S.saving>0||S.edit!=null||!!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); };
-async function refreshOpen(){ const r=route(); if(!S.loaded||document.hidden||r.view!=="review"||!r.rep) return; const d=S.docs[r.rep]; if(!d||d.hist||busy()) return;
-  const was=d.status, before=rowSig(d); let n; try{ n=await pullDoc(r.rep); await refreshQueue(); }catch(e){ return; }
+async function refreshOpen(){ const r=route(); if(!S.loaded||document.hidden||paused()||r.view!=="review"||!r.rep) return; const d=S.docs[r.rep]; if(!d||d.hist||busy()) return;
+  const was=d.status, before=rowSig(d); let n; try{ n=await pullDoc(r.rep); }catch(e){ return; }
+  /* the queue only matters here when the submission itself changed (CN-117: one read instead of two) */
+  if(n&&(rowSig(n)!==before||notHome(n))) await refreshQueue();
   if(!n||route().rep!==r.rep||busy()) return; if(rowSig(n)===before&&!notHome(n)) return;
   const y=window.scrollY, f=document.activeElement&&document.activeElement.closest&&document.activeElement.closest("[data-row]"); render(); window.scrollTo(0,y); if(f) refocus(f.dataset.row);
   if(was!=="decided"&&n.status==="decided") toast((n.decidedBy||"Someone")+" finished this review"+(n.decidedAt?" on "+fmtDE(n.decidedAt)+" at "+fmtT(n.decidedAt):"")+"."); }
-setInterval(refreshOpen,45000);
 /* attendance from Meeting Trackers (Nov 24, Erin): the quorum line follows an update to the call's attendance without
-   reloading the page. Checked every minute and on coming back to the tab; it redraws only when nothing is being typed. */
+   reloading the page; it redraws only when nothing is being typed. */
 const typing=()=>busy()||[...document.querySelectorAll("textarea,input[type=text]")].some(x=>x.value!==x.defaultValue);
-async function refreshAtt(){ if(!S.loaded||document.hidden) return; let a; try{ a=await get("attendance"); }catch(e){ return; }
+async function refreshAtt(){ if(!S.loaded||document.hidden||paused()) return; let a; try{ a=await get("attendance"); }catch(e){ return; }
   const n=Object.fromEntries(Object.entries((a&&a.data)||{}).filter(([k])=>/^\d{4}-\d{2}-\d{2}$/.test(k))); if(JSON.stringify(n)===JSON.stringify(S.att||{})) return;
   S.att=n; if(typing()) return; const y=window.scrollY; render(); window.scrollTo(0,y); }
-setInterval(refreshAtt,60000); document.addEventListener("visibilitychange",()=>{ if(!document.hidden) refreshAtt(); });
+/* re-reading the relay (CN-117, Nov 29, 2026). Busy files, while you're on the page that shows them: the open submission
+   (rev-<id>), the list (queue) and attendance, every 2 minutes, or 3 when nobody has touched the page for 2 minutes.
+   Attendance on the other pages: every 15 minutes. Nothing while the tab is hidden or GitHub's hourly limit is paused;
+   one catch-up read when the tab shows again (only for what's more than a minute old). */
+const BUSY_MS=120000, BUSY_IDLE_MS=180000, CALM_MS=900000, lastRead={};
+const readDue=(k,ms)=>Date.now()-(lastRead[k]||0)>=ms;
+function rereads(catchUp){ if(!S.loaded||document.hidden||paused()) return; const r=route(), idle=Date.now()-lastAct>120000;
+  const bm=catchUp?60000:idle?BUSY_IDLE_MS:BUSY_MS, cm=catchUp?60000:CALM_MS;
+  if(r.view==="review"){ if(readDue("open",bm)){ lastRead.open=Date.now(); refreshOpen(); } }
+  else if(r.view!=="help"&&readDue("queue",bm)){ lastRead.queue=Date.now(); refreshQueue().then(()=>{ if(!busy()&&route().view===r.view) render(); }); }
+  if(readDue("att",r.view==="review"?bm:cm)){ lastRead.att=Date.now(); refreshAtt(); } }
+setInterval(()=>rereads(false),15000);
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden) rereads(true); });
 
 /* ---------- start: sign in, then the gate decides who gets in ---------- */
 function start(){ toastEl(); const rs=RS(); if(!rs){ setTimeout(start,100); return; }
   rs.requireAccess(PROJECT,{toolName:"IM Review",eyebrow:"Governance · Information Management"}).then(load).catch(e=>{ console.error("im-review",e); }); }
-window.__imr={S,load,render,refreshOpen,todayS,defaultCall};
+window.__imr={S,load,render,refreshOpen,todayS,defaultCall,rereads,lastRead,rl:()=>rlUntil};
 if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",start); else start();
 })();
 
