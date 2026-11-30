@@ -2205,7 +2205,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-11-30T18:28:03Z',fp:'00ec6ed3'};
+window.__mmsBuild={at:'2026-11-30T22:47:10Z',fp:'ded413a1'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -7741,7 +7741,8 @@ const HELP_TOPICS={
     'The MMS asks MISMO Media for a Call for Participation or a release announcement at the right step, on its own. A comment period gets nothing (no press release, no LinkedIn post). While the work is out for comment, MISMO Media is asked to draft and finalize the Final or Candidate Recommendation press release (Draft Now · Post at Publish and Release); it turns Ready to Post when the work reaches Publish and Release. Within half an hour MISMO Media also gets the facts a press release is drafted from: the name, summary, status, license, links and the workgroup’s leaders. When MISMO Media publishes a Call for Participation or a release announcement, the MMS records it on its own (the request marked Done with the link; a Call for Participation also saves its publish date and link on the work request and moves the work on).',
     ['Open MISMO Media to see every request and its status: To Do, In Progress and Done.',
      'Click Open Request Form to copy the request and open the MISMO Media Request Form.',
-     'Click Update to set it to In Progress, add the link, and set it to Done when it is published.'],
+     'Click Update to set it to In Progress, add the link, and set it to Done when it is published.',
+     'No press release needed? On the work request, the facilitator clicks No Press Release Needed and says why. Perry (MISMO staff in the MISMO Media role) approves or declines it on the work request or here, under Asked: No Press Release. He can also click Cancel: No Press Release himself, with a reason, and Bring the Press Release Back if it was a mistake. A canceled press release isn’t asked for again, and MISMO Media is told to close its draft.'],
     ['Press releases: Claude drafts the release in MISMO Media, Perry reviews it, Amy approves who is quoted, and Perry sends the quote request. Every quote is approved by the person quoted. Facilitators don’t need to do anything.','Facilitators can still send any other ask through the MISMO Media Request Form.'],
     [['Open MISMO Media Requests','media'],['MISMO Media Request Form','https://resources.mismo.org/forms/request/']]],
   digest:['Your Daily Digest Email','*',
@@ -9188,6 +9189,11 @@ let mediaBackBusy=false, mediaBackAt=0;
 async function mediaBackApply(list){
   const out={done:0,moved:0};
   for(const a of (list||[])){
+    /* a press release MISMO Media canceled (no press release after all: Nov 30, 2026) is closed here too */
+    if(a&&a.id&&String(a.status||'').toLowerCase()==='canceled'){ const m=(S.media||{})[a.id]; if(!m||m.status==='Canceled'||m.status==='Done') continue;
+      const x=Object.assign({},m,{status:'Canceled',canceled:/^\d{4}-\d{2}-\d{2}$/.test(String(a.canceled||''))?a.canceled:today(),cancelWhy:m.cancelWhy||'Canceled in MISMO Media',canceledBy:'MISMO Media'}); S.media[a.id]=x; await write('media',a.id,x); out.done++;
+      const t0=m.ticket&&S.tickets[m.ticket]; if(t0){ const y=clone(S.tickets[t0.id]||t0); y.prSkip={status:'approved',why:'Canceled in MISMO Media',by:'MISMO Media',at:new Date().toISOString(),decidedBy:'MISMO Media',decidedAt:new Date().toISOString(),note:''}; hist(y,'No press release: canceled in MISMO Media'); await saveTicket(y,'No press release'); }
+      continue; }
     if(!a||!a.id||!/^https?:\/\//i.test(String(a.link||''))||!/^\d{4}-\d{2}-\d{2}$/.test(String(a.published||''))) continue;
     const m=(S.media||{})[a.id]; if(!m||m.status==='Canceled') continue;
     const already=m.status==='Done'&&m.link;
@@ -9210,6 +9216,108 @@ async function mediaBack(){
   catch(e){ console.warn('media back',e); return 'fail'; } finally{ mediaBackBusy=false; } }
 const _runAutoMB=runAutomations;
 runAutomations=async function(){ await _runAutoMB(); try{ await mediaBack(); }catch(e){} };
+/* ---------- No press release (Nov 30, 2026, Jonna) ----------
+   Not every work product needs a press release. The facilitator can say so with No Press Release Needed (from License
+   Designation until it's published), with a reason; MISMO staff in the MISMO Media role (Perry today) approve or
+   decline it. Perry can also cancel one himself, with a reason, from the work request or the MISMO Media Requests page,
+   and bring it back if that was a mistake. A canceled press release request stays in the MMS as Canceled (with who and
+   why), so it isn't asked for again at Comment Period or at Publish and Release; MISMO Media's announcements.json lists
+   it as Canceled so its draft is closed. Data: t.prSkip {status:'asked'|'approved'|'declined'|'restored', why, by, at,
+   decidedBy, decidedAt, note}; the press release request (prId(t)) {status:'Canceled', canceled, cancelWhy, canceledBy}. */
+const PRS_STAGES=['designation','gc-comment','comment','post','gc-publish','release'];
+function prsMedia(t){ return t?((S.media||{})[prId(t)]||null):null; }
+/* who decides: MISMO staff who are also MISMO Media; if nobody is both, MISMO staff */
+function prsApprovers(){ const M=peopleFor('media').filter(p=>p&&personIsStaff(p.name)); return M.length?M:peopleFor('staff'); }
+function prsCanDecide(){ const w=(typeof viewer==='function'?viewer():S.me)||{}; return !!(S.canWrite&&!S.viewAs&&w.name&&prsApprovers().some(p=>sameName(p.name,w.name))); }
+function prsMine(t){ return !!(S.canWrite&&!S.viewAs&&t&&sameName(t.facilitator,S.me&&S.me.name)); }
+function prsCanceled(t){ const m=prsMedia(t); return !!(m&&m.status==='Canceled'); }
+/* a press release still to come for this work: not a practice, a rider or a split parent, and not posted or canceled */
+function prsOpen(t){ const m=prsMedia(t); return !!(t&&t.state==='active'&&!t.practice&&!t.split&&!rmRider(t)&&PRS_STAGES.includes(t.stage)&&!(m&&['Done','Canceled'].includes(m.status))); }
+function prsAsked(t){ return !!(t&&t.prSkip&&t.prSkip.status==='asked'); }
+const prsLink=t=>'https://resources.mismo.org/mms/#wr='+encodeURIComponent(t.id);
+
+async function prsAsk(t0){ const t=S.tickets[t0.id]||t0; if(!prsOpen(t)||prsAsked(t)) return;
+  const names=prsApprovers().map(p=>p.name).join(', ')||'MISMO staff';
+  const v=await modal({title:'No Press Release Needed',text:esc(t.wr+' '+t.name)+'. '+esc(names)+' decide. Until then the press release goes ahead as planned.',ok:'Send to '+names,cancel:'Never Mind',
+    body:fld('Why',ta('why','','For example: a maintenance update with nothing new to announce')),validate:x=>x.why&&x.why.trim()?'':'Say why'});
+  if(!v) return; const x=clone(S.tickets[t.id]||t), b=clone(x), why=v.why.trim();
+  x.prSkip={status:'asked',why,by:S.me.name||'',at:new Date().toISOString()};
+  hist(x,'Asked for no press release',{note:why}); await saveTicket(x,'Sent to '+names,b);
+  const to=prsApprovers().map(p=>p.email).filter(Boolean);
+  if(to.length) queueMail({to,subject:t.wr+' '+t.name+': no press release?',body:(S.me.name||'The facilitator')+' says '+t.name+' doesn’t need a press release.\n\nWhy: '+why+'\n\nApprove or decline it on the work request or on MISMO Media Requests in the MMS: '+prsLink(t),ticket:t.id,kind:'request',key:t.id+'-prskip-'+x.prSkip.at.slice(0,16)});
+  renderAll(); }
+
+/* cancel the press release request (made now as Canceled if it isn't asked for yet, so it never is) */
+async function prsCancelMedia(t,why,who){ const id=prId(t), m=prsMedia(t), now=today();
+  const x=m?Object.assign({},m,{status:'Canceled',canceled:now,cancelWhy:why,canceledBy:who}):{id,ticket:t.id,wr:t.wr,name:t.name,kind:prKind(t),text:'No press release: '+why,status:'Canceled',requested:now,by:who,at:new Date().toISOString(),pressRelease:true,canceled:now,cancelWhy:why,canceledBy:who};
+  S.media[id]=x; await write('media',id,x); }
+
+async function prsDecide(t0,yes){ const t=S.tickets[t0.id]||t0, r=t.prSkip; if(!r||r.status!=='asked'||!prsCanDecide()) return;
+  let note=''; if(!yes){ const v=await modal({title:'Keep the Press Release',text:esc(t.wr+' '+t.name),ok:'Decline',body:fld('Note for '+esc(r.by||'the facilitator'),ta('note','','Why it should have one'))}); if(!v) return; note=(v.note||'').trim(); }
+  const me=S.me.name||'', x=clone(S.tickets[t.id]||t), b=clone(x);
+  x.prSkip=Object.assign({},r,{status:yes?'approved':'declined',decidedBy:me,decidedAt:new Date().toISOString(),note});
+  if(yes){ await prsCancelMedia(t,r.why,me); hist(x,'No press release: '+me+' approved '+(r.by||'the facilitator')+'’s request',{note:r.why}); }
+  else hist(x,me+' declined the request for no press release; it goes ahead',{note});
+  await saveTicket(x,yes?'No press release':'Press release kept',b);
+  const fe=emailOf(r.by)||emailOf(t.facilitator);
+  if(fe) queueMail({to:[fe],subject:t.wr+' '+t.name+': '+(yes?'no press release':'the press release goes ahead'),body:yes?me+' approved it: there won’t be a press release for '+t.name+'.':me+' declined it: the press release for '+t.name+' goes ahead.'+(note?'\n\n'+note:''),ticket:t.id,kind:'request',key:t.id+'-prskipd-'+String(r.at||'').slice(0,16)});
+  renderAll(); }
+
+/* MISMO Media's approver cancels it without being asked */
+async function prsCancel(t0){ const t=S.tickets[t0.id]||t0; if(!prsOpen(t)||!prsCanDecide()) return;
+  const v=await modal({title:'Cancel: No Press Release',text:esc(t.wr+' '+t.name)+'. MISMO Media is told to close the draft, and it isn’t asked for again.',ok:'Cancel the Press Release',cancel:'Keep It',
+    body:fld('Why',ta('why','','For example: a maintenance update with nothing new to announce')),validate:x=>x.why&&x.why.trim()?'':'Say why'});
+  if(!v) return; const why=v.why.trim(), me=S.me.name||'', x=clone(S.tickets[t.id]||t), b=clone(x);
+  await prsCancelMedia(t,why,me);
+  x.prSkip={status:'approved',why,by:me,at:new Date().toISOString(),decidedBy:me,decidedAt:new Date().toISOString(),note:''};
+  hist(x,'No press release: canceled by '+me,{note:why}); await saveTicket(x,'No press release',b);
+  const fe=emailOf(t.facilitator); if(fe&&!sameName(t.facilitator,me)) queueMail({to:[fe],subject:t.wr+' '+t.name+': no press release',body:me+' canceled the press release for '+t.name+'.\n\nWhy: '+why,ticket:t.id,kind:'request',key:t.id+'-prcancel-'+x.prSkip.at.slice(0,16)});
+  renderAll(); }
+
+/* a mistake: the request comes back (before Comment Period it's asked for then, as usual) */
+async function prsRestore(t0){ const t=S.tickets[t0.id]||t0, m=prsMedia(t); if(!m||m.status!=='Canceled'||!prsCanDecide()) return;
+  const ok=await modal({title:'Bring the Press Release Back',text:esc(t.wr+' '+t.name),ok:'Bring It Back',body:'<p style="margin:0">MISMO Media is asked for the press release again'+(['designation','gc-comment'].includes(t.stage)?' when it goes out for comment, as usual.':'.')+'</p>'}); if(!ok) return;
+  const me=S.me.name||'', id=prId(t);
+  if(['designation','gc-comment'].includes(t.stage)){ delete S.media[id]; await Store.del('media',id); }
+  else { const y=Object.assign({},m,{status:'Requested'}); delete y.canceled; delete y.cancelWhy; delete y.canceledBy; S.media[id]=y; await write('media',id,y); if(t.stage==='release') prReady(t); }
+  const x=clone(S.tickets[t.id]||t), b=clone(x); x.prSkip=Object.assign({},x.prSkip||{},{status:'restored',decidedBy:me,decidedAt:new Date().toISOString()});
+  hist(x,'Press release brought back by '+me); await saveTicket(x,'Press release back',b); renderAll(); }
+
+/* ---------- on the work request: the button, the request, the decision ---------- */
+function prsBanner(t){
+  if(prsAsked(t)){ const r=t.prSkip;
+    return '<div class="askb prs-b"><div><div class="eyebrow">Press Release</div><b>'+esc(r.by||'The facilitator')+' asked for no press release</b><div class="muted" style="font-size:12.5px">'+esc(r.why||'')+' · '+esc(fmtS(atDay(r.at)))+'</div></div>'+
+      (prsCanDecide()?'<button class="btn pri" data-prsyes="'+esc(t.id)+'" type="button">Approve: No Press Release</button><button class="btn" data-prsno="'+esc(t.id)+'" type="button">Decline</button>':'<span class="chip warn">Waiting on '+esc(prsApprovers().map(p=>p.name).join(', ')||'MISMO staff')+'</span>')+'</div>'; }
+  if(prsCanceled(t)&&t.state==='active'){ const m=prsMedia(t);
+    return '<div class="askb prs-b"><div><div class="eyebrow">Press Release</div><b>No press release</b><div class="muted" style="font-size:12.5px">'+esc(m.cancelWhy||'')+(m.canceledBy?' · '+esc(m.canceledBy):'')+(m.canceled?' · '+esc(fmtS(m.canceled)):'')+'</div></div>'+
+      (prsCanDecide()?'<button class="btn" data-prsback="'+esc(t.id)+'" type="button">Bring the Press Release Back</button>':'')+'</div>'; }
+  return ''; }
+function prsButton(t){ if(!prsOpen(t)||prsAsked(t)) return '';
+  if(prsCanDecide()) return '<button class="btn sm" data-prscancel="'+esc(t.id)+'" type="button">Cancel: No Press Release</button>';
+  if(prsMine(t)) return '<button class="btn sm" data-prsask="'+esc(t.id)+'" type="button">No Press Release Needed</button>';
+  return ''; }
+const _renderPanelPRS=renderPanel;
+renderPanel=function(){ _renderPanelPRS(); const P=$('#panel'); if(!P||!S.panel||String(S.panel).startsWith('arch:')) return; const t=S.tickets[S.panel]; if(!t||$('.prs-b',P)||$('[data-prsask],[data-prscancel]',P)) return;
+  const grid=$('.pgrid',P), ban=prsBanner(t), btn=prsButton(t);
+  if(ban&&grid) grid.insertAdjacentHTML('beforebegin',ban);
+  if(btn){ const any=$('[data-x="rcancel"],[data-x="cancel"],[data-x="arch"],[data-x="moveto"],[data-x="rclose"]',P);
+    if(any) any.parentElement.insertAdjacentHTML('beforeend',btn); else if(grid) grid.insertAdjacentHTML('beforebegin','<div style="display:flex;gap:6px;flex-wrap:wrap;margin:-8px 0 18px">'+btn+'</div>'); } };
+
+/* ---------- on MISMO Media Requests: what's asked, and a cancel on each press release ---------- */
+const _mediaViewPRS=VIEWS.media;
+VIEWS.media=function(){ let h=_mediaViewPRS();
+  const asked=liveTickets().filter(prsAsked);
+  if(prsCanDecide()) for(const m of Object.values(S.media||{})){ if(!m||m.status==='Done'||m.status==='Canceled'||!m.pressRelease) continue; const t=S.tickets[m.ticket]; if(!t||prId(t)!==m.id||!prsOpen(t)||prsAsked(t)) continue;
+    h=h.replace('data-mform="'+esc(m.id)+'" type="button">Open Request Form</button>','data-mform="'+esc(m.id)+'" type="button">Open Request Form</button><button class="btn sm ghost" data-prscancel="'+esc(t.id)+'" type="button">Cancel: No Press Release</button>'); }
+  if(!asked.length) return h;
+  const rows=asked.map(t=>'<div class="askb prs-b"><div><div class="eyebrow">'+esc(t.wr)+'</div><b>'+esc(t.name)+'</b><div class="muted" style="font-size:12.5px">'+esc(t.prSkip.by||'The facilitator')+' asked for no press release: '+esc(t.prSkip.why||'')+' · '+esc(fmtS(atDay(t.prSkip.at)))+'</div></div>'+
+    (prsCanDecide()?'<button class="btn pri" data-prsyes="'+esc(t.id)+'" type="button">Approve: No Press Release</button><button class="btn" data-prsno="'+esc(t.id)+'" type="button">Decline</button>':'<span class="chip warn">Waiting on '+esc(prsApprovers().map(p=>p.name).join(', ')||'MISMO staff')+'</span>')+'</div>').join('');
+  const sec='<div class="secthead"><h2>Asked: No Press Release</h2><span class="muted" style="font-size:12.5px">'+asked.length+' waiting on '+esc(prsApprovers().map(p=>p.name).join(', ')||'MISMO staff')+'</span></div>'+rows;
+  const i=h.indexOf('<div class="acts">'), j=i<0?-1:h.indexOf('</div></div>',i); return j<0?sec+h:h.slice(0,j+12)+sec+h.slice(j+12); };
+
+document.addEventListener('click',e=>{ const b=e.target&&e.target.closest&&e.target.closest('[data-prsask],[data-prscancel],[data-prsyes],[data-prsno],[data-prsback]'); if(!b||S.viewAs) return;
+  e.preventDefault(); e.stopPropagation(); const d=b.dataset, t=S.tickets[d.prsask||d.prscancel||d.prsyes||d.prsno||d.prsback]; if(!t) return;
+  if(d.prsask) prsAsk(t); else if(d.prscancel) prsCancel(t); else if(d.prsyes) prsDecide(t,true); else if(d.prsno) prsDecide(t,false); else prsRestore(t); },true);
 /* ---------- every MMS email in the branded look (Nov 28, 2026, Jonna: "shouldn't all emails be branded") ----------
    Stage emails and the digest were already branded. Every other email the MMS sends (a new architecture task, a
    facilitator's ask and its answer, IM and AWG decisions, target and comment-period reminders, and the rest) used to
