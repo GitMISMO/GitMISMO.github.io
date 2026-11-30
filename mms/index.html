@@ -2204,7 +2204,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-11-30T02:00:53Z',fp:'d0de7329'};
+window.__mmsBuild={at:'2026-11-30T15:21:51Z',fp:'cb75f09a'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -7616,7 +7616,7 @@ const HELP_TOPICS={
      'In Review: IM Review (IM chair and facilitator), AWG Review (AWG chair and facilitator), License Designation (Jonna).',
      'Comment: {gov} Approval to Comment and Publish (Governance: it also approves publishing if the comment period brings no material or significant changes), Comment Period (website), Post-Comment (facilitator).',
      'Publishing: Publish and Release (MISMO Media and the website). With material or significant changes from comment, the work goes back to In Work and comes through Post-Comment again.'],
-    ['Steps that move on their own: Call for Participation when MISMO Media publishes it, Kickoff Meeting from Meeting Trackers, IM to AWG, AWG to License Designation, and Comment Period to Post-Comment when the period ends.','The Resource Center has a clickable version of this path with what happens at each step.'],
+    ['Steps that move on their own: Call for Participation when MISMO Media publishes it, the new group’s name and its Kickoff Meeting from Meeting Trackers, IM to AWG, AWG to License Designation, and Comment Period to Post-Comment when the period ends.','The Resource Center has a clickable version of this path with what happens at each step.'],
     [['Open the Step-by-Step Path','rc:flow']]],
   queue:['My Queue: What’s Waiting on You','facilitator staff approver media pm website',
     'My Queue lists every work request where it is your turn, oldest and most overdue first.',
@@ -7994,7 +7994,7 @@ const FLOW_IF={cfp:'if requested',kickoff:'if a new group'};
 const RC2_STAGE_HOW={
   approved:['Work approved in the Initiative Hub starts on its own, on the Hub’s size, with the Target to Submit to IM at the halfway point. Work added by hand: set the start date, size and target with Start Work.','The facilitator or MISMO staff can still ask for a Call for Participation from the work request.'],
   cfp:['Write and publish the Call for Participation.','MISMO Media gets the request, with the facts for the press release, on its own. Once MISMO Media publishes it, the MMS records the publish date and the link and moves the work back to In Work on its own; MISMO staff can still record it by hand.'],
-  kickoff:['Hold the new group’s kickoff meeting, after its Call for Participation. Work in an existing group skips this step.','The MMS records the kickoff from the group’s first meeting in Meeting Trackers and moves the work to In Work. The facilitator can also record it by hand.'],
+  kickoff:['Hold the new group’s kickoff meeting, after its Call for Participation. Work in an existing group skips this step.','When MISMO staff add the new group in Meeting Trackers under the facilitator, the MMS changes the work request’s Workgroup to it on its own (with a line in History). The MMS records the kickoff from the group’s first meeting in Meeting Trackers and moves the work to In Work. The facilitator can also record it by hand.'],
   work:['Build the work product and keep the target date current.','Reminders before the target and when it passes.'],
   aireview:['Finish any Architecture Help, submit for AI Review, make the fixes, then send it to IM.','Claude reviews it in minutes and lists fixes and suggestions.'],
   im:['The facilitator runs the Reference Model QC and sends it to IM. On the IM call, Colleen and Erin agree with or correct the draft for each row and record IM’s decision.','Approved goes to AWG on its own; returned goes back to the facilitator.'],
@@ -9318,8 +9318,37 @@ async function pubGovLegacy(t){
   else if(v.out==='Not Approved'){ x.sub=''; await move(x,'work',{text:g+' did not approve publishing ('+fmt(d)+'); back to In Work',note:v.note}); }
   else { hist(x,g+' deferred the decision to publish ('+fmt(d)+')',{note:v.note}); await saveTicket(x,'Decision recorded',clone(t)); } }
 
+/* ---------- the new group's name, from Meeting Trackers (Nov 29, 2026: Jonna) ----------
+   After a Call for Participation, MISMO staff add the new group (a task force, say) in Meeting Trackers under the
+   facilitator. The MMS notes the facilitator's groups there when the work reaches Call for Participation; the first new
+   one that shows up under that facilitator becomes the work request's Workgroup, with a line in History. Several new ones
+   at once: the one whose name is closest to the work request's, or none (then staff change it on the Details tab).
+   Work done in an existing group never gets a new group, so nothing changes. */
+function mtFacGroups(t,G){ return Object.keys(G||{}).filter(k=>{ const g=G[k]; return g&&!g.removed&&!g.archived&&sameName(g.fac,t.facilitator); }); }
+function mtNewGroup(t,src){ const G=src&&src.mt&&src.mt.groups; if(!G||!t.cfp||!Array.isArray(t.cfp.mtBefore)) return null;
+  const before=new Set(t.cfp.mtBefore), cur=gnorm(t.workgroup);
+  const used=new Set(liveTickets().filter(x=>x.id!==t.id).map(x=>gnorm(x.workgroup)).filter(Boolean));
+  const L=mtFacGroups(t,G).filter(k=>!before.has(k)&&gnorm(G[k].name)!==cur&&!used.has(gnorm(G[k].name))).map(k=>({k,name:G[k].name}));
+  if(L.length<=1) return L[0]||null;
+  const A=new Set(mtWords(t.name+' '+(t.product||''))); let best=null, bs=0;
+  L.forEach(g=>{ const B=new Set(mtWords(g.name)); let c=0; A.forEach(w=>{ if(B.has(w)) c++; }); const sc=c/((A.size+B.size-c)||1); if(sc>bs){ bs=sc; best=g; } });
+  return bs>=.2?best:null; }
+async function mtGroupSet(t0,name,how){ const t=S.tickets[t0.id]||t0; if(!name||gnorm(name)===gnorm(t.workgroup)) return false;
+  const x=clone(t), b=clone(t), was=x.workgroup||''; x.workgroup=name;
+  hist(x,'Workgroup set to '+name+(how?' '+how:'')+(was?' (was '+was+')':'')); await saveTicket(x,'Workgroup updated',b); return true; }
+let mtGroupBusy=false;
+async function mtGroupSweep(){
+  if(mtGroupBusy||S.mode!=='relay'||!S.canWrite||S.viewAs||S.tour||!S.isStaff) return;
+  const L=liveTickets().filter(t=>t.state==='active'&&t.cfp&&t.cfp.needed&&['cfp','kickoff'].includes(t.stage)&&t.facilitator); if(!L.length) return;
+  mtGroupBusy=true;
+  try{ const src=await loadDigestSources(); const G=src&&src.mt&&src.mt.groups; if(!G) return;
+    for(const t of L){
+      if(!Array.isArray(t.cfp.mtBefore)){ const x=clone(t); x.cfp=Object.assign({},x.cfp,{mtBefore:mtFacGroups(t,G),mtAt:today()}); await saveTicket(x); continue; }   /* what the facilitator had before */
+      const g=mtNewGroup(t,src); if(g) await mtGroupSet(t,g.name,'from Meeting Trackers: the new group added there under '+t.facilitator); } }
+  catch(e){ console.warn('workgroup sweep',e); } finally{ mtGroupBusy=false; } }
+
 const _runAutoP2=runAutomations;
-runAutomations=async function(){ await _runAutoP2(); try{ await processV2Save(); }catch(e){} try{ await kickoffMailFix(); }catch(e){} try{ await kickoffSweep(); }catch(e){} };
+runAutomations=async function(){ await _runAutoP2(); try{ await processV2Save(); }catch(e){} try{ await kickoffMailFix(); }catch(e){} try{ await mtGroupSweep(); }catch(e){} try{ await kickoffSweep(); }catch(e){} };
 /* ---------- The member package for a comment period (Nov 29, 2026: Erin, v3.6.4) ----------
    A comment period can go out in two packages: the non-member download (Choose the Files for Comment: the MMS posts it
    on the website behind Non-Member Access) and, when members get more, the member package (the full Reference Model
