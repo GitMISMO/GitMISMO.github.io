@@ -76,6 +76,7 @@ const noErrors = (errs) => expect(!errs.length, 'Page errors:\n' + errs.join('\n
     expect(opts.limit.hits === 1, 'the relay was called ' + opts.limit.hits + ' times while it said rate limited (expected 1)');
     expect(st.limited, 'the page did not pause after the 429');
     expect(/save shortly/.test(st.note), 'no quiet line saying it will save shortly: ' + JSON.stringify(st));
+    expect(!/github|relay|limit/i.test(st.note), 'the quiet line names something in the background (CN-120): ' + JSON.stringify(st));
     expect(!st.ok && !st.err, 'the save finished or failed during the pause: ' + JSON.stringify(st));
     expect(!(opts.puts || []).length, 'something was sent during the pause');
     await s.page.waitForTimeout(6000);

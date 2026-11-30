@@ -132,6 +132,12 @@ The desk sends no email of its own.
   back. A new save must go through `__deskKeep` too. If the desk opens during a pause it says so and opens on its own.
   The desk has no GitHub jobs that use a MISMOGH key. Browser checks 3 and 4 in `tests/run.js` force a 429 and count
   re-reads.
+- Background problems are never shown to staff (Nov 30, 2026, CN-120): no pop-up, banner or toast about a flow, a feed, a
+  GitHub job, the relay or GitHub's hourly limit, storage or an automatic check. Jonna hears about those from the Failure
+  Watcher, and they belong on a System Health page (the desk has none yet; until it does, any such line shows only to
+  Jonna, as one quiet line in Settings). The desk keeps only messages about the person's own action (a save that didn't
+  go through, a file they picked, the quiet `#rl-note` "Your change is kept here and will save shortly"), worded calmly
+  and never naming GitHub, the relay, flows, jobs or feeds. Browser check 3 fails if `#rl-note` names one.
 - Plain language and Title Case headings; squared-off buttons and tags, never pills; no big empty spaces.
 
 ## Safety Net

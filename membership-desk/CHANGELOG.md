@@ -2,6 +2,7 @@
 
 One line per change people would notice, newest first.
 
+- 2026-11-30: Background problems now show on System Health instead of pop-ups: the line about a save that's waiting no longer names GitHub (CN-120).
 - 2026-11-29: Saves wait out GitHub's hourly limit instead of failing: a change is kept on the page and saves on its own a few minutes later (CN-117).
 - 2026-11-26: Masthead matches the other MISMO tools.
 - 2026-11-25: The browser's Back button works: it goes to the last page you were on and closes an open panel first. It never undoes a change.
