@@ -693,7 +693,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
   window.__deskLimited=()=>Date.now()<until;
   function note(){let n=document.getElementById("rl-note");if(!waiting){if(n)n.hidden=true;return;}
     if(!n){n=document.createElement("div");n.id="rl-note";n.setAttribute("role","status");n.style.cssText="position:fixed;left:16px;bottom:14px;z-index:2147483640;max-width:calc(100vw - 32px);background:var(--panel,#fff);color:var(--ink,#06202f);border:1px solid var(--line,#d5dee6);border-radius:6px;padding:7px 12px;font-size:13px;box-shadow:0 4px 14px rgba(6,32,47,.14)";document.body.appendChild(n);}
-    n.textContent="GitHub is busy for a few minutes. Your change is kept here and will save shortly. Keep this tab open.";n.hidden=false;}
+    n.textContent="Your change is kept here and will save shortly. Keep this tab open.";n.hidden=false;}
   /* run a save; if it hits the limit, keep it and send it again once the pause is over (as many times as it takes). Saves go one
      after another, so an Undo never overtakes the set-up it undoes. */
   const run=async fn=>{for(;;){try{return await fn();}catch(e){if(!isLim(e))throw e;waiting++;note();
@@ -754,7 +754,7 @@ async function load(){say("Opening the Membership Desk…","Loading what's waiti
     const [T,S,C,Dn,I,AP,CUd,PPd]=await Promise.all(["todos","square","cases","done","invoices","applications","contactupdates","people"].map(p=>get(p).catch(e=>{console.error(e);return {data:null,err:e};})));
     if(!T.data&&!S.data&&T.err&&S.err){say("The Membership Desk couldn't load","Please refresh. If it keeps happening, email Jonna.");return;}
     /* if the finished list does not load, stop rather than show finished set-ups as still to do (Doss Docs came back on the To Do this way; Jonna, Nov 25, 2026) */
-    if([T,S,C,Dn,I,AP,CUd,PPd].some(x=>x&&x.err&&window.__deskIsLimit(x.err))){say("GitHub is busy for a few minutes","The Membership Desk opens on its own shortly. Keep this tab open.");setTimeout(load,window.__deskWaitMs());return;}
+    if([T,S,C,Dn,I,AP,CUd,PPd].some(x=>x&&x.err&&window.__deskIsLimit(x.err))){say("Opening the Membership Desk…","It opens on its own in a few minutes. Keep this tab open.");setTimeout(load,window.__deskWaitMs());return;}
     if(!Dn||Dn.err||!Dn.data){say("The Membership Desk couldn't load","Please refresh. If it keeps happening, email Jonna.");return;}
     const t=T.data||{},s=S.data||{},items=((Dn.data&&Dn.data.items)||[]).filter(x=>!x.undone),doneIds=new Set(items.map(x=>x.id));
     /* a set-up marked done before it had an Aptify ID still counts once the ID arrives (Jonna, Nov 7, 2026) */
@@ -1280,7 +1280,7 @@ notes:["<b>Sent one by mistake?</b> Open it and select Withdraw This Update whil
   ["Where do I find the order number?","It's the ID of the membership order you created in Aptify for this set-up."],
   ["Do I need the Person ID?","Only if you added a new person record in Aptify for this set-up. Otherwise leave it blank."],
   ["Something's on Your To Do that shouldn't be.","Email Jonna with the company name. Nothing here is deleted; she'll close it out."],
-  ["It says GitHub is busy and my change will save shortly.","Every MISMO app saves through the same GitHub account, which allows so many saves an hour. When it's used up, the desk keeps your change on the page and saves it on its own when GitHub is ready again, usually within a few minutes. Nothing is lost or undone. Keep the tab open until the line at the bottom goes away."],
+  ["It says my change will save shortly.","Every MISMO app saves through the same shared account, which allows so many saves an hour. When it's used up, the desk keeps your change on the page and saves it on its own when it's ready again, usually within a few minutes. Nothing is lost or undone. Keep the tab open until the line at the bottom goes away."],
   ["I can't sign in.","Use your own MISMO sign-in, the one Jonna set up for you. If it still won't let you in, email Jonna."],
   ["Who can see what I enter?","The MISMO team in Member 360 and MISMO Money, with your name and the time on each set-up. Aptify stays the record."]]}];
 let hcur="start";
