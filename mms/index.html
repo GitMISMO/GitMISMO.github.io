@@ -2191,7 +2191,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-11-30T00:03:52Z',fp:'c7352a66'};
+window.__mmsBuild={at:'2026-11-30T01:08:44Z',fp:'f9f8001a'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -6404,7 +6404,10 @@ async function cpEdit(t){ const c=cpCardOf(t), raw=t.cpCard||{};
     fld('Non-Member Access: Download Link',inp('nonmember',raw.nonMember||cpAutoNonMember(t),'https://…'),(!raw.nonMember&&cpAutoNonMember(t)?'Filled in from the file posted on the website. ':'')+'The file non-members get after they sign the Proposed (open for comment) license form.'),
     validate:x=>{ for(const k of ['member','nonmember']){ const u=(x[k]||'').trim(); if(u&&!/^https:\/\//i.test(u)) return 'Links start with https://'; } return ''; }});
   if(!v) return; const x=clone(t), b=clone(t);
-  x.cpCard={title:(v.title||'').trim(),text:(v.text||'').trim().slice(0,CP_TEXT_MAX),nonMember:(v.nonmember||'').trim(),by:S.me.name||'',at:today()};
+  /* CN-113 (Nov 29, 2026): the box is filled in with the automatic link; saving it unchanged must not freeze it (WR2026_01 kept
+     the old download page after the Files for Comment changed). Only a link someone typed that differs from it is kept. */
+  const typed=(v.nonmember||'').trim(), auto=cpAutoNonMember(t);
+  x.cpCard={title:(v.title||'').trim(),text:(v.text||'').trim().slice(0,CP_TEXT_MAX),nonMember:typed&&typed!==auto?typed:'',by:S.me.name||'',at:today()};
   x.links=Object.assign({},x.links,{resourceLibrary:(v.member||'').trim()});
   hist(x,'Comment Period card '+(raw.text?'updated':'written')); await saveTicket(x,'Card saved',b);
   if(typeof publishFeed==='function') try{ publishFeed(); }catch(e){}
@@ -7672,9 +7675,9 @@ const HELP_TOPICS={
     ['MISMO staff do the comment period and publishing steps (Nov 29, 2026): only MISMO staff (the Website Admin, Jonna, Perry and the rest of the MISMO Staff list) set or change the comment dates, choose and post the Files for Comment, the member package and the non-member download, ask for or add the Resource Library entry or link, post the card, open it for comment and Mark Published. Facilitators see these read-only, with one line saying MISMO staff do this step, and the MMS refuses a facilitator’s save of any of them. A comment period opens only once it has its Resource Library link, so members can open it when non-members can.',
      'Facilitators prepare: put the Comment Period (IPR) boilerplate language in the work product files and add them to Files, click Draft the Card (write the title and what the card says) and Suggest the Files for Comment (tick the files for non-members, any member package, and the Resource Library category). Both show on the card as Waiting for MISMO staff, and the next move is MISMO staff’s.',
      'Each work request gets a Comment Period Card, the card people see on mismo.org while it is open for comment. From License Designation on, it shows on the Overview. MISMO staff click Write the Card (or Edit the Card; it starts from the facilitator’s draft), check the title and what the card says, then click Save the Card. Then staff Choose the Files for Comment (the facilitator’s suggestion is ticked already): tick the files that go out for comment (several files that add up to 20 MB or less are zipped into one download, and the zip is saved to Files too; a bigger set, such as Reference Model artifacts, goes out as separate downloads listed on one download page, up to 95 MB a file). The MMS checks each Word, Excel and PDF file for the Comment Period language first and says which ones don’t have it. Leave the [INSERT DATE] in the Comment Period language as it is: the MMS fills in that day’s date in the Word and Excel files it posts (the files in Files stay as they are). Files over 15 MB, and .xlsb files, are too big for the MMS to open: it lists them so you can check their Comment Period language and type in the date yourself. Posting a big set takes a few minutes; keep the tab open until it says Posted. After the comment period, the Overview has a Final Files section: put the designated license’s boilerplate language in the files (in place of the Comment Period language), add them to Files, then Choose the Final Files. The MMS checks each Word, Excel and PDF file for that license language, marks them Final on the Files tab, and Mark Published (MISMO staff) posts them as the public files unless other files are chosen there. Choose the Files for Comment posts the file as the non-member download, and once Governance has approved it for comment, the Website Admin is emailed (Jonna copied) to make the Resource Library entry and put its link in. Draft with AI writes a brief description of what the work product is and that it’s in a 30-day comment period, from the work request, its reviews and its files; edit it or keep it. Saving the card is the approval: that text is what the website shows, and the website adds the member and non-member download. The Resource Library link and the non-member download fill in on their own when the MMS already has them.',
-     'If members get more than non-members (the full Reference Model package, say), MISMO staff click Choose the Member Package on the card and tick those files (the facilitator can suggest them). Nothing is posted; the Website Admin makes the Resource Library entry with them. Without one, members get the same files as non-members.',
+     'If members get more than non-members (the full Reference Model package, say), MISMO staff click Choose the Member Package on the card and tick those files (the facilitator can suggest them). Nothing is posted; the Website Admin makes the Resource Library entry with them. Without one, members get the same files as non-members. The public comment folder on resources.mismo.org only ever holds the non-member download and its page: anything else there (the rest of an earlier posting, a file in the member package) is moved to the MMS archive, never deleted.',
      'Members click Member Access on the card and open the work product in the Resource Library. They do not use the MMS.',
-     'Non-members click Non-Member Access, sign the Proposed (open for comment) license form, and then get the download.',
+     'Non-members click Non-Member Access, sign the Proposed (open for comment) license form, and then get the download. The download is the Files for Comment MISMO staff posted last; when they change the files, the card follows on its own. Type a different link on the card only to use another download.',
      'Still needed on the card lists anything missing: the card text, the Resource Library link or the non-member download.',
      'Comments sent through the website’s comment form land on the work request, under Comments Received.',
      'For each comment, click Record Disposition and choose Accepted, Accepted with Changes, Not Accepted, or Duplicate or Out of Scope, with the reason (a reason is required for Not Accepted). Comments Received shows how many still need one.',
@@ -8647,13 +8650,22 @@ async function cpfChoose(t){
       else { await needLibs(); const z=new JSZip(); const used={}; for(const g of got){ let n=g.file.name; while(used[n.toLowerCase()]) n=n.replace(/(\.[^.]*)?$/,m=>' (2)'+m); used[n.toLowerCase()]=1; z.file(n,g.bytes); }
         u8=await z.generateAsync({type:'uint8array',compression:'DEFLATE'}); label=(pubTitle(t)+' - Comment Period').replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim().slice(0,120)+'.zip'; name=wpFileName(label);
         try{ if(typeof ssUpload==='function') await ssUpload(t,[new File([u8],label,{type:'application/zip'})]); }catch(e){} }
-      posts=[{name:label,file:name,u8}]; url=cpfUrl(t,name); }
+      posts=[{name:label,file:name,u8}]; url=cpfUrl(t,name);
+      /* CN-113: the folder's page lists only what non-members get (the old page listed a superseded set) */
+      posts.push({name:pubTitle(t)+': Comment Period Files',file:'index.html',u8:new TextEncoder().encode(cpfPage(t,[{name:label,file:name,bytes:u8.length}]))}); }
     for(const p of posts){ if(p.u8.length>CPF_EACH) throw new Error(p.name+' is over '+cpfMB(CPF_EACH)); const zb=wpZipBad(p.file,p.u8); if(zb) throw new Error(p.name+' '+zb); }
     const key=Date.now().toString(36)+Math.random().toString(36).slice(2,6), ns=posts.map(p=>Math.max(1,Math.ceil(p.u8.length/WP_PIECE))), all=ns.reduce((a,n)=>a+n,0); let sent=0;
     for(const [fi,p] of posts.entries()) for(let i=0;i<ns[fi];i++){ wpSay('Posting '+(posts.length>1?p.name+' ('+(fi+1)+' of '+posts.length+')':label)+': '+Math.round(sent/all*100)+'%. Keep this tab open'+(all>60?'; this takes a few minutes.':'.')); await wpPut('wpup-'+key+'-'+fi+'-'+i,{c:wpB64(p.u8.subarray(i*WP_PIECE,(i+1)*WP_PIECE))}); sent++; }
-    await write('wpqueue',key,{key,ticket:t.id,id:'comment',fileOnly:'comment/'+wrDir,product:{},files:posts.map((p,fi)=>({name:p.name,file:p.file,bytes:p.u8.length,chunks:ns[fi]})),status:'ready',at:new Date().toISOString(),by:(S.me&&S.me.name)||''});
-    const x=clone(S.tickets[t.id]||t), b=clone(x); x.cpFile={name:label,file:name,path:got.length===1?got[0].f.p:'',parts:got.length>1?got.map(g=>g.f.n):undefined,url,bytes:sep?sum:posts[0].u8.length,
-      files:sep?posts.filter(p=>p.file!=='index.html').map(p=>({name:p.name,file:p.file,url:cpfUrl(t,p.file),bytes:p.u8.length})):undefined,at:new Date().toISOString(),by:(S.me&&S.me.name)||''};
+    /* CN-113: keep lists what non-members get; the MMS Robot moves anything else in the folder to the MMS archive */
+    await write('wpqueue',key,{key,ticket:t.id,id:'comment',fileOnly:'comment/'+wrDir,product:{},files:posts.map((p,fi)=>({name:p.name,file:p.file,bytes:p.u8.length,chunks:ns[fi]})),keep:posts.map(p=>p.file),status:'ready',at:new Date().toISOString(),by:(S.me&&S.me.name)||''});
+    const x=clone(S.tickets[t.id]||t), b=clone(x), was=x.cpFile, oldAuto=cpAutoNonMember(x), oldDir=cpfDirOf(was&&was.url);
+    if(oldDir&&oldDir!=='comment/'+wrDir) try{ await cpfTidy(x,oldDir,[]); }catch(e){}   /* an earlier posting in another folder comes off the public site too */
+    /* CN-113: a saved non-member link that was the automatic one (the old file or page) gives way to the new file */
+    const savedNM=String((x.cpCard&&x.cpCard.nonMember)||'').trim(), staleNM=savedNM&&(savedNM===oldAuto||savedNM===(was&&was.url)||savedNM.startsWith(CPF_BASE));
+    if(staleNM) x.cpCard=Object.assign({},x.cpCard,{nonMember:''});
+    x.cpFile={name:label,file:name,path:got.length===1?got[0].f.p:'',parts:got.length>1?got.map(g=>g.f.n):undefined,url,bytes:sep?sum:posts[0].u8.length,
+      files:sep?posts.filter(p=>p.file!=='index.html').map(p=>({name:p.name,file:p.file,url:cpfUrl(t,p.file),bytes:p.u8.length})):undefined,pageEnd:(t.dates&&t.dates.commentEnd)||'',at:new Date().toISOString(),by:(S.me&&S.me.name)||''};
+    if(staleNM) hist(x,'Non-member download changed from '+savedNM+' to '+url+' (the card had kept the earlier automatic link)');
     hist(x,(sep?'Files for comment posted as '+got.length+' separate downloads ('+cpfMB(sum)+') on one download page: '+got.map(g=>g.f.n).join(', '):got.length>1?'Files for comment zipped and chosen: '+got.map(g=>g.f.n).join(', '):'File for comment chosen: '+label)+' (posted as the non-member download)'+(off.length?'; posted without the Comment Period language in '+off.length+' file'+(off.length===1?'':'s'):'')+(skipped.length?'; too big to check here: '+skipped.join(', '):'')+(dated?'; the IPR “published on” date filled in as '+day:'')); await saveTicket(x,'File posted',b);
     wpSay(sep?'Posted. The download page with all '+got.length+' files is the non-member download within half an hour (the big files can take a little longer).':'Posted. It’s the non-member download within half an hour.','ok');
     try{ await cpfNotice(S.tickets[t.id]||x); }catch(e){}
@@ -9307,6 +9319,38 @@ const _queueMailCpm=queueMail;
 queueMail=async function(m){ try{ if(m&&/-rlneeded$/.test(String(m.key||''))&&m.ticket){ const t=S.tickets[m.ticket], F=t?cpmFiles(t):[];
       if(F.length) m=Object.assign({},m,{body:String(m.body||'').replace('Please make its Resource Library entry and put the link in the MMS.','Please make its Resource Library entry with the member package below and put the link in the MMS.')+'\n\nMember package (for the Resource Library entry; the file above is the non-member download):\n'+F.map(f=>f.n+'\n  '+ssUrl(f)).join('\n')}); } }catch(e){}
   return _queueMailCpm(m); };
+/* ---------- The public comment folder holds only what non-members get (CN-113, Nov 29, 2026: Jonna) ----------
+   WR2026_01 kept all seven Reference Model files in its public folder (work-products/comment/<folder>/) after the
+   non-member download became a zip of two, with a page that listed them all and the old end date. Now:
+   - every posting tells the MMS Robot what the folder keeps (the non-member download and its page); anything else
+     there is moved to the MMS archive (the private mms-data repository, branch "archive", work-products/<folder>/),
+     never deleted, and then taken off the public site;
+   - choosing a member package does the same, so nothing members-only is left in the public folder;
+   - when the comment period's end date changes, the folder's page is posted again with the new date. */
+function cpfDirOf(u){ const m=String(u||'').match(/^https:\/\/resources\.mismo\.org\/work-products\/(comment\/[A-Za-z0-9_.-]+)\//); return m?m[1]:''; }
+/* the files of the current non-member download, plus its page */
+function cpfKeep(t){ const F=t&&t.cpFile; if(!F||!F.url||F.off) return []; const k=(F.files&&F.files.length)?F.files.map(f=>f.file):[F.file||fileOf(F.url)];
+  return k.filter(Boolean).concat('index.html'); }
+async function cpfTidy(t,dir,keep){ if(!dir) return false;
+  const key='tidy-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  await write('wpqueue',key,{key,ticket:t.id,id:'comment',fileOnly:dir,product:{},files:[],keep:keep||[],status:'ready',at:new Date().toISOString(),by:(S.me&&S.me.name)||''}); return true; }
+/* a member package chosen: anything in the public folder that isn't the non-member download comes off */
+const _cpmChooseFolder=cpmChoose;
+cpmChoose=async function(t){ const before=JSON.stringify((S.tickets[t.id]||t).cpMember||null); await _cpmChooseFolder(t); const y=S.tickets[t.id]; if(!y) return;
+  if(JSON.stringify(y.cpMember||null)===before||!cpmFiles(y).length) return; const dir=cpfDirOf(y.cpFile&&y.cpFile.url); if(!dir) return;
+  try{ await cpfTidy(y,dir,cpfKeep(y)); const x=clone(y), b=clone(y); hist(x,'Public comment folder ('+dir+') set to keep only the non-member download; anything else there goes to the MMS archive'); await saveTicket(x,'',b); }catch(e){} };
+/* the comment period's end date changed after posting: post the folder's page again with the new date */
+async function cpfRepage(t){ const F=t.cpFile, d=t.dates||{}, dir=cpfDirOf(F&&F.url); if(!dir||F.off||!d.commentEnd) return false;
+  const files=(F.files&&F.files.length)?F.files.map(f=>({name:f.name,file:f.file,bytes:f.bytes||0})):[{name:F.name,file:F.file||fileOf(F.url),bytes:F.bytes||0}];
+  const u8=new TextEncoder().encode(cpfPage(t,files)), key='page-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  await wpPut('wpup-'+key+'-0-0',{c:wpB64(u8)});
+  await write('wpqueue',key,{key,ticket:t.id,id:'comment',fileOnly:dir,product:{},files:[{name:pubTitle(t)+': Comment Period Files',file:'index.html',bytes:u8.length,chunks:1}],keep:cpfKeep(t),status:'ready',at:new Date().toISOString(),by:(S.me&&S.me.name)||''});
+  const x=clone(S.tickets[t.id]||t), b=clone(x); x.cpFile=Object.assign({},x.cpFile,{pageEnd:d.commentEnd}); hist(x,'Comment period download page posted again: open for comment until '+fmt(d.commentEnd));
+  await saveTicket(x,'',b); return true; }
+function cpfNeedsRepage(t){ const F=t&&t.cpFile, d=(t&&t.dates)||{}; return !!(t&&t.state==='active'&&['comment','post'].includes(t.stage)&&F&&F.url&&!F.off&&F.pageEnd&&d.commentEnd&&F.pageEnd!==d.commentEnd&&cpfDirOf(F.url)); }
+const _runAutoCPFolder=runAutomations;
+runAutomations=async function(){ await _runAutoCPFolder(); if(!S.canWrite||!S.isStaff||S.viewAs) return;
+  for(const t of allTickets()) if(cpfNeedsRepage(t)) try{ await cpfRepage(t); }catch(e){} };
 /* ---------- No "Part A" / "Part B" in public (Nov 29, 2026: Jonna) ----------
    Parts and deliverables (WR2027_07-A, "… - Part B") are how MISMO keeps track inside the MMS: what moves separately or
    gets its own license. The public only ever sees the work product's own name: on the comment card, the website's Open
