@@ -486,10 +486,14 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
     $("rail-upd-t").textContent = new Date(at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
     $("rail-upd").hidden = false;
   }
+  /* CN-120 (Jonna, Nov 30, 2026): no pop-ups, banners or toasts to staff about problems in the background. The desk
+     only says what happened to the page the person opened, calmly, and never names GitHub, the relay, flows, jobs or
+     feeds. The hourly limit and late or failed parts show on the System Health pages of the tools that make them
+     (MISMO Money for the desk's files, the CMS for Certification Completions) and in the Failure Watcher. */
   function failSay(tab, e) {
-    var who = e && e.rateLimited ? "MISMO's tools have reached GitHub's hourly limit, so this is waiting a few minutes. It will load on its own at " + new Date(e.until).toLocaleTimeString("en-US", { timeStyle: "short" }) + "; nothing to do."
+    var who = e && e.rateLimited ? "This page is taking a short pause and will load on its own at " + new Date(e.until).toLocaleTimeString("en-US", { timeStyle: "short" }) + ". Nothing is lost and there is nothing to do."
       : tab === "certs" && e && e.status === 403 ? "Your account does not have access to Certification Completions yet. Ask Jonna Critchley to add it."
-      : "This could not be loaded just now. Reload the page in a minute; if it keeps happening, tell Jonna Critchley.";
+      : "This page could not be opened just now. Reload it in a minute; if it keeps happening, let Jonna Critchley know.";
     $("v-" + tab).innerHTML = '<div class="card"><div class="empty">' + esc(who) + "</div></div>";
   }
 
@@ -1268,7 +1272,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
       "<h2>Sponsorships</h2><p>Every summit, AI webinar and workgroup sponsorship MISMO has been paid for, for accrual: the sponsor, what it is, the Aptify order, what was paid and when, and when it is earned. A summit sponsorship is earned in the month the summit is held (the month it ends, if it runs into the next), and a series sponsorship is split evenly over that year&rsquo;s three summits. An AI webinar is earned in the month it is held, and MISMO keeps half (MBA gets the other half, as Accounting books it). A workgroup sponsorship is earned evenly over the months it runs (the last month takes any leftover cents). The tiles split what is still to earn in two: what is left on sponsorships that are running, and sponsorships paid ahead that have not started yet. Pick a type, or open one to see it month by month and by fiscal year. Workgroup sponsorships ordered in Aptify but not paid yet are listed apart. Summit dates come from MISMO Money&rsquo;s own summit records; a summit it does not have yet (such as next year&rsquo;s) takes the dates Summit HQ publishes with its agenda, read every morning, or failing that dates MISMO has confirmed. Until a summit&rsquo;s dates are published, its sponsorships say the date is not set yet and count as still to earn. Pick a month or a fiscal year at the top to see only the sponsorships earned in it and how much each earns there (the Earned In column and tile take the place of Earned Through); All Time (the default) shows every one.</p>" +
       "<h2>The Back Button</h2><p>The browser&rsquo;s Back button goes to the last page you were on and closes an open panel first; it never undoes a change. Forward goes again.</p>" +
       "<h2>When It Is Brought Up to Date</h2><p>Every morning, from MISMO Money, Member 360 and the CMS. Each tab says when its copy was made, and Last Updated at the foot of the left menu, above Dark Mode, shows when the desk was last brought up to date. Download for Excel saves what the list shows, with every page, as a spreadsheet file.</p>" +
-      "<h2>When It Says It Is Waiting</h2><p>All of MISMO&rsquo;s tools share one GitHub account, which allows so many reads an hour. If they reach that limit, the desk says it is waiting and when it will load, then loads on its own a few minutes later. Nothing is lost; there is nothing to do.</p>";
+      "<h2>When It Says It Is Waiting</h2><p>Now and then a page takes a short pause before it opens. The desk says so and the time it will open, then opens it on its own a few minutes later. Nothing is lost; there is nothing to do. Problems behind the scenes are never shown here as pop-ups: MISMO already hears about them and looks after them.</p>";
   }
 
   /* ---- tabs ---- */

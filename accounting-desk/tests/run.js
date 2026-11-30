@@ -75,7 +75,8 @@ const noErrors = errs => expect(!errs.length, 'Page errors:\n' + errs.join('\n')
   await check("GitHub's hourly limit: a 429 pauses reads, then the page loads on its own", async () => {
     const s = await open(opts({ hash: '#close', limit: 1, resetMs: 5000, wait: 2500 }));
     const say = () => s.page.evaluate(() => document.getElementById('v-close').textContent);
-    expect(/hourly limit/.test(await say()), 'Monthly Close should say it is waiting for the hourly limit: ' + (await say()).slice(0, 200));
+    expect(/short pause/.test(await say()), 'Monthly Close should say calmly that it is taking a short pause: ' + (await say()).slice(0, 200));
+    expect(!/github|relay|limit|flow|job|feed/i.test(await say()), 'the waiting line should not name GitHub, the relay, limits, flows, jobs or feeds (CN-120): ' + (await say()).slice(0, 200));
     expect(s.relay.calls === 1, 'during the pause no other relay reads should go out (the quiet load of the other tabs too): ' + s.relay.calls + ' reads');
     await s.page.click('.hq nav button[data-hq="invoices"]'); await s.page.waitForTimeout(500);
     await s.page.click('.hq nav button[data-hq="close"]'); await s.page.waitForTimeout(500);

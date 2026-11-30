@@ -27,7 +27,8 @@ with a pretend sign-in and a pretend relay serving `tests/sample-data.json`, so 
 3. The browser's Back button: two menu pages and Back returns to the first, Forward goes again, Back closes an open
    details panel and stays on the page, a panel closed with its X leaves no step behind, and no page errors.
    The harness serves `/assets/back.js` from the live copy (set `MISMO_BACK=<file>` to try a local one).
-4. GitHub's hourly limit: a forced 429 (`open({ limit: 1 })` in the harness) shows the waiting line, sends no other
+4. GitHub's hourly limit: a forced 429 (`open({ limit: 1 })` in the harness) shows the calm waiting line ("a short pause",
+   naming no GitHub, relay, limit, flow, job or feed: CN-120), sends no other
    relay read during the pause (not even the quiet load of the other tabs), and the page loads on its own after.
 5. Each relay file is read once per open: nothing more on a timer, on focus or on visibility, and a file that loaded
    is not read again by changing pages.
@@ -63,6 +64,22 @@ later is every 2 minutes or more for busy files (3 when the tab is idle), 15 min
 Every relay read goes through `relayGet()` (used by `readFile` and `readBytes`). A rate-limit answer (HTTP 429, error
 `RATE_LIMITED`, or a message containing "rate limit exceeded") sets `RL_UNTIL` to the reset time it gives (`resetAt`,
 `reset`, `Retry-After` or `X-RateLimit-Reset`; 5 minutes if none, never more than 65), and until then every read fails
-at once without going out. `failSay()` shows the quiet waiting line with the time; when the pause ends `rlResume()`
+at once without going out. `failSay()` shows the quiet waiting line with the time (worded per CN-120 below); when the pause ends `rlResume()`
 opens the page shown again (or waits for the tab to show, if it is hidden). The older files' link (`filesFlow`) is not
 the relay and is left as it is. The desk has no GitHub jobs that use a MISMOGH key (Accounting Desk Checks uses none).
+
+## No Pop-ups About Background Problems (CN-120, Nov 30, 2026)
+
+Jonna's rule: staff never see pop-ups, banners or toasts about problems in the background (a flow off or late, a feed
+or file that couldn't be read or is overdue, a GitHub job, the relay or GitHub's hourly limit, storage). Jonna already
+hears about them through the Failure Watcher, and they belong on a System Health page. The desk has no System Health
+page and no Settings, and it makes none of the files it shows, so it has nothing of its own to report there: its files
+are written by MISMO Money (whose System Health covers a part that couldn't be made) and the CMS (Certification
+Completions), and the hourly limit is shared by every tool.
+
+What the desk does say is only about the page the person just opened, calmly, never naming GitHub, the relay, flows,
+jobs or feeds (`failSay()`): "This page is taking a short pause and will load on its own at <time>", "This page could
+not be opened just now", and no access to Certification Completions. The panel's View / Save a Copy messages
+(`say()`) are about the person's own click. Check 4 fails if the waiting line names any of those. If the desk ever
+gets a background check of its own (for example, a part older than a day), put it on a System Health page shown only
+to Jonna, never on the pages staff work in.
