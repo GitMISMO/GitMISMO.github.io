@@ -11,7 +11,8 @@
      "requested","done","link","wr","name","publicName","workgroup","groupType","classification","releaseStatus",
      "facilitator","summary","license","availableTo","memberUrl","nonMemberUrl","websiteId","version",
      "commentOpens","commentCloses","mmsUrl","shareUrl","leaders":[{"name","position","company"}],
-     "pressRelease","draftNow","readyToPost","readyAt","stage","inComment"}]}
+     "pressRelease","draftNow","readyToPost","readyAt","stage","inComment","canceled"}]}
+   Nov 30, 2026: status "Canceled" (with canceled = the date) means no press release after all: close the draft.
    Nov 22, 2026 (Jonna): no press release for a comment period, so "comment" entries carry pressRelease false (a
    LinkedIn post only). The Final / Candidate Recommendation release is asked for while the work is out for
    comment with draftNow true and readyToPost false: draft and finalize it, don't post it. When the work reaches
@@ -45,7 +46,9 @@ let catalog = []; try { const r = await fetch(process.env.WP_CATALOG || 'https:/
 const postedFile = W => { if (!W || W.off || W.membersOnly || !W.id) return ''; const p = catalog.find(x => x.id === W.id); return (p && p.files && p.files[0] && p.files[0].url) || ''; };
 const leaders = ((cfg['config/leaders'] || {}).list || []).map(r => ({ name: r[0], position: r[1], company: r[2], groups: [r[3], r[4], ...String(r[7] || '').split('|')] }));
 const cutoff = new Date(Date.now() - KEEP_DAYS * 864e5).toISOString().slice(0, 10);
-const reqs = Object.values(media).filter(m => m && m.id && m.ticket && TYPE(m.kind) && m.status !== 'Canceled' && (m.status !== 'Done' || (m.done || m.requested || '') >= cutoff));
+/* Nov 30, 2026: a press release canceled in the MMS (no press release needed) stays listed as Canceled for 90 days, so
+   MISMO Media closes its draft; the reason stays in the MMS (this file is public) */
+const reqs = Object.values(media).filter(m => m && m.id && m.ticket && TYPE(m.kind) && (m.status === 'Canceled' ? !!m.pressRelease && TYPE(m.kind) === 'release' && (m.canceled || '') >= cutoff : (m.status !== 'Done' || (m.done || m.requested || '') >= cutoff)));
 const files = {}; for (const n of new Set(reqs.map(m => shard(m.ticket)))) files[n] = await data(n);
 const out = [];
 for (const m of reqs) {
@@ -53,7 +56,7 @@ for (const m of reqs) {
   const d = t.dates || {}, L = t.links || {}, W = t.wp || {}, D = t.designation || {}, k = gnorm(t.workgroup);
   const isStd = /standard/i.test(t.classification || '');
   out.push({
-    id: m.id, type: TYPE(m.kind), kind: m.kind, status: m.status || 'Requested', requested: m.requested || '', done: m.done || '', link: m.link || '',
+    id: m.id, type: TYPE(m.kind), kind: m.kind, status: m.status || 'Requested', requested: m.requested || '', done: m.done || '', canceled: m.status === 'Canceled' ? (m.canceled || '') : '', link: m.link || '',
     wr: t.wr || '', name: t.name || '', publicName: pub(t), workgroup: t.workgroup || '', groupType: t.groupType || '', classification: t.classification || '',
     releaseStatus: W.status || (TYPE(m.kind) === 'release' ? (isStd ? 'Candidate Recommendation' : 'Final') : ''),
     facilitator: t.facilitator || '', summary: clean(W.summary) || clean(t.cpCard && t.cpCard.text),
