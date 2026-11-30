@@ -120,7 +120,7 @@ const pickSystem = async (page, name) => { await page.click('#csw .cs-n[aria-lab
       const { page, errs, relay } = await open(browser, '', { limit: 1, resetMs: 4000, noWait: true });
       await page.waitForTimeout(1500);
       const say = await page.evaluate(() => (document.querySelector('#csw .msg') || {}).textContent || '');
-      expect(/hourly limit/.test(say) && /on its own/.test(say), 'no waiting line: ' + say);
+      expect(/few minutes/.test(say) && /on its own/.test(say) && !/GitHub|relay|limit|HTTP/i.test(say), 'no calm waiting line: ' + say);
       expect(relay.calls === 1, 'it read the relay ' + relay.calls + ' times during the pause');
       await page.waitForSelector('#nav button[data-hq="s:Security"]', { timeout: 15000 });
       expect(relay.calls === 2, 'expected one read after the pause, saw ' + (relay.calls - 1));

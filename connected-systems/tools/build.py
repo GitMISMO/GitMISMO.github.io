@@ -282,13 +282,13 @@ __DEFS__
       <h2>How Current It Is</h2>
       <p>Connected Systems is kept in Team HQ. This page picks up every change within about 25 minutes: it is brought over from Team HQ every 10 minutes, and an open page looks for a new copy every 15 minutes (and once when you come back to its tab). The date at the foot of the menu (As Of) is the date of the latest map.</p>
       <h2>Getting Access</h2>
-      <p>Access is its own item in People &amp; Access (Connected Systems), separate from Team HQ. Ask Jonna Critchley. Having it doesn’t give access to Team HQ or anything else.</p>
+      <p>Access is its own item in People &amp; Access (Connected Systems). Everyone with Team HQ has it too, at the same level as their Team HQ access; anyone given Connected Systems on its own keeps it. Ask Jonna Critchley. Having it doesn’t give access to Team HQ or anything else.</p>
       <h2>Search</h2>
       <p>The search box finds systems and stories. Press Ctrl+K (Cmd+K on a Mac) to jump to it, and the backslash key to narrow or widen the menu.</p>
       <h2>The Back Button</h2>
       <p>Your browser’s Back button goes to the last page you were on and closes an open panel or list first; it never undoes a change.</p>
-      <h2>When It Says It Is Waiting</h2>
-      <p>All of MISMO’s tools share one GitHub account, which allows so many reads an hour. If they reach that limit, this page waits a few minutes (it says until when), then loads or catches up on its own. Nothing is lost and there is nothing to do.</p>
+      <h2>When It Says It Will Open in a Few Minutes</h2>
+      <p>Now and then the map takes a few minutes to open (MISMO’s tools share a limit on how often they can read). The page says until when, then opens or catches up on its own. Nothing is lost and there is nothing to do. Problems behind the scenes never show here as pop-ups; Jonna hears about them directly.</p>
       <div class="vstamp" id="vstamp"></div>
     </div>
   </section>
@@ -338,8 +338,9 @@ __DEFS__
     if (document.hidden || !missed || Date.now() < RL_UNTIL) return;
     missed = false; if (!lastData) boot(); else refresh().catch(function(){});
   });
-  function waitSay(){ return 'MISMO’s tools have reached GitHub’s hourly limit, so this is waiting a few minutes. It will load on its own at ' +
-    new Date(RL_UNTIL).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + '; nothing to do.'; }
+  /* CN-120 (Jonna, Nov 30, 2026): calm words, never naming GitHub, the relay or a job; Jonna hears about the limit elsewhere */
+  function waitSay(){ return 'The map is taking a few minutes to open. It will open on its own at ' +
+    new Date(RL_UNTIL).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + '; there is nothing you need to do.'; }
 
   /* ---------- the data: one file, read only ---------- */
   function read(){
@@ -435,9 +436,10 @@ __DEFS__
       document.body.appendChild(s);
     }).catch(function(e){
       if (e && /signed out/.test(e.message)) return;
-      if (e && e.rateLimited) { msg('Connected Systems Is Waiting a Few Minutes', waitSay()); return; }
+      if (e && e.rateLimited) { msg('Connected Systems Will Open in a Few Minutes', waitSay()); return; }
       if (e && e.code === 'NO_ACCESS') return;
-      msg('Connected Systems Couldn’t Load', 'Something went wrong reading the map (' + ((e && e.message) || 'unknown') + '). Reload the page to try again.');
+      if (window.console) console.warn('Connected Systems: reading the map failed', e);
+      msg('Connected Systems Couldn’t Load', 'The map didn’t open this time. Reload the page to try again.');
     });
   }
   document.getElementById('nav').addEventListener('click', function(e){ var b = e.target.closest('button[data-hq]'); if (b && !b.onclick && (b.dataset.hq === 'overview' || b.dataset.hq === 'help') && !built) show(b.dataset.hq); });

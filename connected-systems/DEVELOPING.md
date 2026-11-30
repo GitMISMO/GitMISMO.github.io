@@ -103,13 +103,25 @@ map isn't a busy file, and the copy job brings it over at most every 10 minutes.
 Every read goes through `read()`. A rate-limit answer (HTTP 429, error `RATE_LIMITED`, or a message containing "rate
 limit exceeded") sets `RL_UNTIL` to the reset time it gives (`resetAt`, `reset`, `Retry-After` or
 `X-RateLimit-Reset`; 5 minutes if none, never more than 65), and until then every read fails at once without going
-out. If that happens on opening, the page says it is waiting and until when (`waitSay()`), and `rlResume()` loads it on
+out. If that happens on opening, the page says calmly that the map will open in a few minutes and when (`waitSay()`; since CN-120 it never names GitHub, the relay or a job), and `rlResume()` loads it on
 its own when the pause ends (or when the tab next shows); once open, a refresh that hits it keeps the map it has and
 catches up after. The page never saves, so there is no save to keep. Connected Systems has no GitHub job of its own that
 uses a MISMOGH key; the Connected Systems Copy job (in GitMISMO/mismo-connections, every 10 minutes, NOTICES_TOKEN,
 a few calls a run when nothing changed) was left as it is. Checks: `check.mjs` looks for the 15 minutes and the pause;
 `tests/back.cjs` forces a 429 (one read during the pause, the waiting line, then the page loads on its own) and counts
 reads on focus and on showing the tab.
+
+## No Pop-Ups About Background Problems (CN-120, Nov 30, 2026)
+
+Jonna's rule for every MISMO tool: no pop-up, banner or toast tells staff about a problem in the background (a flow, a
+feed, a GitHub job, the relay or GitHub's hourly limit, storage). The Failure Watcher emails Jonna about failed jobs and
+flows, and System Health is where anything else belongs. Connected Systems never had such a pop-up: it is view only and
+shows only the page's own loading messages, in place of the map, when the person opens it. Those stay, worded calmly:
+the waiting line no longer names GitHub's hourly limit, and a failed read says "The map didn't open this time" (the
+error goes to the browser console, not the screen). Connected Systems has no System Health page and no storage of its
+own to record one in; the copy job's failures reach the Failure Watcher, and the map's own System Health lives in Team
+HQ's Connected Systems. `tests/back.cjs` checks the waiting line names no GitHub, relay, limit or HTTP code. Don't add
+a background-problem banner here; if the page ever needs to report one, it goes to System Health, shown only to Jonna.
 
 ## Phone (Nov 27, 2026)
 
