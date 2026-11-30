@@ -422,10 +422,41 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
   function stamp(at) { return at ? "Brought up to date " + new Date(at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" }) + "." : ""; }
 
   /* ---- reading the files (view only: the relay key can read, never write) ---- */
-  function readFile(project, path) {
+  /* GitHub's hourly limit (CN-117): every MISMO tool shares the relay's one GitHub account. A rate-limit answer
+     (HTTP 429, error RATE_LIMITED, or "rate limit exceeded") pauses every relay read here for 5 minutes or until the
+     reset time it gives; reads asked for meanwhile fail at once without going out, and the page shown is read again
+     when the pause ends (or when the tab shows again, if it is hidden then). */
+  var RL_UNTIL = 0, RL_TIMER = null;
+  function rlError() { var e = new Error("rate limited"); e.status = 429; e.rateLimited = true; e.until = RL_UNTIL; return e; }
+  function rlPause(r, j) {
+    var at = 0, n, h = function (k) { try { return r.headers.get(k); } catch (x) { return null; } };
+    if (j && (j.resetAt || j.reset)) { n = j.resetAt || j.reset; at = typeof n === "number" ? (n < 1e12 ? n * 1000 : n) : Date.parse(n) || 0; }
+    if (!at && (n = h("Retry-After"))) at = isNaN(n) ? Date.parse(n) || 0 : Date.now() + n * 1000;
+    if (!at && (n = h("X-RateLimit-Reset"))) at = n * 1000;
+    if (!(at > Date.now())) at = Date.now() + 5 * 60 * 1000;
+    RL_UNTIL = Math.max(RL_UNTIL, Math.min(at, Date.now() + 65 * 60 * 1000));
+    clearTimeout(RL_TIMER); RL_TIMER = setTimeout(rlResume, RL_UNTIL - Date.now() + 500);
+  }
+  function rlResume() {
+    if (Date.now() < RL_UNTIL) { RL_TIMER = setTimeout(rlResume, RL_UNTIL - Date.now() + 500); return; }
+    if (document.hidden) { document.addEventListener("visibilitychange", function once() { if (document.hidden) return; document.removeEventListener("visibilitychange", once); rlResume(); }); return; }
+    if (CUR !== "help") show(CUR);
+  }
+  function relayGet(project, path) {
+    if (Date.now() < RL_UNTIL) return Promise.reject(rlError());
     var tok = ""; try { tok = window.ResourcesSession.token() || ""; } catch (e) {}
     return fetch(RELAY + "/" + project + "/file/" + path, { headers: { Authorization: "Bearer " + tok }, cache: "no-store" })
-      .then(function (r) { if (!r.ok) { var e = new Error("status " + r.status); e.status = r.status; throw e; } return r.json(); })
+      .then(function (r) {
+        if (r.ok) return r.json();
+        return r.text().then(function (t) { return t; }, function () { return ""; }).then(function (t) {
+          var j = null; try { j = JSON.parse(t); } catch (x) {}
+          if (r.status === 429 || (j && j.error === "RATE_LIMITED") || /rate limit exceeded/i.test(t)) { rlPause(r, j); throw rlError(); }
+          var e = new Error("status " + r.status); e.status = r.status; throw e;
+        });
+      });
+  }
+  function readFile(project, path) {
+    return relayGet(project, path)
       .then(function (j) {
         var bin = atob(String(j.content || "").replace(/\s/g, "")), bytes = new Uint8Array(bin.length);
         for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -434,9 +465,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
   }
   /* a file as it is (an invoice's PDF), for viewing only */
   function readBytes(project, path) {
-    var tok = ""; try { tok = window.ResourcesSession.token() || ""; } catch (e) {}
-    return fetch(RELAY + "/" + project + "/file/" + path, { headers: { Authorization: "Bearer " + tok }, cache: "no-store" })
-      .then(function (r) { if (!r.ok) { var e = new Error("status " + r.status); e.status = r.status; throw e; } return r.json(); })
+    return relayGet(project, path)
       .then(function (j) {
         var bin = atob(String(j.content || "").replace(/\s/g, "")), bytes = new Uint8Array(bin.length);
         for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -458,7 +487,8 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
     $("rail-upd").hidden = false;
   }
   function failSay(tab, e) {
-    var who = tab === "certs" && e && e.status === 403 ? "Your account does not have access to Certification Completions yet. Ask Jonna Critchley to add it."
+    var who = e && e.rateLimited ? "MISMO's tools have reached GitHub's hourly limit, so this is waiting a few minutes. It will load on its own at " + new Date(e.until).toLocaleTimeString("en-US", { timeStyle: "short" }) + "; nothing to do."
+      : tab === "certs" && e && e.status === 403 ? "Your account does not have access to Certification Completions yet. Ask Jonna Critchley to add it."
       : "This could not be loaded just now. Reload the page in a minute; if it keeps happening, tell Jonna Critchley.";
     $("v-" + tab).innerHTML = '<div class="card"><div class="empty">' + esc(who) + "</div></div>";
   }
@@ -1237,7 +1267,8 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
       "<h2>Receivables</h2><p>Your AR aging as MISMO reads it. Each morning MISMO checks every item against the Aptify payments. An item paid since your report shows as Paid. When something is still owed, the list opens on the open items. Once Aptify's Monday workbook carries each order's status and balance, this becomes what is still owed on Aptify's own orders (every order Shipped with a balance over $0), and the AR aging is no longer needed. Pick the month or year an item was invoiced at the top, or All Time (the default); the tiles then add up only what was invoiced in it.</p>" +
       "<h2>Sponsorships</h2><p>Every summit, AI webinar and workgroup sponsorship MISMO has been paid for, for accrual: the sponsor, what it is, the Aptify order, what was paid and when, and when it is earned. A summit sponsorship is earned in the month the summit is held (the month it ends, if it runs into the next), and a series sponsorship is split evenly over that year&rsquo;s three summits. An AI webinar is earned in the month it is held, and MISMO keeps half (MBA gets the other half, as Accounting books it). A workgroup sponsorship is earned evenly over the months it runs (the last month takes any leftover cents). The tiles split what is still to earn in two: what is left on sponsorships that are running, and sponsorships paid ahead that have not started yet. Pick a type, or open one to see it month by month and by fiscal year. Workgroup sponsorships ordered in Aptify but not paid yet are listed apart. Summit dates come from MISMO Money&rsquo;s own summit records; a summit it does not have yet (such as next year&rsquo;s) takes the dates Summit HQ publishes with its agenda, read every morning, or failing that dates MISMO has confirmed. Until a summit&rsquo;s dates are published, its sponsorships say the date is not set yet and count as still to earn. Pick a month or a fiscal year at the top to see only the sponsorships earned in it and how much each earns there (the Earned In column and tile take the place of Earned Through); All Time (the default) shows every one.</p>" +
       "<h2>The Back Button</h2><p>The browser&rsquo;s Back button goes to the last page you were on and closes an open panel first; it never undoes a change. Forward goes again.</p>" +
-      "<h2>When It Is Brought Up to Date</h2><p>Every morning, from MISMO Money, Member 360 and the CMS. Each tab says when its copy was made, and Last Updated at the foot of the left menu, above Dark Mode, shows when the desk was last brought up to date. Download for Excel saves what the list shows, with every page, as a spreadsheet file.</p>";
+      "<h2>When It Is Brought Up to Date</h2><p>Every morning, from MISMO Money, Member 360 and the CMS. Each tab says when its copy was made, and Last Updated at the foot of the left menu, above Dark Mode, shows when the desk was last brought up to date. Download for Excel saves what the list shows, with every page, as a spreadsheet file.</p>" +
+      "<h2>When It Says It Is Waiting</h2><p>All of MISMO&rsquo;s tools share one GitHub account, which allows so many reads an hour. If they reach that limit, the desk says it is waiting and when it will load, then loads on its own a few minutes later. Nothing is lost; there is nothing to do.</p>";
   }
 
   /* ---- tabs ---- */

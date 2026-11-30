@@ -27,6 +27,10 @@ with a pretend sign-in and a pretend relay serving `tests/sample-data.json`, so 
 3. The browser's Back button: two menu pages and Back returns to the first, Forward goes again, Back closes an open
    details panel and stays on the page, a panel closed with its X leaves no step behind, and no page errors.
    The harness serves `/assets/back.js` from the live copy (set `MISMO_BACK=<file>` to try a local one).
+4. GitHub's hourly limit: a forced 429 (`open({ limit: 1 })` in the harness) shows the waiting line, sends no other
+   relay read during the pause (not even the quiet load of the other tabs), and the page loads on its own after.
+5. Each relay file is read once per open: nothing more on a timer, on focus or on visibility, and a file that loaded
+   is not read again by changing pages.
 
 ## The Back Button (CN-033, Nov 25, 2026)
 
@@ -46,3 +50,19 @@ divider and the name at 16px/500 in #94c8e9. At 560px and narrower it uses CMS's
 11px 16px), logo box 7px 10px, logo 19px, name 13px. The rail and the details panel take their top from `--hq-h`, so
 change the bar's height only there. The old December hat (`.santa`, `#mismo-hat`, `data-season`) is gone; don't add it
 back: the shared `/assets/holiday.js` does December for every tool.
+
+## GitHub's Hourly Limit (CN-117, Nov 29, 2026)
+
+Every MISMO tool reads and saves through the one save relay, which shares one GitHub account and its 5,000 calls an
+hour. The desk reads each file once when it opens (the page shown first, the others quietly 1.2 seconds later, so the
+search can find things on them) and keeps it for the visit; a file that failed is tried again when its page is opened.
+It never re-reads on a timer, on focus or while the tab is hidden, and it never saves. Keep it that way: a re-read added
+later is every 2 minutes or more for busy files (3 when the tab is idle), 15 minutes or more for the rest, nothing while
+`document.hidden`, one catch-up read when it shows.
+
+Every relay read goes through `relayGet()` (used by `readFile` and `readBytes`). A rate-limit answer (HTTP 429, error
+`RATE_LIMITED`, or a message containing "rate limit exceeded") sets `RL_UNTIL` to the reset time it gives (`resetAt`,
+`reset`, `Retry-After` or `X-RateLimit-Reset`; 5 minutes if none, never more than 65), and until then every read fails
+at once without going out. `failSay()` shows the quiet waiting line with the time; when the pause ends `rlResume()`
+opens the page shown again (or waits for the tab to show, if it is hidden). The older files' link (`filesFlow`) is not
+the relay and is left as it is. The desk has no GitHub jobs that use a MISMOGH key (Accounting Desk Checks uses none).

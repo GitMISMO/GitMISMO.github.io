@@ -71,6 +71,35 @@ const noErrors = errs => expect(!errs.length, 'Page errors:\n' + errs.join('\n')
     noErrors(s.errs); await s.close();
   });
 
+  /* 4. GitHub's hourly limit (CN-117): a forced 429 pauses every relay read, then the page loads on its own after */
+  await check("GitHub's hourly limit: a 429 pauses reads, then the page loads on its own", async () => {
+    const s = await open(opts({ hash: '#close', limit: 1, resetMs: 5000, wait: 2500 }));
+    const say = () => s.page.evaluate(() => document.getElementById('v-close').textContent);
+    expect(/hourly limit/.test(await say()), 'Monthly Close should say it is waiting for the hourly limit: ' + (await say()).slice(0, 200));
+    expect(s.relay.calls === 1, 'during the pause no other relay reads should go out (the quiet load of the other tabs too): ' + s.relay.calls + ' reads');
+    await s.page.click('.hq nav button[data-hq="invoices"]'); await s.page.waitForTimeout(500);
+    await s.page.click('.hq nav button[data-hq="close"]'); await s.page.waitForTimeout(500);
+    expect(s.relay.calls === 1, 'changing page during the pause should not read the relay: ' + s.relay.calls + ' reads');
+    await s.page.waitForTimeout(4500);
+    expect(await s.page.$('#close-list tbody tr.go'), 'Monthly Close did not load on its own after the pause: ' + (await say()).slice(0, 200));
+    expect(s.relay.calls === 2, 'after the pause, only the page shown should be read again: ' + s.relay.calls + ' reads');
+    noErrors(s.errs); await s.close();
+  });
+
+  /* 5. No re-reads on a timer, on focus or in a hidden tab (CN-117): each file is read once per open */
+  await check('Each relay file is read once per open, never on a timer or on focus', async () => {
+    const s = await open(opts({ wait: 3000 }));
+    const first = s.relay.calls;
+    /* left alone, shown again or focused: nothing more is read */
+    await s.page.evaluate(() => { window.dispatchEvent(new Event('focus')); document.dispatchEvent(new Event('visibilitychange')); });
+    await s.page.waitForTimeout(3000);
+    expect(s.relay.calls === first, 'the desk read the relay again on its own (timer, focus or visibility): ' + first + ' then ' + s.relay.calls);
+    /* a file that loaded is never read again by changing pages (one that failed is tried again when its page opens) */
+    for (const t of ['close', 'invoices', 'overview', 'close']) { await s.page.click('.hq nav button[data-hq="' + t + '"]'); await s.page.waitForTimeout(400); }
+    expect(s.relay.names['accounting-desk/close.json'] === 1, 'Monthly Close was read more than once: ' + JSON.stringify(s.relay.names));
+    noErrors(s.errs); await s.close();
+  });
+
   await browser.close();
   const failed = results.filter(r => !r.ok);
   console.log('\n' + (results.length - failed.length) + ' passed, ' + failed.length + ' failed');
