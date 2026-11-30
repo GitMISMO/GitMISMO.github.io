@@ -125,7 +125,7 @@
         if (r.ok) { if (status.limitedUntil && method === 'GET') status.limitedUntil = 0; return b; }
         var e = err((b && b.error) || ('HTTP_' + r.status), b && b.message, r.status);
         e.gh = (b && typeof b.status === 'number') ? b.status : 0;
-        if (isLimited(e)) { e.code = 'RATE_LIMITED'; status.limitedUntil = now() + LIMIT_WAIT; status.lastError = 'RATE_LIMITED'; }
+        if (isLimited(e)) { e.code = 'RATE_LIMITED'; if (!(status.limitedUntil > now())) status.limitedAt = now(); status.limitedUntil = now() + LIMIT_WAIT; status.lastError = 'RATE_LIMITED'; }
         if (r.status === 401 && rs) { needSignIn(); }
         throw e;
       });
@@ -490,15 +490,17 @@
     if (!toastEl) { toastEl = document.createElement('div'); toastEl.id = 'hq-savestate';
       toastEl.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;max-width:min(560px,calc(100vw - 32px));padding:10px 16px;border-radius:6px;font:500 13px/1.4 "IBM Plex Sans",system-ui,sans-serif;box-shadow:0 6px 20px rgba(13,49,76,.18)';
       document.body.appendChild(toastEl); }
-    toastEl.textContent = text; toastEl.style.background = tone === 'bad' ? '#b3372c' : '#0d314c'; toastEl.style.color = '#fff'; toastEl.hidden = false;
+    toastEl.textContent = text; toastEl.style.background = '#0d314c'; /* calm, the same navy for every message (CN-120) */ toastEl.style.color = '#fff'; toastEl.hidden = false;
     clearTimeout(toastT); toastT = setTimeout(function () { toastEl.hidden = true; }, tone === 'bad' ? 9000 : 4000);
   }
   var troubled = false;
+  /* CN-120 (Nov 30, 2026): only the person's own change is spoken of here, calmly, never naming GitHub, the relay or
+     a job; what's behind it (offline service, GitHub's hourly limit) is on System Health */
   function problem(e, lost) {
     status.lastError = (e && (e.code || e.message)) || 'error';
-    if (lost) { toast('A change didn’t save (' + ((e && (WHY[e.code] || e.message)) || 'relay error') + '). It has been taken back.', 'bad'); return; }
+    if (lost) { toast(e && e.code === 'NO_ACCESS' ? WHY.NO_ACCESS + ' Your change was taken back.' : 'One change couldn’t be saved, so it was taken back. Please make it again.', 'bad'); return; }
     troubled = true;
-    toast(e && (e.status === 401 || e.code === 'SIGNED_OUT') ? 'Sign in again to finish saving — nothing is lost.' : e && e.code === 'RATE_LIMITED' ? 'GitHub is busy right now. Your change is kept and saves on its own in a few minutes. Keep this tab open.' : 'Not saved yet — trying again. Keep this tab open.', 'bad');
+    toast(e && (e.status === 401 || e.code === 'SIGNED_OUT') ? 'Sign in again to finish saving — nothing is lost.' : typeof navigator !== 'undefined' && navigator.onLine === false ? 'You seem to be offline. Your change is kept and saves when you’re back. Keep this tab open.' : 'Your change is kept and will save in a moment. Keep this tab open.');
   }
   function saved() { if (troubled && !anyPending()) { troubled = false; toast('All changes saved.'); } }
 

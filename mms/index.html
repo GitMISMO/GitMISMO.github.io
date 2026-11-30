@@ -2205,7 +2205,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-11-30T17:44:43Z',fp:'42cad6ae'};
+window.__mmsBuild={at:'2026-11-30T18:28:03Z',fp:'00ec6ed3'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -2811,7 +2811,8 @@ function counts(){
   set('#nav-gov',liveTickets().filter(t=>t.state==='active'&&(['gc-comment','gc-publish'].includes(t.stage)||(t.stage==='post'&&t.sub==='pubgov'))).length);
   set('#nav-media',Object.values(S.media).filter(m=>m.status!=='Done'&&m.status!=='Canceled').length);
   set('#nav-arch',Object.values(S.arch||{}).filter(a=>(a.status==='Requested'&&isRole('pm'))||(['Approved','In Progress'].includes(a.status)&&isRole('architect'))).length,true);
-  set('#nav-outbox',Object.values(S.outbox).filter(m=>mailHeld()?m.status==='Held':['Queued','Failed'].includes(mailGroup(m))).length);
+  /* emails that didn't send are a background problem: System Health's Email line, not this count (CN-120) */
+  set('#nav-outbox',Object.values(S.outbox).filter(m=>mailHeld()?m.status==='Held':mailGroup(m)==='Queued').length);
   $('#nav-settings').hidden=!S.isStaff;
 }
 function go(view){ S.view=view; $$('#nav button[data-hq]').forEach(b=>{ if(b.dataset.hq===view) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); }); try{ history.replaceState(null,'','#'+view); }catch(e){} window.scrollTo(0,0); renderAll(); }
@@ -4774,13 +4775,13 @@ async function publishFeed(force){
 }
 function feedCard(){ const st=S.feedState||{}, d=webFeed();
   return '<div class="card"><h3>Website: Open for Comment<span class="sp"><button class="btn sm" id="feedgo" type="button">Publish Now</button></span></h3><p style="font-size:13px;margin:0 0 8px">The Standards &amp; Resources page lists open comment periods from the MMS. It updates by itself whenever a comment period is posted, changes or closes.</p>'+
-    '<div class="kv"><div class="f"><label>Open Right Now</label><div>'+d.commentPeriods.length+'</div></div><div class="f"><label>Last Published</label><div>'+(st.at?esc(fmt(atDay(st.at)))+' by '+esc(st.by||''):'Not yet')+'</div></div><div class="f wide"><label>Status</label><div>'+(st.error?'<span class="bad">'+(st.error==='UNKNOWN_PROJECT'?'Waiting on one setup step: the relay entry “mms-feed” is not there yet.':esc(st.error))+'</span>':(st.at?'<span class="good">Working</span>':'Publishes on the next change'))+'</div></div></div></div>'; }
+    '<div class="kv"><div class="f"><label>Open Right Now</label><div>'+d.commentPeriods.length+'</div></div><div class="f"><label>Last Published</label><div>'+(st.at?esc(fmt(atDay(st.at)))+' by '+esc(st.by||''):'Not yet')+'</div></div><div class="f wide"><label>Status</label><div>'+(st.error?'<span class="muted">Not up to date yet. System Health has the details.</span>':(st.at?'<span class="good">Working</span>':'Publishes on the next change'))+'</div></div></div></div>'; }
 
 /* ---------- hooks into the rest of the MMS ---------- */
 const _hubSync1=hubSync;
 hubSync=async function(){ await _hubSync1(); try{ await loadComments(); }catch(e){} try{ await publishFeed(); }catch(e){} try{ await digestAuto(); }catch(e){} if(['comment','home'].includes(S.view)||S.panel) renderAll(); };
 const _wireMain2=wireMain;
-wireMain=function(m){ _wireMain2(m); wireCst(m); if(S.view==='settings'){ wireDigest(m); const fg=$('#feedgo',m); if(fg) fg.onclick=async()=>{ await publishFeed(true); renderAll(); if(S._feedMsg){ toast(S._feedMsg); S._feedMsg=''; } else toast(S.feedState&&!S.feedState.error?'Published to the website':'Not published: '+((S.feedState||{}).error||'')); }; } };
+wireMain=function(m){ _wireMain2(m); wireCst(m); if(S.view==='settings'){ wireDigest(m); const fg=$('#feedgo',m); if(fg) fg.onclick=async()=>{ await publishFeed(true); renderAll(); if(S._feedMsg){ toast(S._feedMsg); S._feedMsg=''; } else toast(S.feedState&&!S.feedState.error?'Published to the website':'Not published yet. It tries again on its own; System Health has the details.'); }; } };
 setInterval(()=>{ try{ if(S.ready){ publishFeed(); digestAuto(); } }catch(e){} },60000);
 
 /* =====================================================================
@@ -7892,8 +7893,9 @@ const HELP_TOPICS={
     [['Submit a Work Request','https://resources.mismo.org/initiative-hub/work-requests.html#new']]],
   health:['System Health','*',
     'One page that says whether every part the MMS depends on is working, in plain words, with who fixes it. Staff only.',
-    ['Click System Health in the left rail, under Settings. A number on it means something is red or yellow.',
-     'Each line is green (working), gray (nothing to check yet), yellow (watch it) or red (needs fixing): saving, loading, storage, email, the Daily Digest, the Initiative Hub, public comments, the website feed, SharePoint files, the IM and AWG portals, Leadership HQ, Meeting Trackers and AI review.',
+    ['Click System Health in the left rail, under Settings. For Jonna, a number on it means something is red or yellow; other staff see no number.',
+     'Problems in the background (a flow off or late, a feed or another system’s file that couldn’t be read, a GitHub job, GitHub’s hourly limit, storage nearly full) show only here, never as pop-ups or banners on the screens you work in. Messages about your own change (it will save in a moment, sign in again, you’re offline) still show at the bottom of the page.',
+     'Each line is green (working), gray (nothing to check yet), yellow (watch it) or red (needs fixing): saving, loading, GitHub’s hourly limit, storage, email, the Daily Digest, the MMS Robot (a Problem if it hasn’t run for two hours), the Initiative Hub, public comments, the website feed, SharePoint files, the IM and AWG portals, Leadership HQ, Meeting Trackers and AI review.',
      'Errors on This Page lists anything that went wrong since you opened the MMS; the Team Error Log shows everyone’s errors for the last 7 days.',
      'It checks again every 5 minutes while the MMS is open. Check Again runs it now; Copy Report copies it to paste into an email or a chat with Claude.',
      'The MMS Robot runs the same checks, and the MMS’s automatic steps (reminders, retrying emails, bringing in approved Hub requests, IM and AWG hand-offs), every 30 minutes even when nobody has the MMS open. It signs its changes “MMS Robot”.',
@@ -9520,6 +9522,15 @@ async function hGhRun(){ if(Date.now()-ghRunAt<30*60000) return; ghRunAt=Date.no
   try{ const r=await fetch('https://api.github.com/repos/GitMISMO/GitMISMO.github.io/actions/workflows/mms-digest.yml/runs?per_page=5',{cache:'no-store'});
     if(!r.ok) return; const b=await r.json(); const runs=(b.workflow_runs||[]).filter(x=>x.status==='completed');
     S.ghRun=runs[0]?{at:runs[0].updated_at,ok:runs[0].conclusion==='success',url:runs[0].html_url,lastFail:(runs.find(x=>x.conclusion!=='success')||{}).updated_at||''}:null; }catch(e){} }
+/* CN-120 (Nov 30, 2026): the MMS Robot's runs, so a robot that quietly stops (its start flow off, GitHub's schedule
+   paused) shows here as a Problem instead of going unnoticed */
+S.robotRun=S.robotRun||null; let robotRunAt=0;
+async function hRobotRun(){ if(Date.now()-robotRunAt<30*60000) return; robotRunAt=Date.now();
+  try{ const r=await fetch('https://api.github.com/repos/GitMISMO/GitMISMO.github.io/actions/workflows/mms-robot.yml/runs?per_page=10',{cache:'no-store'});
+    if(!r.ok) return; const b=await r.json(); const runs=(b.workflow_runs||[]).filter(x=>x.status==='completed');
+    const okI=runs.findIndex(x=>x.conclusion==='success'), streak=okI<0?runs:runs.slice(0,okI);   /* newest first: the failures since the last good run */
+    S.robotRun={okAt:okI<0?'':runs[okI].updated_at,failAt:streak.length?streak[0].updated_at:'',failSince:streak.length?streak[streak.length-1].updated_at:''}; }catch(e){} }
+const _hGhRun0=hGhRun; hGhRun=async function(){ await Promise.all([_hGhRun0(),hRobotRun()]); };
 function hFiles(){ const hr=window.__hqRelay; if(!hr) return []; return Object.values(hr.files||{}).filter(f=>f.loaded&&f.server).map(f=>({n:f.name,p:Math.round(JSON.stringify(f.server,null,2).length/H_MAX*100)})).sort((a,b)=>b.p-a.p); }
 function hRows(){
   const R=[], N=S.notify||{}, NET=window.__mmsNet||{}, row=(k,label,level,text,who)=>R.push({k,label,level,text,who:who||''});
@@ -9531,7 +9542,9 @@ function hRows(){
     else row('save','Saving','ok','Every change is saved.'); }
   else row('save','Saving','ok','Every change is saved.');
   if(S.stale) row('load','Loading','warn','This tab is an older version of the MMS. Reload to get the new one; until then it doesn’t run automatic steps.');
-  else row('load','Loading',S.partial?'bad':'ok',S.partial?'Part of the MMS didn’t load, so automatic steps are paused in this tab. Reload; if it keeps happening, the save service may be down.':'Everything loaded.',S.partial?'Perry':'');
+  else row('load','Loading',S.partial?'bad':'ok',S.partial?'Part of the MMS records didn’t load'+(S.partialAt?' (since '+hWhen(S.partialAt)+')':'')+', so lists in this tab may be incomplete and automatic steps are paused here. Reload; if it keeps happening, the save service may be down.':'Everything loaded.',S.partial?'Perry':'');
+  const lim=hr&&hr.status&&hr.status.limitedUntil;
+  if(relay&&lim&&lim>Date.now()) row('limit','GitHub Hourly Limit','warn','GitHub’s hourly limit on reads and saves was reached'+(hr.status.limitedAt?' at '+hWhen(new Date(hr.status.limitedAt).toISOString()):'')+'. Reading and saving pause a few minutes and pick up on their own; nothing is lost.','No one (if it keeps happening, Perry: the relay’s limit)');
   const fs=hFiles(), top=fs[0];
   row('store','Storage',top&&top.p>=90?'bad':top&&top.p>=70?'warn':'ok',top?(top.p>=70?'The '+top.n+' file is '+top.p+'% full. It needs splitting before it fills.':'Every file has room. The fullest is '+top.n+', '+top.p+'% full.'):'Every file has room.',top&&top.p>=70?'Jonna (ask Claude)':'');
   /* email */
@@ -9551,6 +9564,13 @@ function hRows(){
     else if(hAgoMin(g.at)>3*1440) row('digest','Daily Digest','warn','GitHub hasn’t run it since '+hWhen(g.at)+'.','Jonna (ask Claude)');
     else row('digest','Daily Digest','ok','Sent by GitHub; last ran '+hWhen(g.at)+(mailHeld()?' (building only, while email is on hold)':'')+'.'); }
   else row('digest','Daily Digest',S.digestLog&&S.digestLog.date?'ok':'info',S.digestLog&&S.digestLog.date?'Sent by the MMS; last on '+fmtS(S.digestLog.date)+' to '+(S.digestLog.count||0)+' people.':'Sent by the MMS when a staff member has it open; not sent yet.');
+  /* the MMS Robot (started every 30 minutes by the Power Automate flow "MMS - Start the Robot", GitHub's schedule as a backup) */
+  const rb=S.robotRun;
+  if(!relay) row('robot','MMS Robot','info','Only checked on resources.mismo.org.');
+  else if(!rb) row('robot','MMS Robot','info','Its last run hasn’t been read yet.');
+  else if(rb.failAt&&(!rb.okAt||rb.failAt>rb.okAt)) row('robot','MMS Robot','bad','Its runs have been failing since '+hWhen(rb.failSince||rb.failAt)+'. The Failure Watcher looks into failed runs; automatic steps wait until it runs again.','Jonna (ask Claude)');
+  else if(hAgoMin(rb.okAt)>120) row('robot','MMS Robot','bad','It hasn’t run since '+hWhen(rb.okAt)+' (it should run every 30 minutes). The Power Automate flow “MMS - Start the Robot” may be off: turn it on, or run MMS Robot in GitHub Actions.','Jonna');
+  else row('robot','MMS Robot','ok','Last ran '+hWhen(rb.okAt)+'.');
   /* the Initiative Hub */
   const hb=NET.hub||{};
   if(!relay) row('hub','Initiative Hub','info','Only checked on resources.mismo.org.');
@@ -9594,7 +9614,10 @@ function hRows(){
 function hLevel(R){ return R.reduce((m,r)=>H_RANK[r.level]>H_RANK[m]?r.level:m,'ok'); }
 S.health=S.health||null;
 function hCheck(){ try{ const R=hRows(); S.health={at:new Date().toISOString(),rows:R,level:hLevel(R)}; hFile(); hDot(); if(S.view==='health') renderAll(); }catch(e){} }
-function hDot(){ const b=$('#nav-health'); if(!b||!S.health) return; const n=S.health.rows.filter(r=>r.level==='bad').length, w=S.health.rows.filter(r=>r.level==='warn').length; b.hidden=!(n||w); b.textContent=n||w; b.classList.toggle('warn',!!n); }
+/* CN-120 (Nov 30, 2026, Jonna): the count on System Health in the left nav shows only for Jonna (the Director); other staff
+   still open the page, but see no number that alarms them */
+function hIsJonna(){ return !S.viewAs&&!!S.me&&(isRole('director',S.me)||sameName(S.me.name,'Jonna Critchley')); }
+function hDot(){ const b=$('#nav-health'); if(!b||!S.health) return; if(!hIsJonna()){ b.hidden=true; return; } const n=S.health.rows.filter(r=>r.level==='bad').length, w=S.health.rows.filter(r=>r.level==='warn').length; b.hidden=!(n||w); b.textContent=n||w; b.classList.toggle('warn',!!n); }
 /* a staff tab files the result for the GitHub sender: when it changes, or hourly */
 let hFiledSig='', hFiledAt=0, hHealthSub=false;
 async function hFile(){ if(S.mode!=='relay'||!S.isStaff||!S.canWrite||S.partial||!S.autoOn||S.viewAs) return;
@@ -10848,9 +10871,9 @@ async function boot(){
   Store.sub('media',o=>{ S.media=o; if(S.ready) counts(); if(S.ready&&S.view==='media') renderAll(); });
   renderWho();
 }
-function partialBanner(){ let b=$('#partialbar'); if(!S.partial){ if(b) b.remove(); return; }
-  if(!b){ b=document.createElement('div'); b.id='partialbar'; b.className='banner warn'; b.setAttribute('role','status'); b.style.cssText='position:sticky;top:0;z-index:50;margin:0'; document.body.prepend(b); }
-  b.textContent='Some MMS records haven’t loaded yet, so lists may be incomplete. The MMS keeps trying and fills in on its own; reminders and the website list wait until everything is in.'; }
+/* CN-120 (Nov 30, 2026, Jonna): records that are slow to load are a background problem, not something the person did,
+   so no banner across the page: System Health's Loading line says what's wrong and since when. The lists fill in on their own. */
+function partialBanner(){ const b=$('#partialbar'); if(b) b.remove(); S.partialAt=S.partial?(S.partialAt||new Date().toISOString()):''; try{ if(typeof hCheck==='function') hCheck(); }catch(e){} }
 function computeRole(){
   const nm=(S.me.name||'').toLowerCase(), em=(S.me.email||'').toLowerCase();
   const inList=l=>(l||[]).some(p=>sameName(p.name,nm)||(em&&(p.email||'').toLowerCase()===em));
