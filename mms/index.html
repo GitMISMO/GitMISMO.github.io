@@ -2191,7 +2191,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-11-29T22:58:47Z',fp:'e21b9c95'};
+window.__mmsBuild={at:'2026-11-30T00:03:52Z',fp:'c7352a66'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -2408,9 +2408,11 @@ function emailOf(n){ const p=personByName(n); return p?p.email:''; }
 /* an open comment period the website can't offer yet (Nov 25, 2026 sweep: all four open on mismo.org had no download,
    no Resource Library link and no card): the next move goes back to whoever can fill it in */
 function cpOpenGap(t){ const c=typeof cpCardOf==='function'?cpCardOf(t):{}, end=fmtS(t.dates&&t.dates.commentEnd);
-  if(!c.nonMember) return {role:'facilitator',label:'Facilitator',text:'Open for comment until '+end+' with nothing for non-members to download: Choose the Files for Comment'};
+  /* CN-111 (Nov 29, 2026): MISMO staff post the files and the card; the facilitator prepares them */
+  const D=t.cpDraft||{}, sug=D.files&&(D.files.list||[]).length, drafted=D.card&&String(D.card.text||'').trim();
+  if(!c.nonMember) return sug?{role:'staff',label:'MISMO Staff',text:'Open for comment until '+end+' with nothing for non-members to download: choose and post the Files for Comment (the facilitator suggested them)'}:{role:'facilitator',label:'Facilitator',text:'Open for comment until '+end+' with nothing for non-members to download: Suggest the Files for Comment for MISMO staff to post'};
   if(!c.member) return {role:'website',label:'Website Admin',text:'Open for comment until '+end+': add the Resource Library link so members can open it'};
-  if(!c.text) return {role:'facilitator',label:'Facilitator',text:'Open for comment until '+end+': write the Comment Period Card (what the website says about it)'};
+  if(!c.text) return drafted?{role:'staff',label:'MISMO Staff',text:'Open for comment until '+end+': post the Comment Period Card the facilitator drafted'}:{role:'facilitator',label:'Facilitator',text:'Open for comment until '+end+': draft the Comment Period Card (what the website says about it) for MISMO staff to post'};
   return null; }
 function whoseMove(t){
   if(t.request) return {role:'staff',label:'MISMO Staff',text:(t.request.by||'The facilitator')+' asked to '+({hold:'put this on hold',resume:'resume this',close:'close this',cancel:'cancel this'}[t.request.kind]||t.request.kind)};
@@ -2440,7 +2442,7 @@ function whoseMove(t){
       const ld=peopleFor('vps').map(p=>String(p.name).split(' ')[0]).join(', ')||'License Designator';
       return {role:'vps',label:ld,text:t.designation&&(t.designation.auto||t.designation.recommended)?'Designate the license (the MMS has a recommendation)':'Designate the license'}; }
     case 'gc-comment': return {role:'gov',label:g,text:g+' approval to go to comment'};
-    case 'comment': return sub==='setup'?(!(t.cpFile&&t.cpFile.url)?{role:'facilitator',label:'Facilitator',text:'Put the Comment Period (IPR) language in the files, add them to Files, then Choose the Files for Comment (several are zipped for you, or a big set goes out as separate downloads)'}:{role:'website',label:'Website Admin',text:'Add the Resource Library link: the comment period starts that day'}):(t.dates&&t.dates.commentStart>today()?{role:'',label:'Comment Period',text:'Opens for comment '+fmt(t.dates.commentStart)}:(cpOpenGap(t)||{role:'',label:'Comment Period',text:'Open for comment until '+fmtS(t.dates&&t.dates.commentEnd)}));
+    case 'comment': return sub==='setup'?(!(t.cpFile&&t.cpFile.url)?((t.cpDraft&&t.cpDraft.files&&(t.cpDraft.files.list||[]).length)?{role:'staff',label:'MISMO Staff',text:'Choose and post the Files for Comment (the facilitator suggested them)'}:{role:'facilitator',label:'Facilitator',text:'Put the Comment Period (IPR) language in the files, add them to Files, then Suggest the Files for Comment (MISMO staff choose and post them)'}):{role:'website',label:'Website Admin',text:'Add the Resource Library link: the comment period starts that day'}):(t.dates&&t.dates.commentStart>today()?{role:'',label:'Comment Period',text:'Opens for comment '+fmt(t.dates.commentStart)}:(cpOpenGap(t)||{role:'',label:'Comment Period',text:'Open for comment until '+fmtS(t.dates&&t.dates.commentEnd)}));
     case 'post': if(sub==='pubgov') return {role:'gov',label:g,text:g+' approval to publish as '+(isStandard(t)?'Candidate Recommendation':'Final')+' (approved for comment before approval to publish was part of it)'};
       return {role:'facilitator',label:'Facilitator',text:t.finalFiles?'Report what came back from comment':'Put the license language in the files and Choose the Final Files, then report what came back from comment'};
     case 'gc-publish': return {role:'gov',label:g,text:g+' approval to publish as '+(isStandard(t)?'Candidate Recommendation':'Final')};
@@ -3077,7 +3079,9 @@ async function decide(t){
 }
 async function commentSetup(t){
   const days=Number(t.commentDays)||proc().commentDays[0]||30; const d=t.dates||{};
-  const v=await modal({title:'Comment Period',text:'Posted to the website standards page. (It starts on its own the day the Resource Library link is added.)',ok:'Save',body:fld('Comment Start',dateField('s',d.commentStart||today()))+fld('Comment End',dateField('e',d.commentEnd||''),'Leave blank for '+days+' days after the start (the next business day if that’s a weekend or MISMO holiday).')+fld('MISMO.org Product Page',inp('pp',(t.links&&t.links.productPage)||'','https://'))+fld('Resource Library',inp('rl',(t.links&&t.links.resourceLibrary)||'','https://'))});
+  /* CN-111 (Nov 29, 2026): MISMO staff open it, and only once it has its Resource Library link (members have access when non-members do) */
+  const opening=t.sub==='setup'||!d.commentStart;
+  const v=await modal({title:'Comment Period',text:'Posted to the website standards page. (It starts on its own the day the Resource Library link is added.)'+(opening?' It opens only once it has its Resource Library link, so members can open it when non-members can.':''),ok:'Save',validate:x=>(opening&&!/^https:\/\//i.test(String(x.rl||'').trim()))?'Add the Resource Library link first (https://…): a comment period opens only once members can open it.':'',body:fld('Comment Start',dateField('s',d.commentStart||today()))+fld('Comment End',dateField('e',d.commentEnd||''),'Leave blank for '+days+' days after the start (the next business day if that’s a weekend or MISMO holiday).')+fld('MISMO.org Product Page',inp('pp',(t.links&&t.links.productPage)||'','https://'))+fld('Resource Library',inp('rl',(t.links&&t.links.resourceLibrary)||'','https://'))});
   if(!v) return; const x=clone(t), b=clone(t); const end=v.e||cpEndDay(v.s||today(),days);
   x.dates=Object.assign({},x.dates,{commentStart:v.s||today(),commentEnd:end,commentPublished:x.dates&&x.dates.commentPublished||today()}); x.links=Object.assign({},x.links,{productPage:v.pp,resourceLibrary:v.rl}); x.sub='';
   hist(x,'Comment period set: '+fmt(x.dates.commentStart)+' to '+fmt(end)); await saveTicket(x,'Comment period set',b);
@@ -3690,11 +3694,12 @@ function wireArch(m){
       }
       case 'designation': return { role: 'vps', text: 'Designate the license' };
       case 'gc-comment': return { role: 'gov', text: g + ' approval to go to comment' };
-      case 'comment': return sub === 'setup' ? (!(t.cpFile && t.cpFile.url) ? { role: 'facilitator', text: 'Put the Comment Period (IPR) language in the files, add them to Files, then Choose the Files for Comment (several are zipped for you, or a big set goes out as separate downloads)' } : { role: 'website', text: 'Add the Resource Library link: the comment period starts that day' }) : (function () { var e = f(t.dates && t.dates.commentEnd), c = t.cpCard || {}, L = t.links || {}, td = new Date().toISOString().slice(0, 10);
+      case 'comment': return sub === 'setup' ? (!(t.cpFile && t.cpFile.url) ? ((t.cpDraft && t.cpDraft.files && (t.cpDraft.files.list || []).length) ? { role: 'staff', text: 'Choose and post the Files for Comment (the facilitator suggested them)' } : { role: 'facilitator', text: 'Put the Comment Period (IPR) language in the files, add them to Files, then Suggest the Files for Comment (MISMO staff choose and post them)' }) : { role: 'website', text: 'Add the Resource Library link: the comment period starts that day' }) : (function () { var e = f(t.dates && t.dates.commentEnd), c = t.cpCard || {}, L = t.links || {}, td = new Date().toISOString().slice(0, 10);
         if (t.dates && t.dates.commentStart && t.dates.commentStart > td) return { role: '', text: 'Opens for comment ' + f(t.dates.commentStart) };
-        if (!(t.cpFile && t.cpFile.url) && !c.nonMember) return { role: 'facilitator', text: 'Open for comment until ' + e + ' with nothing for non-members to download: Choose the Files for Comment' };
+        var D = t.cpDraft || {}, sug = D.files && (D.files.list || []).length, drafted = D.card && String(D.card.text || '').trim();
+        if (!(t.cpFile && t.cpFile.url) && !c.nonMember) return sug ? { role: 'staff', text: 'Open for comment until ' + e + ' with nothing for non-members to download: choose and post the Files for Comment (the facilitator suggested them)' } : { role: 'facilitator', text: 'Open for comment until ' + e + ' with nothing for non-members to download: Suggest the Files for Comment for MISMO staff to post' };
         if (!L.resourceLibrary) return { role: 'website', text: 'Open for comment until ' + e + ': add the Resource Library link so members can open it' };
-        if (!c.text) return { role: 'facilitator', text: 'Open for comment until ' + e + ': write the Comment Period Card (what the website says about it)' };
+        if (!c.text) return drafted ? { role: 'staff', text: 'Open for comment until ' + e + ': post the Comment Period Card the facilitator drafted' } : { role: 'facilitator', text: 'Open for comment until ' + e + ': draft the Comment Period Card (what the website says about it) for MISMO staff to post' };
         return { role: '', text: 'Open for comment until ' + e }; })();
       case 'post': if (sub === 'pubgov') return { role: 'gov', text: g + ' approval to publish as ' + (/standard/i.test(t.classification || '') ? 'Candidate Recommendation' : 'Final') + ' (approved for comment before approval to publish was part of it)' };
         return { role: 'facilitator', text: t.finalFiles ? 'Report what came back from comment' : 'Put the license language in the files and Choose the Final Files, then report what came back from comment' };
@@ -7664,8 +7669,10 @@ const HELP_TOPICS={
     []],
   comments:['Comment Periods and Comments','facilitator staff website gov',
     'Comment Periods shows what is open for public comment, what just closed and what is approved but not posted yet.',
-    ['Each work request gets a Comment Period Card, the card people see on mismo.org while it is open for comment. From License Designation on, it shows on the Overview. Click Write the Card (or Edit the Card), fill in the title and what the card says, add the non-member download link, then click Save the Card. Before the comment period, put the Comment Period (IPR) boilerplate language in the work product files and add them to the work request’s Files. Then Choose the Files for Comment: tick the files that go out for comment (several files that add up to 20 MB or less are zipped into one download, and the zip is saved to Files too; a bigger set, such as Reference Model artifacts, goes out as separate downloads listed on one download page, up to 95 MB a file). The MMS checks each Word, Excel and PDF file for the Comment Period language first and says which ones don’t have it. Leave the [INSERT DATE] in the Comment Period language as it is: the MMS fills in that day’s date in the Word and Excel files it posts (the files in Files stay as they are). Files over 15 MB, and .xlsb files, are too big for the MMS to open: it lists them so you can check their Comment Period language and type in the date yourself. Posting a big set takes a few minutes; keep the tab open until it says Posted. After the comment period, the Overview has a Final Files section: put the designated license’s boilerplate language in the files (in place of the Comment Period language), add them to Files, then Choose the Final Files. The MMS checks each Word, Excel and PDF file for that license language, marks them Final on the Files tab, and Mark Published posts them as the public files unless you choose other files there. It posts the file as the non-member download, and once Governance has approved it for comment, the Website Admin is emailed (Jonna copied) to make the Resource Library entry and put its link in. Draft with AI writes a brief description of what the work product is and that it’s in a 30-day comment period, from the work request, its reviews and its files; edit it or keep it. Saving the card is the approval: that text is what the website shows, and the website adds the member and non-member download. The Resource Library link and the non-member download fill in on their own when the MMS already has them.',
-     'If members get more than non-members (the full Reference Model package, say), click Choose the Member Package on the card and tick those files. Nothing is posted; the Website Admin makes the Resource Library entry with them. Without one, members get the same files as non-members.',
+    ['MISMO staff do the comment period and publishing steps (Nov 29, 2026): only MISMO staff (the Website Admin, Jonna, Perry and the rest of the MISMO Staff list) set or change the comment dates, choose and post the Files for Comment, the member package and the non-member download, ask for or add the Resource Library entry or link, post the card, open it for comment and Mark Published. Facilitators see these read-only, with one line saying MISMO staff do this step, and the MMS refuses a facilitator’s save of any of them. A comment period opens only once it has its Resource Library link, so members can open it when non-members can.',
+     'Facilitators prepare: put the Comment Period (IPR) boilerplate language in the work product files and add them to Files, click Draft the Card (write the title and what the card says) and Suggest the Files for Comment (tick the files for non-members, any member package, and the Resource Library category). Both show on the card as Waiting for MISMO staff, and the next move is MISMO staff’s.',
+     'Each work request gets a Comment Period Card, the card people see on mismo.org while it is open for comment. From License Designation on, it shows on the Overview. MISMO staff click Write the Card (or Edit the Card; it starts from the facilitator’s draft), check the title and what the card says, then click Save the Card. Then staff Choose the Files for Comment (the facilitator’s suggestion is ticked already): tick the files that go out for comment (several files that add up to 20 MB or less are zipped into one download, and the zip is saved to Files too; a bigger set, such as Reference Model artifacts, goes out as separate downloads listed on one download page, up to 95 MB a file). The MMS checks each Word, Excel and PDF file for the Comment Period language first and says which ones don’t have it. Leave the [INSERT DATE] in the Comment Period language as it is: the MMS fills in that day’s date in the Word and Excel files it posts (the files in Files stay as they are). Files over 15 MB, and .xlsb files, are too big for the MMS to open: it lists them so you can check their Comment Period language and type in the date yourself. Posting a big set takes a few minutes; keep the tab open until it says Posted. After the comment period, the Overview has a Final Files section: put the designated license’s boilerplate language in the files (in place of the Comment Period language), add them to Files, then Choose the Final Files. The MMS checks each Word, Excel and PDF file for that license language, marks them Final on the Files tab, and Mark Published (MISMO staff) posts them as the public files unless other files are chosen there. Choose the Files for Comment posts the file as the non-member download, and once Governance has approved it for comment, the Website Admin is emailed (Jonna copied) to make the Resource Library entry and put its link in. Draft with AI writes a brief description of what the work product is and that it’s in a 30-day comment period, from the work request, its reviews and its files; edit it or keep it. Saving the card is the approval: that text is what the website shows, and the website adds the member and non-member download. The Resource Library link and the non-member download fill in on their own when the MMS already has them.',
+     'If members get more than non-members (the full Reference Model package, say), MISMO staff click Choose the Member Package on the card and tick those files (the facilitator can suggest them). Nothing is posted; the Website Admin makes the Resource Library entry with them. Without one, members get the same files as non-members.',
      'Members click Member Access on the card and open the work product in the Resource Library. They do not use the MMS.',
      'Non-members click Non-Member Access, sign the Proposed (open for comment) license form, and then get the download.',
      'Still needed on the card lists anything missing: the card text, the Resource Library link or the non-member download.',
@@ -7805,7 +7812,8 @@ const HELP_TOPICS={
   web:['Comment Periods on the Website','website staff',
     'The Comment Period step belongs to the website. Approved work is posted to the standards page and announced.',
     ['Comment Periods lists what is approved but not posted yet.',
-     'Make the Resource Library entry and put its link on the work request (the Links tab or the Comment Period card). The comment period starts that day on its own: 30 days (ending on the next business day if the 30th is a weekend or MISMO holiday), on mismo.org’s Open for Comment list with the approved card, and the website adds the member and non-member download.',
+     'MISMO staff post the card and the Files for Comment (the facilitator drafts and suggests them), then the Website Admin makes the Resource Library entry. Only MISMO staff set the dates or open a comment period, and never before it has its Resource Library link.',
+'Make the Resource Library entry and put its link on the work request (the Links tab or the Comment Period card). The comment period starts that day on its own: 30 days (ending on the next business day if the 30th is a weekend or MISMO holiday), on mismo.org’s Open for Comment list with the approved card, and the website adds the member and non-member download.',
      'The period then runs on its own.',
      'When the period ends, the MMS moves it to Post-Comment.',
      'The website feed in Settings › Website can post and remove open comment periods on the new mismo.org on its own once it is switched on.',
@@ -7951,10 +7959,10 @@ const RC2_STAGE_HOW={
   awg:['AWG reviews and votes on the call.','Approved goes to License Designation with a recommendation.'],
   designation:['Jonna approves the recommended designation (one per part, if it has parts).','The recommendation is drawn from past designations of the same kind.'],
   'gc-comment':['Governance approves it for public comment, and to publish if the comment period brings no material or significant changes.','Staff record the vote; approved work goes to the website for comment.'],
-  comment:['The facilitator chooses the Files for Comment (the non-member download) and, if members get more, the Member Package; the Website Admin makes the Resource Library entry. It starts the day the Resource Library link is added: 30 days (ending on the next business day if the 30th is a weekend or MISMO holiday), on mismo.org with the approved card; no press release or LinkedIn post; MISMO Media starts drafting the Final or Candidate Recommendation press release.','Moves to Post-Comment by itself when the period ends.'],
+  comment:['The facilitator drafts the card and suggests the files; MISMO staff post the card, choose the Files for Comment (the non-member download) and, if members get more, the Member Package; the Website Admin makes the Resource Library entry. It never opens before it has its Resource Library link. It starts the day the Resource Library link is added: 30 days (ending on the next business day if the 30th is a weekend or MISMO holiday), on mismo.org with the approved card; no press release or LinkedIn post; MISMO Media starts drafting the Final or Candidate Recommendation press release.','Moves to Post-Comment by itself when the period ends.'],
   post:['Report what came back from the comment period: no material or significant changes, or changes needed.','Comments from the website form land on the work request. With no material or significant changes it goes straight to Publish and Release (Governance approved publishing at step 9). With changes needed it goes back to In Work and comes through step 11 again.'],
   'gc-publish':['Governance approves it to publish.','Staff record the vote; approved work goes to Release.'],
-  release:['Choose the Final Files, announce it, then Mark Published.','Mark Published also lists it on the website’s Find a Work Product with its public files (members-only products are listed without files); it is posted within half an hour. The press release MISMO Media drafted during the comment period turns Ready to Post, with the facts for it, on its own. The published work request shows its share link (www.mismo.org/standards-resources?get=<website id>) with a Copy button, for press releases and emails; the website id never changes once listed.']
+  release:['Choose the Final Files, announce it, then MISMO staff Mark Published.','Mark Published also lists it on the website’s Find a Work Product with its public files (members-only products are listed without files); it is posted within half an hour. The press release MISMO Media drafted during the comment period turns Ready to Post, with the facts for it, on its own. The published work request shows its share link (www.mismo.org/standards-resources?get=<website id>) with a Copy button, for press releases and emails; the website id never changes once listed.']
 };
 const GOV_DESC={'Business Executive Team (BET)':'Approves new work and sets priorities.','Residential Standards Governance Committee':'Governs residential standards.','Commercial Standards Governance Committee':'Governs commercial standards.','Council of Chairs':'Workgroup and community chairs.','Education Council':'Guides MISMO education.'};
 function rc2Tile(x,c){ const [n,d,u,ic]=x, int=/^go:/.test(u);
@@ -8538,7 +8546,7 @@ const _cpAutoNonMemberF=cpAutoNonMember;
 cpAutoNonMember=function(t){ const F=t.cpFile; if(F&&F.url&&!F.off) return F.url; return _cpAutoNonMemberF(t); };
 const _cpSectionF=cpSection;
 cpSection=function(t){ const h=_cpSectionF(t), F=t.cpFile; const can=cpCanEdit(t);
-  const row='<div class="cpf-row"><b>File for Comment:</b> '+(F&&F.url?'<a href="'+esc(F.url)+'" target="_blank" rel="noopener">'+esc(F.name)+'</a> <span class="muted">· posted '+esc(fmtS(String(F.at||'').slice(0,10)))+(F.by?' by '+esc(F.by):'')+'; it’s the non-member download</span>':'<span class="muted">not chosen yet. Pick the file that goes out for comment; it becomes the non-member download and the Website Admin is asked to make the Resource Library entry.</span>')+
+  const row='<div class="cpf-row"><b>File for Comment:</b> '+(F&&F.url?'<a href="'+esc(F.url)+'" target="_blank" rel="noopener">'+esc(F.name)+'</a> <span class="muted">· posted '+esc(fmtS(String(F.at||'').slice(0,10)))+(F.by?' by '+esc(F.by):'')+'; it’s the non-member download</span>':'<span class="muted">not chosen yet. MISMO staff pick the file that goes out for comment; it becomes the non-member download and the Website Admin is asked to make the Resource Library entry.</span>')+
     (can?' <button type="button" class="btn sm'+(F&&F.url?'':' pri')+'" data-cpfile="'+esc(t.id)+'">'+(F&&F.url?'Change the Files':'Choose the Files for Comment')+'</button>':'')+'</div>';
   return h.replace(/<\/div>\s*$/,row+'</div>'); };
 /* Nov 24 (Meghan: "Does the system update the IPR language and zip it?"): the facilitator still puts the Comment
@@ -9269,9 +9277,9 @@ function cpmFiles(t){ const M=t.cpMember; return M&&!M.same&&M.files&&M.files.le
 const _cpSectionM=cpSection;
 cpSection=function(t){ const h=_cpSectionM(t); const can=cpCanEdit(t), M=t.cpMember, F=cpmFiles(t), rl=t.links&&t.links.resourceLibrary;
   const how='<div class="cpf-how" style="font-size:12.5px;line-height:1.5;color:var(--ink-2);margin:10px 0 0;border-left:3px solid var(--line,#d5e2ed);padding:2px 0 2px 10px"><b>How the files go out</b>'+
-    '<div><b>1. Non-members:</b> Choose the Files for Comment; the MMS checks them and posts them as the Non-Member Access download.</div>'+
-    '<div><b>2. Members:</b> if members get more than non-members (the full Reference Model package, say), Choose the Member Package from Files; otherwise members get the same files.</div>'+
-    '<div><b>3. The Resource Library:</b> the Website Admin makes the entry with the member package and adds its link, which turns on Member Access.</div></div>';
+    '<div><b>1. Non-members:</b> the facilitator suggests the files; MISMO staff Choose the Files for Comment, and the MMS checks them and posts them as the Non-Member Access download.</div>'+
+    '<div><b>2. Members:</b> if members get more than non-members (the full Reference Model package, say), MISMO staff Choose the Member Package from Files; otherwise members get the same files.</div>'+
+    '<div><b>3. The Resource Library:</b> the Website Admin makes the entry with the member package and adds its link, which turns on Member Access and opens the comment period (never before).</div></div>';
   const row='<div class="cpf-row"><b>Member Package:</b> '+(F.length?F.map(f=>'<a href="'+esc(ssUrl(f))+'" target="_blank" rel="noopener">'+esc(f.n)+'</a>').join(', ')+' <span class="muted">· chosen '+esc(fmtS(String(M.at||'').slice(0,10)))+(M.by?' by '+esc(M.by):'')+'; for the Resource Library entry'+(rl?' (link added)':'')+'</span>':'<span class="muted">'+(M&&M.same?'the same files as non-members':'not chosen; members get the same files as non-members')+'</span>')+
     (can?' <button type="button" class="btn sm" data-cpmem="'+esc(t.id)+'">'+(F.length?'Change the Member Package':'Choose the Member Package')+'</button>':'')+'</div>';
   return h.replace(/<\/div>\s*$/,row+how+'</div>'); };
@@ -10032,6 +10040,129 @@ const _writeSG=write;
 write=async function(coll,id,data,base){
   if(S._staleLocked){ if(typeof toast==='function') toast('This tab is an older version of the MMS and can’t save. Reload to keep working.'); return false; }
   return _writeSG(coll,id,data,base); };
+/* ---------- Comment periods and publishing are MISMO staff's (CN-111, Nov 29, 2026: Jonna) ----------
+   On WR2026_01 the facilitator set the comment period, posted the files and chose the non-member download, so it went
+   live for non-members with no Resource Library entry for members. From now on only MISMO staff (Settings › People and
+   Roles › MISMO Staff: the Website Admin, Jonna, Perry and the rest; the site's platform admins; the MMS Robot) can:
+   set or change a comment period's dates; choose or post the Files for Comment, the member package and the non-member
+   download; ask for, or add, the Resource Library entry or link; post the Comment Period card; open it for comment;
+   and mark it published (Mark Published, Put on / Update on the Website).
+   Facilitators see these read-only, with one plain line saying MISMO staff do this step. They can still prepare what
+   staff then post (t.cpDraft): draft the card (cpDraft.card {title,text,by,at}) and suggest the files, the member
+   package and the Resource Library category (cpDraft.files {list,member,category,note,by,at}), shown as waiting for
+   MISMO staff. A comment period opens only when staff do it, and never before it has its Resource Library link (the
+   Nov 22 rule), so members always have access when non-members do.
+   The save path refuses a facilitator's change to any of these fields, not only the hidden buttons. */
+/* what the screen shows follows View As (staff previewing a facilitator see what the facilitator sees) */
+function soLens(){ if(S.mode==='memory'&&!S.tour) return true; return !!S.isStaff; }
+function soStaff(){ if(S.mode==='memory'&&!S.tour) return true; return !!(S.realStaff!=null?S.realStaff:S.isStaff); }
+const SO_LINE='MISMO staff set the comment period, post the files and the card, ask for the Resource Library entry, open it for comment and mark it published. You can draft the card and suggest the files for them.';
+/* [path, what it is in plain words]; a change to any of these (to a new, non-blank value) is MISMO staff's */
+const SO_FIELDS=[[['dates','commentStart'],'the comment period dates'],[['dates','commentEnd'],'the comment period dates'],[['dates','commentPublished'],'the comment period dates'],
+  [['links','resourceLibrary'],'the Resource Library link'],[['rlNoticeAt'],'the Resource Library request'],
+  [['cpFile'],'the Files for Comment'],[['cpMember'],'the member package'],[['cpCard','nonMember'],'the non-member download'],
+  [['cpCard','text'],'the Comment Period card'],[['cpCard','title'],'the Comment Period card'],
+  [['wp'],'the website listing'],[['dates','published'],'publishing it']];
+function soGet(o,p){ let v=o; for(const k of p){ if(v==null||typeof v!=='object') return ''; v=v[k]; } return v==null?'':v; }
+function soSame(a,b){ return (typeof a==='object'||typeof b==='object')?JSON.stringify(a||'')===JSON.stringify(b||''):String(a)===String(b); }
+/* what a save would change that only MISMO staff may change (plain words, no repeats); [] when nothing */
+function staffOnlyChanges(before,after){ if(!after) return []; const b=before||{}, out=[];
+  for(const [p,what] of SO_FIELDS){ const nv=soGet(after,p); if(nv===''||(typeof nv==='object'&&!Object.keys(nv).length)) continue; if(soSame(nv,soGet(b,p))) continue; if(!out.includes(what)) out.push(what); }
+  if((after.stage==='published'||after.state==='published')&&!(b.stage==='published'||b.state==='published')&&!out.includes('publishing it')) out.push('publishing it');
+  /* opening it for comment: Comment Period without the waiting-for-setup mark and with dates */
+  if(after.stage==='comment'&&!after.sub&&soGet(after,['dates','commentStart'])&&(b.stage!=='comment'||b.sub==='setup')&&!out.includes('opening it for comment')) out.push('opening it for comment');
+  return out; }
+function soRefuse(list){ const msg='Only MISMO staff can change '+list.join(', ')+'. '+SO_LINE;
+  try{ if(typeof toast==='function') toast(msg); }catch(e){} try{ console.warn('[staff only] refused: '+list.join(', ')); }catch(e){} return false; }
+/* the save path: saveTicket (against the copy on screen) and every work request write (against the copy it started from) */
+const _saveTicketSO=saveTicket;
+saveTicket=async function(t,msg,before){ if(t&&!soStaff()){ const L=staffOnlyChanges(S.tickets[t.id]||before,t); if(L.length) return soRefuse(L); } return _saveTicketSO.apply(this,arguments); };
+const _writeSO=write;
+write=async function(coll,id,data,base){ if(coll==='tickets'&&data&&!soStaff()){ let b=base; if(b===undefined&&typeof startedFrom==='function') b=startedFrom(data);
+    if(b){ const L=staffOnlyChanges(b,data); if(L.length){ if(S.tickets[id]===data) S.tickets[id]=b; return soRefuse(L); } } }
+  return _writeSO.apply(this,arguments); };
+
+/* the buttons: facilitators don't get the staff steps on the work request */
+const SO_ACTS=/^(Posted: Set Comment Dates|Change Dates|End Comment Period Now|Mark Published|Put on the Website|Update on the Website)/;
+const _stageActionsSO=stageActions;
+stageActions=function(t){ const A=_stageActionsSO(t); return soLens()?A:A.filter(a=>!SO_ACTS.test(a.label||'')); };
+/* the Key Dates and Links boxes for these fields are read-only for facilitators */
+const _renderPanelSO=renderPanel;
+renderPanel=function(){ _renderPanelSO(); if(soLens()) return; const P=$('#panel'); if(!P) return;
+  ['dates.commentStart','dates.commentEnd','dates.commentPublished','dates.published','links.resourceLibrary'].forEach(k=>{ P.querySelectorAll('[data-k="'+k+'"],[data-date="'+k+'"]').forEach(i=>{ i.readOnly=true; i.disabled=true; i.title='MISMO staff set this'; }); }); };
+
+/* ---------- what the facilitator prepares: the files to suggest ---------- */
+function cpDraftOf(t){ return (t&&t.cpDraft)||{}; }
+function cpSuggested(t){ const D=cpDraftOf(t).files; return D&&((D.list||[]).length||(D.member||[]).length||D.category)?D:null; }
+async function cpSuggest(t){
+  const L=cpfFiles(t); if(!L.length) return toast('No files in this work request’s folder yet. Add the comment-period files on the Files tab first.');
+  const D=cpSuggested(t)||{}, was=new Set((D.list||[]).map(f=>f.p)), wasM=new Set((D.member||[]).map(f=>f.p));
+  const list=pre=>'<div class="rv-src-l '+(pre==='cps_'?'cps-l':'cpm-l')+'">'+L.map((f,i)=>'<label class="rv-src-f"><input type="checkbox" name="'+pre+i+'"'+((pre==='cps_'?was:wasM).has(f.p)?' checked':'')+'> <span>'+esc(f.n)+'</span><em class="muted">'+esc(cpfMB(cpfBytes(f)))+'</em></label>').join('')+'</div>';
+  const v=await modal({title:'Suggest the Files for Comment',text:esc(t.wr)+' · for MISMO staff to check and post',ok:'Save for MISMO Staff',body:
+    '<p class="muted" style="margin:0 0 8px;font-size:12.5px">MISMO staff choose and post the files, ask for the Resource Library entry and open the comment period. Put the Comment Period (IPR) language in the files first; staff see what you suggest here.</p>'+
+    fld('Files for Comment (non-members)',list('cps_'))+fld('Member Package (if members get more)',list('cpm_'),'Leave blank if members get the same files.')+
+    fld('Resource Library Category',inp('cat',D.category||'','Reference Models, Guides, …'),'Where the entry should go in the Resource Library.')+fld('Note for MISMO Staff',ta('note',D.note||''))});
+  if(!v) return; const pick=pre=>L.filter((f,i)=>v[pre+i]===true).map(f=>({n:f.n,p:f.p,sz:f.sz||''}));
+  const list1=pick('cps_'), mem=pick('cpm_'); if(!list1.length) return toast('Tick at least one file for comment');
+  const x=clone(S.tickets[t.id]||t), b=clone(x);
+  x.cpDraft=Object.assign({},x.cpDraft,{files:{list:list1,member:mem,category:(v.cat||'').trim(),note:(v.note||'').trim(),by:(S.me&&S.me.name)||'',at:new Date().toISOString()}});
+  hist(x,'Files for comment suggested for MISMO staff to post: '+list1.map(f=>f.n).join(', ')+(mem.length?'; member package: '+mem.map(f=>f.n).join(', '):'')+(v.cat?'; Resource Library category: '+v.cat.trim():''));
+  await saveTicket(x,'Saved for MISMO staff',b); renderAll(); }
+document.addEventListener('click',e=>{ const b=e.target&&e.target.closest&&e.target.closest('[data-cpsuggest]'); if(!b) return; e.preventDefault(); if(S.viewAs) return; const t=S.tickets[b.dataset.cpsuggest]; if(t) cpSuggest(t); });
+
+/* the Comment Period card section: what's waiting for staff, the read-only line, and the facilitator's buttons */
+const _cpSectionSO=cpSection;
+cpSection=function(t){ let h=_cpSectionSO(t); const staff=soLens(), mine=S.canWrite&&!S.viewAs&&sameName(t.facilitator,S.me&&S.me.name);
+  const C=cpDraftOf(t).card, F=cpSuggested(t), wait=[];
+  if(C&&String(C.text||'').trim()&&String(C.text).trim()!==String((t.cpCard&&t.cpCard.text)||'').trim()) wait.push('<div class="cpf-row cp-wait"><b>Card drafted</b> by '+esc(C.by||'the facilitator')+' '+esc(fmtS(String(C.at||'').slice(0,10)))+' <span class="chip warn">Waiting for MISMO staff</span><div class="muted" style="margin-top:4px">'+(C.title?'<b>'+esc(C.title)+'</b> · ':'')+esc(C.text)+'</div></div>');
+  if(F&&!(t.cpFile&&t.cpFile.url&&new Date(t.cpFile.at||0)>=new Date(F.at||0))) wait.push('<div class="cpf-row cp-wait"><b>Files suggested</b> by '+esc(F.by||'the facilitator')+' '+esc(fmtS(String(F.at||'').slice(0,10)))+' <span class="chip warn">Waiting for MISMO staff</span><div class="muted" style="margin-top:4px">For comment: '+esc((F.list||[]).map(f=>f.n).join(', '))+((F.member||[]).length?'. Member package: '+esc(F.member.map(f=>f.n).join(', ')):'')+(F.category?'. Resource Library category: '+esc(F.category):'')+(F.note?'. Note: '+esc(F.note):'')+'</div></div>');
+  const btn=!staff&&mine&&['gc-comment','comment','designation'].includes(t.stage)?' <button type="button" class="btn sm'+(F?'':' pri')+'" data-cpsuggest="'+esc(t.id)+'">'+(F?'Change the Suggested Files':'Suggest the Files for Comment')+'</button>':'';
+  if(!staff) h=h.replace(/ ?<button[^>]*data-(cpfile|cpmem)="[^"]*"[^>]*>[^<]*<\/button>/g,'');
+  const ro=staff?'':'<p class="cp-staffline muted" style="margin:8px 0 0;font-size:12.5px">'+esc(SO_LINE)+btn+'</p>';
+  return h.replace(/<\/div>\s*$/,wait.join('')+ro+'</div>'); };
+
+/* the Comment Period card: staff post it (prefilled with the facilitator's draft); a facilitator saves a draft */
+const _cpEditSO=cpEdit;
+cpEdit=async function(t){ if(soStaff()){ const C=cpDraftOf(t).card;
+    if(C&&!String((t.cpCard&&t.cpCard.text)||'').trim()&&String(C.text||'').trim()){ setTimeout(()=>{ const m=$('#modal-root .modal'); if(!m) return; const ti=m.querySelector('[name="title"]'), tx=m.querySelector('[name="text"]'); if(ti&&!ti.value) ti.value=C.title||''; if(tx&&!tx.value) tx.value=C.text||'';
+      const bd=m.querySelector('.bd'); if(bd&&!bd.querySelector('.cp-fromdraft')) bd.insertAdjacentHTML('afterbegin','<div class="banner info cp-fromdraft" style="margin:0 0 10px">Filled in from '+esc(C.by||'the facilitator')+'’s draft. Edit it or keep it; Save the Card posts it.</div>'); },40); }
+    const was=JSON.stringify(t.cpCard||{}); await _cpEditSO(t); const y=S.tickets[t.id];
+    if(y&&y.cpDraft&&y.cpDraft.card&&JSON.stringify(y.cpCard||{})!==was){ const z=clone(y); delete z.cpDraft.card; await saveTicket(z); }
+    return; }
+  const raw=cpDraftOf(t).card||{}, c=cpCardOf(t);
+  const v=await modal({title:'Draft the Comment Period Card',text:esc(t.wr)+' · for MISMO staff to post on the website’s Open for Comment card',ok:'Save the Draft',body:
+    '<div class="banner info" style="margin:0 0 10px">MISMO staff post the card. Your draft waits for them on this work request.</div>'+
+    fld('Card Title',inp('title',raw.title||String((t.cpCard&&t.cpCard.title)||''),cpName(t)),'Leave blank to use '+esc(cpName(t))+'.')+
+    fld('What the Card Says','<textarea name="text" rows="4" maxlength="'+CP_TEXT_MAX+'" placeholder="Briefly what the work product is, and that it’s in a 30-day comment period.">'+esc(raw.text||String((t.cpCard&&t.cpCard.text)||''))+'</textarea>','Up to '+CP_TEXT_MAX+' characters. Plain sentences; no links.')+
+    '<p class="muted" style="margin:0;font-size:12.5px">Member Access (Resource Library link): '+esc(c.member||'not added yet')+'<br>Non-Member Access (download): '+esc(c.nonMember||'not posted yet')+'<br>MISMO staff add these.</p>'});
+  if(!v) return; const x=clone(S.tickets[t.id]||t), b=clone(x);
+  x.cpDraft=Object.assign({},x.cpDraft,{card:{title:(v.title||'').trim(),text:(v.text||'').trim().slice(0,CP_TEXT_MAX),by:(S.me&&S.me.name)||'',at:new Date().toISOString()}});
+  hist(x,'Comment Period card drafted for MISMO staff to post'); await saveTicket(x,'Draft saved for MISMO staff',b); };
+/* the card section's button reads Draft for a facilitator */
+const _cpSectionSO2=cpSection;
+cpSection=function(t){ const h=_cpSectionSO2(t); if(soLens()) return h; const C=cpDraftOf(t).card;
+  const posted=String((t.cpCard&&t.cpCard.text)||'').trim();
+  return h.replace(/(data-cpedit="[^"]*">)(Edit the Card|Write the Card)</,(m,a)=>a+(C?'Edit the Draft Card':posted?'Draft Changes to the Card':'Draft the Card')+'<'); };
+
+/* staff only, wherever they're started from */
+const _cpfChooseSO=cpfChoose;
+cpfChoose=async function(t){ if(!soStaff()) return toast(SO_LINE);
+  const D=cpSuggested(t); if(D&&(D.list||[]).length){ const P=new Set(D.list.map(f=>f.p)); setTimeout(()=>{ const L=cpfFiles(t); L.forEach((f,i)=>{ const c=document.querySelector('#modal-root [name="cpf_'+i+'"]'); if(c&&P.has(f.p)) c.checked=true; }); },40); }
+  const r=await _cpfChooseSO(t); const y=S.tickets[t.id]; if(y&&y.cpFile&&y.cpFile.url&&D&&new Date(y.cpFile.at||0)>new Date(D.at||0)&&y.cpDraft&&y.cpDraft.files){ const z=clone(y); z.cpDraft.files=Object.assign({},z.cpDraft.files,{posted:y.cpFile.at}); await saveTicket(z); } return r; };
+const _cpmChooseSO=cpmChoose;
+cpmChoose=async function(t){ if(!soStaff()) return toast(SO_LINE);
+  const D=cpSuggested(t); if(D&&(D.member||[]).length&&!cpmFiles(t).length){ const P=new Set(D.member.map(f=>f.p)); setTimeout(()=>{ cpfFiles(t).forEach((f,i)=>{ const c=document.querySelector('#modal-root [name="cpm_'+i+'"]'); if(c&&P.has(f.p)) c.checked=true; }); },40); }
+  return _cpmChooseSO(t); };
+const _cpfNoticeSO=cpfNotice;
+cpfNotice=async function(t){ if(!soStaff()) return false; return _cpfNoticeSO(t); };
+const _commentSetupSO=commentSetup;
+commentSetup=async function(t){ if(!soStaff()) return toast(SO_LINE); return _commentSetupSO(t); };
+const _markPublishedSO=markPublished;
+markPublished=async function(t){ if(!soStaff()) return toast(SO_LINE); return _markPublishedSO(t); };
+if(typeof wpResend==='function'){ const _wpResendSO=wpResend; wpResend=async function(t){ if(!soStaff()) return toast(SO_LINE); return _wpResendSO(t); }; }
+/* the comment period starts on its own only in a MISMO staff tab or the MMS Robot: adding the link is staff's step */
+const _cpAutoStartSO=cpAutoStart;
+cpAutoStart=async function(t){ if(!soStaff()) return; return _cpAutoStartSO(t); };
 /* ---------- the browser's Back button (CN-033, Nov 25, 2026) ----------
    The shared /assets/back.js (owned by Forms and shared pages, loaded in <head> right after session.js; never copied
    here) makes each change of page in the left menu a step in the browser's history. It follows the menu button that
