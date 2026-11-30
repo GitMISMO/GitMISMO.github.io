@@ -141,7 +141,7 @@ button,select{font-family:inherit}
   <div class="win" id="win">
     <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="url" id="url">resources.mismo.org/mms/</span><span class="who" id="viewer"></span></div>
     <div class="viewport" id="vp">
-      <div class="scaled" id="scaled"><iframe id="mms" title="The MMS with practice data" tabindex="-1"></iframe><iframe id="pim" title="IM Review with practice data" tabindex="-1" hidden></iframe><iframe id="pawg" title="AWG Review with practice data" tabindex="-1" hidden></iframe></div>
+      <div class="scaled" id="scaled"><iframe id="mms" title="The MMS with practice data" tabindex="-1"></iframe><iframe id="pim" title="IM Review with practice data" tabindex="-1" hidden></iframe><iframe id="pawg" title="AWG Review with practice data" tabindex="-1" hidden></iframe><iframe id="pmm" title="MISMO Media with practice data" tabindex="-1" hidden></iframe></div>
       <div id="alt" hidden></div>
     </div>
     <div class="hl" id="hl"></div>
@@ -363,6 +363,11 @@ async function tourGov(R,id,o){ await R.act(id,'Record Governance Decision'); if
 async function tourAuto(R){ R.as('perry'); await R.ev('runAutomations')(); await R.sleep(500); }
 
 /* ---------- the steps ---------- */
+/* MISMO Media's practice press releases (CN-060, Nov 29, 2026): the first drafts MISMO Media writes from the MMS's requests */
+const MM_CFP={id:'WR2027_07-Call-for-Participation',headline:'MISMO Invites Servicers, Vendors and Investors to Join Its New Escrow Servicing Task Force',
+  body:'WASHINGTON, D.C. – MISMO®, the mortgage industry’s standards organization, is forming an Escrow Servicing Task Force to create a standard way to exchange escrow analysis results.\n\nThe task force is open to servicers, escrow analysis vendors and investors. Its kickoff call is February 23, 2027.\n\n[QUOTE]\n\nTo join, visit www.mismo.org.'};
+const MM_WP={id:'WR2027_07-B-Final-Release-Announcement',headline:'MISMO Publishes the Escrow Analysis Adoption White Paper',
+  body:'WASHINGTON, D.C. – MISMO®, the mortgage industry’s standards organization, has published the Escrow Analysis Adoption White Paper as Final.\n\nThe paper explains why servicers and investors gain from exchanging escrow analysis results in one standard format.\n\n[QUOTE]\n\nThe white paper is available at www.mismo.org.'};
 const TOUR_STEPS=[
 /* ===== 1. Approval ===== */
 {ch:'approve',date:'2027-01-12',as:'perry',title:'Approved in the Initiative Hub, in the MMS the same day',view:'board',
@@ -386,7 +391,7 @@ const TOUR_STEPS=[
  {who:'meghan',act:['WR2027_07','Ask for a Call for Participation'],fill:{note:'Servicers, escrow analysis vendors and investors. Kickoff call Feb 23.'},at:'text:Ask MISMO Media',say:'She adds a note for MISMO Media: who should join and when the kickoff call is.',click:true},
  {who:'mms',after:true,open:'WR2027_07',at:'css:#panel .actbar .next',say:'The work request moves to Call for Participation. It waits here until MISMO Media publishes the call.'},
  {who:'mms',after:true,view:'media',at:'text:WR2027_07 Escrow Servicing Data Exchange',say:'The request shows on the MISMO Media page. MISMO Media gets the details it needs from the MMS automatically.'},
- {who:'media',shot:{src:'mm-releases.jpg',url:'resources.mismo.org/marketing-hq/',who:'',alt:'MISMO Media’s Press Releases'},spot:[229,205,1287,80],say:'In MISMO Media, the request starts a first draft on the Press Releases page.'},
+ {who:'media',media:{view:'press',rel:[MM_CFP],at:'text:'+MM_CFP.headline},shot:{src:'mm-releases.jpg',url:'resources.mismo.org/marketing-hq/',who:'',alt:'MISMO Media’s Press Releases'},spot:[229,205,1287,80],say:'In MISMO Media, the request starts a first draft on the Press Releases page.'},
  {who:'mms',mail:{find:'WR2027_07 Escrow Servicing Data Exchange: Call for Participation',to:'amy'},at:'css:#mail-to',say:'MISMO Media and Meghan get an email that the work is at Call for Participation.'}
 ]/*end*/},
 {ch:'approve',date:'2027-01-26',as:'perry',title:'The call is published, and the MMS records it',open:W7,
@@ -394,8 +399,8 @@ const TOUR_STEPS=[
  run:async R=>{ await R.run(`const m=Object.values(S.media||{}).find(x=>x.ticket==='${W7}'&&x.kind==='Call for Participation'); const me=S.me; S.me=Object.assign({},me,{name:'MMS Robot',email:''});
    try{ await mediaBackApply([{id:m.id,type:'cfp',published:'2027-01-26',link:'https://www.mismo.org/news/escrow-servicing-task-force-call-for-participation'}]); } finally{ S.me=me; }`); },
  beats:[
- {who:'media',shot:{src:'mm-release.jpg',url:'resources.mismo.org/marketing-hq/',who:'',alt:'A press release in MISMO Media'},spot:[229,214,744,24],say:'MISMO Media takes each release from first draft through review, quotes, final approval and distribution.'},
- {who:'media',shot:{src:'mm-release.jpg',url:'resources.mismo.org/marketing-hq/',who:'',alt:'A press release in MISMO Media'},spot:[1271,262,245,375],say:'The work request’s details sit beside the draft, so names and companies match the MMS.'},
+ {who:'media',media:{view:'press',open:MM_CFP.id,rel:[MM_CFP],at:'css:.pr-steps'},shot:{src:'mm-release.jpg',url:'resources.mismo.org/marketing-hq/',who:'',alt:'A press release in MISMO Media'},spot:[229,214,744,24],say:'MISMO Media takes each release from first draft through review, quotes, final approval and distribution.'},
+ {who:'media',media:{view:'press',open:MM_CFP.id,rel:[MM_CFP],at:'text:Facts from the MMS'},shot:{src:'mm-release.jpg',url:'resources.mismo.org/marketing-hq/',who:'',alt:'A press release in MISMO Media'},spot:[1271,262,245,375],say:'The work request’s details sit beside the draft, so names and companies match the MMS.'},
  {who:'mms',after:true,open:'WR2027_07',tab:'hist',at:'text:Call for Participation published Jan 26, 2027',say:'When MISMO Media publishes the call, the MMS records it automatically: the publish date, the link, and the next step, Kickoff Meeting.'},
  {who:'mms',after:true,open:'WR2027_07',tab:'dates',at:'css:#panel [data-date="dates.cfpPublished"]',say:'The publish date is on the Key Dates tab: January 26.'},
  {who:'mms',after:true,open:'WR2027_07',tab:'links',at:'css:#panel [data-k="links.newsCfp"]',say:'The link is on the Links tab, under Call for Participation.'},
@@ -660,7 +665,7 @@ const TOUR_STEPS=[
 {ch:'wp',date:'2027-07-26',as:'perry',title:'MISMO Media writes the publication release',view:'media',
  beats:[
  {who:'mms',view:'media',at:'text:Final Announcement',say:'When Governance approved the white paper, the MMS asked MISMO Media for its publication press release. There’s no press release for a comment period.'},
- {who:'media',shot:{src:'mm-releases.jpg',url:'resources.mismo.org/marketing-hq/',who:'',alt:'MISMO Media’s Press Releases'},spot:[287,445,86,16],say:'In MISMO Media, it shows Draft Now with an Out for Comment tag and the closing date.'},
+ {who:'media',media:{view:'press',rel:[MM_WP],at:'css:.pr-tag.oc'},shot:{src:'mm-releases.jpg',url:'resources.mismo.org/marketing-hq/',who:'',alt:'MISMO Media’s Press Releases'},spot:[287,445,86,16],say:'In MISMO Media, it shows Draft Now with an Out for Comment tag and the closing date.'},
  {who:'media',card:{eyebrow:'In MISMO Media',title:'The release is written while comment runs',text:'Perry writes and reviews the release and gets the quotes approved. It’s held until the work reaches Publish and Release.'},say:'MISMO Media writes the release while comment runs, and holds it until publication.'}
 ]/*end*/},
 {ch:'wp',date:'2027-08-08',as:'perry',title:'Three days left',view:'home',
@@ -691,7 +696,7 @@ const TOUR_STEPS=[
  {who:'perry',mid:3,act:['WR2027_07-B','Mark Published'],fill:{news:'https://www.mismo.org/news/escrow-analysis-adoption-white-paper'},at:'text:Website: Find a Work Product',scroll:'text:Website: Find a Work Product',say:'This also lists it on mismo.org’s Find a Work Product with its public files. The summary must be the final description.'},
  {who:'mms',after:true,open:'WR2027_07-B',tab:'hist',at:'text:Published as Final Aug 16, 2027',say:'It’s published as Final and on the website within half an hour. One of three is done.'},
  {who:'mms',shot:{src:'mismo-org.jpg',url:'www.mismo.org/standards-resources',who:'',alt:'mismo.org: recently published, and open for comment'},spot:[273,0,1004,205],say:'On mismo.org it shows with the recently published work products.'},
- {who:'media',shot:{src:'mm-releases.jpg',url:'resources.mismo.org/marketing-hq/',who:'',alt:'MISMO Media’s Press Releases'},spot:[413,205,178,80],say:'In MISMO Media, the press release is ready to post, and Perry sends it out.'}
+ {who:'media',media:{view:'press',rel:[Object.assign({},MM_WP,{rec:{status:'final',final:{at:'2027-08-10T15:00:00Z',by:'Perry Williams'}}})],at:'css:.pr-tag.rp'},shot:{src:'mm-releases.jpg',url:'resources.mismo.org/marketing-hq/',who:'',alt:'MISMO Media’s Press Releases'},spot:[413,205,178,80],say:'In MISMO Media, the press release is ready to post, and Perry sends it out.'}
 ]/*end*/},
 /* ===== 7. The Reference Model release, with the dataset and C ===== */
 {ch:'release',date:'2027-08-20',as:'perry',title:'The v3.6.5 release builds its Master Change List',open:R1,
@@ -1012,7 +1017,33 @@ const PT=pk=>{ try{ return PTF[pk].contentWindow.__portalTour; }catch(e){ return
 function ptHash(pk,v,files){ v=v==null?'':String(v); if(!v||v.charAt(0)==='#') return v;
   const L=Object.values((files.queue&&files.queue.items)||{}).filter(x=>x&&x.ticket===v&&!x.hist).sort((a,b)=>String(b.sentAt||'').localeCompare(String(a.sentAt||'')));
   return L[0]?'#/review/'+encodeURIComponent(L[0].rep):''; }
-const T=()=>mmsWin&&mmsWin.__mmsTour, D=()=>curSys==='im'||curSys==='awg'?PTF[curSys].contentDocument:frame.contentDocument;
+/* ---------- MISMO Media in tour mode (CN-060, Nov 29, 2026): the live page, on press releases built from the practice data ----------
+   window.__tourSeed is called with 'media'; window.__mmTour drives it (load, go, open). The releases are built from the MMS's
+   announcement requests the way the MMS Robot builds announcements.json. If MISMO Media can't open (offline), the beat
+   shows its picture instead. */
+const PMM=$('pmm'); let mmBooting=null, mmSeed={};
+const MM_STAGE={approved:'Approved',cfp:'Call for Participation',kickoff:'Kickoff',work:'In Work',aireview:'AI Review',im:'IM Review',awg:'AWG Review',designation:'License Designation','gc-comment':'Governance Approval to Comment',comment:'Comment Period',post:'Post-Comment','gc-publish':'Governance Approval to Publish',release:'Release',published:'Published'};
+const MM_TYPE=k=>/call for participation/i.test(k)?'cfp':/linkedin post/i.test(k)?'comment':/announcement/i.test(k)?'release':'';
+function mmAnn(mem,m){ const t=(mem.tickets||{})[m.ticket]||{}, d=t.dates||{}, L=t.links||{}, W=t.wp||{}, D=t.designation||{}, ty=MM_TYPE(m.kind), std=/standard/i.test(t.classification||'');
+  const pub=String((t.cpCard&&t.cpCard.title)||W.title||t.name||'').replace(/\s*[-–—,:]\s*Part\s+[A-Z0-9]{1,2}\s*$/i,'').trim();
+  return {id:m.id,type:ty,kind:m.kind,status:m.status||'Requested',requested:m.requested||'',done:m.done||'',link:m.link||'',wr:t.wr||'',name:t.name||'',publicName:pub,workgroup:t.workgroup||'',groupType:t.groupType||'',classification:t.classification||'',
+    releaseStatus:W.status||(ty==='release'?(std?'Candidate Recommendation':'Final'):''),facilitator:t.facilitator||'',summary:String(W.summary||(t.cpCard&&t.cpCard.text)||'').trim(),license:W.license||D.license||'',availableTo:D.availableTo||'',
+    memberUrl:L.resourceLibrary||'',nonMemberUrl:String((t.cpCard&&t.cpCard.nonMember)||'').trim(),websiteId:W.off?'':(W.id||''),version:W.version||'',commentOpens:d.commentStart||'',commentCloses:d.commentEnd||'',
+    mmsUrl:'https://resources.mismo.org/mms/#wr='+encodeURIComponent(t.id||m.ticket),pressRelease:m.pressRelease===false?false:ty!=='comment',stage:MM_STAGE[t.stage]||(t.state==='published'?'Published':t.stage||''),inComment:t.stage==='comment'&&t.state==='active',
+    draftNow:!!(m.draftEarly&&!m.readyToPost),readyToPost:ty==='release'?(m.readyToPost===undefined?!m.draftEarly:!!m.readyToPost):false,readyAt:m.readyAt||'',leaders:[]}; }
+const mmRelId=id=>'pr-'+String(id).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+/* a beat's MISMO Media: {view, open (a media request id), rel:[{id, headline, body, rec}]} on the day's practice data */
+function mmMem(mem,today,M){ const R={}; (M.rel||[]).forEach(r=>{ const m=(mem.media||{})[r.id]; if(!m) return; const ann=mmAnn(mem,m), at=(m.requested||today)+'T15:00:00Z';
+    R[mmRelId(r.id)]=Object.assign({annId:m.id,ann,type:ann.type,status:'draft',createdAt:at,draft:{headline:r.headline,body:r.body,at,by:'Claude'},log:[{at,by:'Claude',what:'First draft from the MMS feed'}]},r.rec||{}); });
+  return {releases:R,approvals:{},requests:{},news:{},settings:{press:{brittney:'bprophete@mba.org'}}}; }
+const MM_ME={name:'Perry Williams',email:'pwilliams@mismo.org'};
+function mmBoot(){ if(mmBooting) return mmBooting; PMM.style.width=VW+'px'; PMM.style.height=VH+'px';
+  const prev=window.__tourSeed; window.__tourSeed=p=>p==='media'?mmSeed:(typeof prev==='function'?prev(p):prev);
+  return mmBooting=new Promise(res=>{ let done=false; const fin=v=>{ if(!done){ done=true; res(v); } }; setTimeout(()=>fin(false),15000);
+    PMM.onload=async()=>{ const t0=Date.now(); while(!done&&Date.now()-t0<12000){ let M=null; try{ M=PMM.contentWindow.__mmTour; }catch(e){ return fin(false); } if(M){ try{ fin(!!(await Promise.race([M.ready(),sleep(8000).then(()=>false)]))); }catch(e){ fin(false); } return; } await sleep(120); } fin(false); };
+    PMM.src='/media/?tour=1'; }); }
+const MMT=()=>{ try{ return PMM.contentWindow.__mmTour; }catch(e){ return null; } };
+const T=()=>mmsWin&&mmsWin.__mmsTour, D=()=>curSys==='im'||curSys==='awg'?PTF[curSys].contentDocument:curSys==='mm'?PMM.contentDocument:frame.contentDocument;
 /* ---------- fit the stage ---------- */
 function fit(){ const wrap=$('stagewrap'), chrome=document.querySelector('.chrome'); const aw=wrap.clientWidth-24, ah=wrap.clientHeight-22-chrome.offsetHeight;
   k=Math.max(.2,Math.min(aw/VW,ah/VH,1.25)); $('win').style.width=Math.round(VW*k)+'px'; $('vp').style.height=Math.round(VH*k)+'px'; $('scaled').style.transform='scale('+k+')'; }
@@ -1030,11 +1061,11 @@ function find(sel,doc){ doc=doc||docNow(sel); if(!sel||!doc) return null; if(sel
   const pool=[...scope.querySelectorAll('button,a,[role=tab],label,th,h1,h2,h3,h4,h5,summary,.chip,.stg,.tag,input,select,textarea,td,dt,dd,li,span,p,div,b')].filter(vis);
   return pool.find(e=>norm(e.textContent)===want&&/^(BUTTON|A|LABEL|SUMMARY|TH|H\d)$/.test(e.tagName))||pool.find(e=>norm(e.textContent)===want)||pool.filter(e=>norm(e.textContent).includes(want)).sort((a,b)=>a.textContent.length-b.textContent.length)[0]||null; }
 /* where to look: the MMS, or the email or picture on the stage ("body:" looks inside the email's own page) */
-function docNow(sel){ if(curSys==='mms'||curSys==='im'||curSys==='awg') return D(); if(/^body:/.test(sel||'')){ const f=$('alt').querySelector('iframe'); return f?f.contentDocument:null; } return $('alt'); }
+function docNow(sel){ if(curSys==='mms'||curSys==='im'||curSys==='awg'||curSys==='mm') return D(); if(/^body:/.test(sel||'')){ const f=$('alt').querySelector('iframe'); return f?f.contentDocument:null; } return $('alt'); }
 /* the element's box in the stage window's coordinates */
 function boxOf(el){ const r=el.getBoundingClientRect(), vp=$('vp').getBoundingClientRect(), win=$('win').getBoundingClientRect();
   if(el.ownerDocument===document) return {x:r.left-win.left,y:r.top-win.top,w:r.width,h:r.height};
-  const inStage=curSys==='mms'||curSys==='im'||curSys==='awg'; const fr=curSys==='mms'?frame:inStage?PTF[curSys]:$('alt').querySelector('iframe'); const fb=fr.getBoundingClientRect(); const s=inStage?k:1;
+  const inStage=curSys==='mms'||curSys==='im'||curSys==='awg'||curSys==='mm'; const fr=curSys==='mms'?frame:curSys==='mm'?PMM:inStage?PTF[curSys]:$('alt').querySelector('iframe'); const fb=fr.getBoundingClientRect(); const s=inStage?k:1;
   return {x:fb.left-win.left+r.left*s,y:fb.top-win.top+r.top*s,w:r.width*s,h:r.height*s}; }
 /* ---------- pointer, highlight, bubble ---------- */
 let last=null;
@@ -1067,8 +1098,9 @@ function note(t){ const n=$('tn'); n.textContent=t; n.classList.add('on'); clear
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 /* ---------- the systems the stage can show ---------- */
 function setUrl(u,who){ $('url').textContent=u; $('viewer').textContent=who?'Signed in as '+who:''; }
-function showMms(){ curSys='mms'; $('scaled').hidden=false; frame.hidden=false; PTF.im.hidden=true; PTF.awg.hidden=true; $('alt').hidden=true; $('alt').innerHTML=''; }
-function showPt(pk){ curSys=pk; $('scaled').hidden=false; frame.hidden=true; PTF.im.hidden=pk!=='im'; PTF.awg.hidden=pk!=='awg'; $('alt').hidden=true; $('alt').innerHTML=''; }
+function showMms(){ curSys='mms'; $('scaled').hidden=false; frame.hidden=false; PTF.im.hidden=true; PTF.awg.hidden=true; PMM.hidden=true; $('alt').hidden=true; $('alt').innerHTML=''; }
+function showPt(pk){ curSys=pk; $('scaled').hidden=false; frame.hidden=true; PTF.im.hidden=pk!=='im'; PTF.awg.hidden=pk!=='awg'; PMM.hidden=true; $('alt').hidden=true; $('alt').innerHTML=''; }
+function showMm(){ curSys='mm'; $('scaled').hidden=false; frame.hidden=true; PTF.im.hidden=true; PTF.awg.hidden=true; PMM.hidden=false; $('alt').hidden=true; $('alt').innerHTML=''; }
 function showAlt(html,url,who){ curSys='alt'; $('scaled').hidden=true; const a=$('alt'); a.hidden=false; a.innerHTML=html; a.scrollTop=0; setUrl(url,who); }
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 /* names for the addresses in the practice people list */
@@ -1100,6 +1132,9 @@ async function setScreen(b,quickly){ if(!b) return; const my=token, st=STEPS[si]
   const w=worldAt(si,after), me=TOUR_PEOPLE[b.as||st.as||'jonna'];
   if(b.card){ cardView(b.card); return; }
   if(b.mail){ mailView(mailOf(b.mail,worldAt(si,'after').mem)); await altLoaded(); return; }
+  if(b.media){ mmSeed={mem:mmMem(w.mem,w.today,b.media),me:MM_ME,today:w.today,view:b.media.view||'press',open:b.media.open?mmRelId(b.media.open):null};
+    if(await mmBoot()&&my===token&&MMT()){ try{ await MMT().load(mmSeed); }catch(e){} if(my!==token) return; showMm(); setUrl('resources.mismo.org/media/','Perry Williams'); await sleep(quickly?150:400); return; }
+    if(my!==token) return; }
   if(b.shot){ shotView(b.shot); return; }
   if(b.page){ if(!mmsWin&&booting) await booting; if(!mmsWin||my!==token) return; T().load({mem:w.mem,me,today:w.today}); const html=b.page.kind==='dprec'?T().dprec(b.page.id):''; pageView(html,'resources.mismo.org/mms/ · Due-Process Record'); await altLoaded(); return; }
   if(b.im!==undefined||b.awg!==undefined){ const pk=b.im!==undefined?'im':'awg'; if(!await ptBoot(pk)||my!==token) return;
@@ -1129,16 +1164,17 @@ async function enter(i){ ++token; si=i; bi=0; hush(); $('bub').className='bub'; 
 async function beat(j,quickly){ const my=token; const st=STEPS[si], b=st.beats[j]; bi=j; if(!b) return;
   await setScreen(b,quickly); if(my!==token) return;
   bubble(b); let box=null;
-  if(b.at){ const el=find(b.at); if(el){ try{ const fr=curSys==='alt'&&el.ownerDocument!==document?el.ownerDocument.defaultView.frameElement:null;
+  const AT=curSys==='mm'&&b.media?b.media.at:b.at;
+  if(AT){ const el=find(AT); if(el){ try{ const fr=curSys==='alt'&&el.ownerDocument!==document?el.ownerDocument.defaultView.frameElement:null;
         if(fr){ /* inside an email or page: what scrolls is the reading pane around the frame, not the frame */
           let a=fr.parentElement; while(a&&a!==$('alt')&&!(a.scrollHeight>a.clientHeight+4&&/auto|scroll/.test(getComputedStyle(a).overflowY))) a=a.parentElement; a=a||$('alt');
           const r=el.getBoundingClientRect(), fb=fr.getBoundingClientRect(), ab=a.getBoundingClientRect(); const y=fb.top-ab.top+a.scrollTop+r.top; if(y<a.scrollTop+40||y+r.height>a.scrollTop+a.clientHeight-60) a.scrollTop=Math.max(0,y-a.clientHeight/3); }
-        else { const r=el.getBoundingClientRect(), vh=el.ownerDocument.defaultView.innerHeight; if(r.top<70||r.bottom>vh-40) el.scrollIntoView({block:r.height>vh*.6?'start':'center',inline:'nearest'}); } }catch(e){} await sleep(60); box=boxOf(el); } else console.warn('Tour: not found:',b.at,'in step',si+1,'beat',j+1); }
+        else { const r=el.getBoundingClientRect(), vh=el.ownerDocument.defaultView.innerHeight; if(r.top<70||r.bottom>vh-40) el.scrollIntoView({block:r.height>vh*.6?'start':'center',inline:'nearest'}); } }catch(e){} await sleep(60); box=boxOf(el); } else console.warn('Tour: not found:',AT,'in step',si+1,'beat',j+1); }
   /* a spot on a picture of another system: [x,y,w,h] in the picture's own pixels */
   if(b.spot&&curSys==='alt'){ const img=$('alt').querySelector('img.shot'); if(img){ if(!img.complete) await new Promise(r=>{ img.onload=img.onerror=r; setTimeout(r,3000); });
       if(img.naturalWidth){ const s=img.clientWidth/img.naturalWidth, r=img.getBoundingClientRect(), wr=$('win').getBoundingClientRect(); box={x:r.left-wr.left+b.spot[0]*s,y:r.top-wr.top+b.spot[1]*s,w:b.spot[2]*s,h:b.spot[3]*s}; }
       else console.warn('Tour: picture missing:',img.getAttribute('src'),'in step',si+1); } }
-  lastEl=b.at?find(b.at):null; showAt(box,b); paintNav();
+  lastEl=AT?find(AT):null; showAt(box,b); paintNav();
   if(quickly) return;
   if(b.click&&box){ await sleep(950); if(my!==token) return; clickFx(box); }
   readThen(); }
