@@ -671,6 +671,41 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
 <div class="toast" id="toast"><span id="toast-t"></span><button type="button" id="toast-u">Undo</button></div>
 
 <script>
+/* ---------- GitHub's hourly limit (CN-117, Jonna, Nov 29, 2026). Every app's reads and saves go through the save relay's one GitHub
+   account and its 5,000 calls an hour (on Nov 23 it ran out and every app's saves failed until the hour reset). The desk reads its files
+   once when it opens (no timers, no re-reads on focus or in a hidden tab). A rate-limit answer (HTTP 429, error RATE_LIMITED, or
+   "rate limit exceeded") pauses every relay read and save for 5 minutes, or until the reset time the answer gives; a save that hits it is
+   kept on the page and sent then, never taken back or lost, with a quiet line saying it will save shortly. ---------- */
+(function(){
+  const HOST="rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws",WAIT=5*60000,MAXW=65*60000,_f=window.fetch;let until=0,waiting=0;
+  const relay=u=>{try{const x=new URL(String((u&&u.url)||u),location.href);return x.host===HOST&&/\/(data|file)\//.test(x.pathname);}catch(e){return false;}};
+  const when=v=>{if(v==null||v==="")return 0;if(typeof v==="number"||/^\d+(\.\d+)?$/.test(String(v))){const n=Number(v);return n<1e12?n*1000:n;}const t=Date.parse(v);return isNaN(t)?0:t;};
+  function pause(r,j){const now=Date.now();let t=0;j=j||{};
+    t=when(j.resetAt)||when(j.reset)||when(j.retryAt)||(j.retryAfter?now+Number(j.retryAfter)*1000:0)||when(r.headers.get("X-RateLimit-Reset"));
+    const ra=r.headers.get("Retry-After");if(!t&&ra)t=/^\d+$/.test(ra)?now+Number(ra)*1000:when(ra);
+    if(!(t>now)||t-now>MAXW)t=now+WAIT;until=Math.max(until,t);console.warn("Save relay: GitHub's hourly limit; relay reads and saves wait until "+new Date(until).toLocaleTimeString());}
+  const busy=()=>new Response(JSON.stringify({error:"RATE_LIMITED",message:"Waiting out GitHub's hourly limit"}),{status:429,headers:{"Content-Type":"application/json"}});
+  window.fetch=async function(u,o){if(!relay(u))return _f.apply(this,arguments);if(Date.now()<until)return busy();
+    const r=await _f.apply(this,arguments);if(r.ok)return r;let txt="",j=null;try{txt=await r.clone().text();j=JSON.parse(txt);}catch(e){}
+    if(r.status===429||(j&&(j.error==="RATE_LIMITED"||j.code==="RATE_LIMITED"))||/rate limit exceeded/i.test(txt)){pause(r,j);return r.status===429?r:busy();}
+    return r;};
+  const isLim=e=>/\b429$|RATE_LIMITED|rate limit exceeded/i.test(String((e&&e.message)||e||""));
+  window.__deskLimited=()=>Date.now()<until;
+  function note(){let n=document.getElementById("rl-note");if(!waiting){if(n)n.hidden=true;return;}
+    if(!n){n=document.createElement("div");n.id="rl-note";n.setAttribute("role","status");n.style.cssText="position:fixed;left:16px;bottom:14px;z-index:2147483640;max-width:calc(100vw - 32px);background:var(--panel,#fff);color:var(--ink,#06202f);border:1px solid var(--line,#d5dee6);border-radius:6px;padding:7px 12px;font-size:13px;box-shadow:0 4px 14px rgba(6,32,47,.14)";document.body.appendChild(n);}
+    n.textContent="GitHub is busy for a few minutes. Your change is kept here and will save shortly. Keep this tab open.";n.hidden=false;}
+  /* run a save; if it hits the limit, keep it and send it again once the pause is over (as many times as it takes). Saves go one
+     after another, so an Undo never overtakes the set-up it undoes. */
+  const run=async fn=>{for(;;){try{return await fn();}catch(e){if(!isLim(e))throw e;waiting++;note();
+    try{await new Promise(r=>setTimeout(r,Math.max(1000,until-Date.now())+500));}finally{waiting--;note();}}}};
+  let chain=Promise.resolve();
+  window.__deskKeep=fn=>{const p=chain.then(()=>run(fn));chain=p.catch(()=>{});return p;};
+  window.__deskWaitMs=()=>Math.max(1000,until-Date.now())+500;
+  window.__deskIsLimit=isLim;
+  window.addEventListener("beforeunload",e=>{if(waiting){e.preventDefault();e.returnValue="";}});
+})();
+</script>
+<script>
 /* ---------- Membership Desk: sign-in and the shared record (Jonna, Nov 1, 2026). Each person signs in as themselves (access is given
    person by person in People and Access), so every set-up shows who marked it and when. What's waiting comes from Member 360
    (todos) and MISMO Money (square); what the team marks set up is kept in done, never deleted: Undo marks it undone. ---------- */
@@ -678,7 +713,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
   const RELAY="https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws",PROJECT="membership-desk",URL=p=>RELAY+"/"+PROJECT+"/data/"+p;
   const RS=()=>window.ResourcesSession||null,tok=()=>{try{return RS().token();}catch(e){return "";}};
   window.__deskAdmin=()=>{try{return RS().role(PROJECT)==="admin";}catch(e){return false;}};
-  window.__deskSaveCases=async data=>{for(let i=0;i<3;i++){const g=await get("cases");const r=await put("cases",data,g.sha);if(r.ok)return true;if(r.status!==409)throw new Error("save "+r.status);}throw new Error("busy");};
+  window.__deskSaveCases=async data=>window.__deskKeep(async()=>{for(let i=0;i<3;i++){const g=await get("cases");const r=await put("cases",data,g.sha);if(r.ok)return true;if(r.status!==409)throw new Error("save "+r.status);}throw new Error("busy");});
   window.__deskMe=()=>{try{const c=RS().current()||{};return {name:c.name||"",email:c.email||""};}catch(e){return {name:"",email:""};}};
   const get=async p=>{const r=await fetch(URL(p),{headers:{Authorization:"Bearer "+tok()},cache:"no-store"});if(!r.ok)throw new Error(p+" "+r.status);const j=await r.json();return {data:j&&j.data,sha:j&&j.sha};};
   const put=async(p,content,sha)=>fetch(URL(p),{method:"PUT",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok()},body:JSON.stringify({content,sha:sha||undefined})});
@@ -708,17 +743,18 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
   /* save one set-up to the shared record, retrying if someone else saved at the same moment */
   async function change(fn){for(let i=0;i<4;i++){const g=await get("done");const P=(g.data&&Array.isArray(g.data.items))?g.data:{items:[]};fn(P);P.writtenAt=new Date().toISOString();const r=await put("done",P,g.sha);if(r.ok)return true;if(r.status!==409)throw new Error("save "+r.status);}throw new Error("busy");}
   window.__deskSave=async f=>{const me=window.__deskMe();f.entry=f.entry||Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-    return change(P=>{P.items.push({entry:f.entry,id:f.x.id,kind:f.x.kind,name:f.x.name,level:f.x.level||"",special:f.x.special||"",price:f.x.price||0,cid:f.cid||"",order:f.order||"",person:f.person||"",note:f.note||"",start:f.start||"",end:f.end||"",at:f.at,by:me.email,byName:me.name});});};
-  window.__deskUndo=async f=>change(P=>{const it=P.items.find(x=>x.entry===f.entry);if(it){it.undone=true;it.undoneAt=new Date().toISOString();it.undoneBy=window.__deskMe().name;}});
+    return window.__deskKeep(()=>change(P=>{P.items.push({entry:f.entry,id:f.x.id,kind:f.x.kind,name:f.x.name,level:f.x.level||"",special:f.x.special||"",price:f.x.price||0,cid:f.cid||"",order:f.order||"",person:f.person||"",note:f.note||"",start:f.start||"",end:f.end||"",at:f.at,by:me.email,byName:me.name});}));};
+  window.__deskUndo=async f=>window.__deskKeep(()=>change(P=>{const it=P.items.find(x=>x.entry===f.entry);if(it){it.undone=true;it.undoneAt=new Date().toISOString();it.undoneBy=window.__deskMe().name;}}));
   /* Payment in Process: the invoices the team adds, kept in desk/invoices (never deleted: Entered by Mistake only marks one) (Jonna, Nov 2, 2026) */
-  window.__deskInv=async fn=>{for(let i=0;i<4;i++){const g=await get("invoices");const P=(g.data&&Array.isArray(g.data.items))?g.data:{items:[]};fn(P);P.writtenAt=new Date().toISOString();const r=await put("invoices",P,g.sha);if(r.ok)return P;if(r.status!==409)throw new Error("save "+r.status);}throw new Error("busy");};
+  window.__deskInv=async fn=>window.__deskKeep(async()=>{for(let i=0;i<4;i++){const g=await get("invoices");const P=(g.data&&Array.isArray(g.data.items))?g.data:{items:[]};fn(P);P.writtenAt=new Date().toISOString();const r=await put("invoices",P,g.sha);if(r.ok)return P;if(r.status!==409)throw new Error("save "+r.status);}throw new Error("busy");});
   /* Contact Updates: every update the team sends, kept in desk/contactupdates (never deleted: Withdraw only marks one) (Jonna, Nov 24, 2026).
    A missing file starts a new list; any other read error stops the save, so nothing already there is ever written over. */
-window.__deskCU=async fn=>{for(let i=0;i<4;i++){const g=await get("contactupdates").catch(e=>{if(/ 404$/.test(String(e&&e.message)))return {data:null,sha:undefined};throw e;});const P=(g.data&&Array.isArray(g.data.items))?g.data:{items:[]};fn(P);P.writtenAt=new Date().toISOString();const r=await put("contactupdates",P,g.sha);if(r.ok)return P;if(r.status!==409)throw new Error("save "+r.status);}throw new Error("busy");};
+window.__deskCU=async fn=>window.__deskKeep(async()=>{for(let i=0;i<4;i++){const g=await get("contactupdates").catch(e=>{if(/ 404$/.test(String(e&&e.message)))return {data:null,sha:undefined};throw e;});const P=(g.data&&Array.isArray(g.data.items))?g.data:{items:[]};fn(P);P.writtenAt=new Date().toISOString();const r=await put("contactupdates",P,g.sha);if(r.ok)return P;if(r.status!==409)throw new Error("save "+r.status);}throw new Error("busy");});
 async function load(){say("Opening the Membership Desk…","Loading what's waiting and what's been set up.");
     const [T,S,C,Dn,I,AP,CUd,PPd]=await Promise.all(["todos","square","cases","done","invoices","applications","contactupdates","people"].map(p=>get(p).catch(e=>{console.error(e);return {data:null,err:e};})));
     if(!T.data&&!S.data&&T.err&&S.err){say("The Membership Desk couldn't load","Please refresh. If it keeps happening, email Jonna.");return;}
     /* if the finished list does not load, stop rather than show finished set-ups as still to do (Doss Docs came back on the To Do this way; Jonna, Nov 25, 2026) */
+    if([T,S,C,Dn,I,AP,CUd,PPd].some(x=>x&&x.err&&window.__deskIsLimit(x.err))){say("GitHub is busy for a few minutes","The Membership Desk opens on its own shortly. Keep this tab open.");setTimeout(load,window.__deskWaitMs());return;}
     if(!Dn||Dn.err||!Dn.data){say("The Membership Desk couldn't load","Please refresh. If it keeps happening, email Jonna.");return;}
     const t=T.data||{},s=S.data||{},items=((Dn.data&&Dn.data.items)||[]).filter(x=>!x.undone),doneIds=new Set(items.map(x=>x.id));
     /* a set-up marked done before it had an Aptify ID still counts once the ID arrives (Jonna, Nov 7, 2026) */
@@ -943,7 +979,7 @@ function dsiForm(x,s){const miss=s.missing||[],has=re=>miss.some(m=>re.test(m));
     const bad=[info.primary&&info.primary.email,info.billing&&info.billing.email].filter(e=>e&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));if(bad.length){say.textContent="Check the email address: "+bad[0];return;}
     const me=(window.__deskMe&&window.__deskMe())||{};info.by=me.name||me.email||"";info.at=new Date().toISOString();
     sv.disabled=true;say.textContent="Saving…";
-    try{await dsiSave(dsiId(x),info);say.textContent="Saved.";setTimeout(()=>{if(typeof openPane==="function")openPane(x);},400);}
+    try{await window.__deskKeep(()=>dsiSave(dsiId(x),info));say.textContent="Saved.";setTimeout(()=>{if(typeof openPane==="function")openPane(x);},400);}
     catch(e){sv.disabled=false;say.textContent="That didn't save. Try again in a moment.";}});
   box.appendChild(h("div",{class:"need-b"},sv,say));return box;}
 function deskSetup(x,left,kv){
@@ -1244,6 +1280,7 @@ notes:["<b>Sent one by mistake?</b> Open it and select Withdraw This Update whil
   ["Where do I find the order number?","It's the ID of the membership order you created in Aptify for this set-up."],
   ["Do I need the Person ID?","Only if you added a new person record in Aptify for this set-up. Otherwise leave it blank."],
   ["Something's on Your To Do that shouldn't be.","Email Jonna with the company name. Nothing here is deleted; she'll close it out."],
+  ["It says GitHub is busy and my change will save shortly.","Every MISMO app saves through the same GitHub account, which allows so many saves an hour. When it's used up, the desk keeps your change on the page and saves it on its own when GitHub is ready again, usually within a few minutes. Nothing is lost or undone. Keep the tab open until the line at the bottom goes away."],
   ["I can't sign in.","Use your own MISMO sign-in, the one Jonna set up for you. If it still won't let you in, email Jonna."],
   ["Who can see what I enter?","The MISMO team in Member 360 and MISMO Money, with your name and the time on each set-up. Aptify stays the record."]]}];
 let hcur="start";

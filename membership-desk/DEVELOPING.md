@@ -119,6 +119,19 @@ The desk sends no email of its own.
   below the bar (the left menu, the right-hand panel, `#work`'s scroll-margin) uses `--hq-h`, so change only that; the
   newer-version notice sits at `top:80px` (bar + 12px). The December hat is the shared `/assets/holiday.js` (loaded
   by session.js): never add a `.santa`, `#mismo-hat`, `data-season` rule or season script here.
+- GitHub's hourly limit (Nov 29, 2026, CN-117): every app shares the save relay's one GitHub account and its 5,000 calls
+  an hour. The desk reads its files once when it opens and never on a timer, on focus or in a hidden tab (the version
+  check every 15 minutes reads resources.mismo.org, not the relay, and skips a hidden tab); the weekly cases read and the
+  Shared Rules read happen once per open. Keep it that way: any re-read added later is every 2 minutes or more for busy
+  files (3 when the tab is idle), 15 minutes or more for the rest, nothing while `document.hidden`, one catch-up read
+  when it shows. The guard at the top of the first relay script wraps `fetch` for relay `/data/` and `/file/` calls: a
+  rate-limit answer (HTTP 429, error `RATE_LIMITED`, or "rate limit exceeded") pauses every relay call for 5 minutes or
+  until the reset time it gives (`resetAt`, `reset`, `Retry-After` or `X-RateLimit-Reset`), answering 429 without going
+  out. Every save goes through `window.__deskKeep`: saves run one after another (an Undo never overtakes its set-up),
+  and one that hits the limit is kept, shows the quiet line `#rl-note` and is sent again after the pause, never taken
+  back. A new save must go through `__deskKeep` too. If the desk opens during a pause it says so and opens on its own.
+  The desk has no GitHub jobs that use a MISMOGH key. Browser checks 3 and 4 in `tests/run.js` force a 429 and count
+  re-reads.
 - Plain language and Title Case headings; squared-off buttons and tags, never pills; no big empty spaces.
 
 ## Safety Net
@@ -129,3 +142,4 @@ The desk sends no email of its own.
 - Version stamp on the page (fingerprint and time), with a notice when a newer version is out.
 - Page safety list (Content-Security-Policy) naming the only places the page may load from or send to.
 - Saves retry when two people save at once, and record who saved.
+- Saves wait out GitHub's hourly limit (a 429) and go through after it, never taken back (CN-117).

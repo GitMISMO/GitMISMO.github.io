@@ -62,6 +62,41 @@ const noErrors = (errs) => expect(!errs.length, 'Page errors:\n' + errs.join('\n
     noErrors(s.errs); await s.close();
   });
 
+  /* 3. GitHub's hourly limit (CN-117, Nov 29, 2026): a set-up marked done when the relay answers 429 stays done on the page, a quiet line
+     says it will save shortly, nothing is read while paused, and it saves on its own once the reset time passes */
+  await check('Rate limit: a save that hits 429 is kept and saves after the pause', async () => {
+    const opts = { browser, writable: true, limit: { n: 0, ms: 4000 } };
+    const s = await open(opts);
+    const before = await s.page.evaluate(() => window.__desk.todo().length);
+    expect(before >= 1, 'no set-ups to mark done');
+    opts.limit.n = 1;
+    await s.page.evaluate(() => { const x = window.__desk.todo()[0]; window.__deskSave({ x, cid: '999', order: 'O-1', at: new Date().toISOString() }).then(() => { window.__savedOk = true; }, e => { window.__savedErr = String(e); }); });
+    await s.page.waitForTimeout(1200);
+    let st = await s.page.evaluate(() => ({ limited: window.__deskLimited(), note: (document.getElementById('rl-note') || {}).hidden === false ? document.getElementById('rl-note').textContent : '', ok: !!window.__savedOk, err: window.__savedErr || '' }));
+    expect(opts.limit.hits === 1, 'the relay was called ' + opts.limit.hits + ' times while it said rate limited (expected 1)');
+    expect(st.limited, 'the page did not pause after the 429');
+    expect(/save shortly/.test(st.note), 'no quiet line saying it will save shortly: ' + JSON.stringify(st));
+    expect(!st.ok && !st.err, 'the save finished or failed during the pause: ' + JSON.stringify(st));
+    expect(!(opts.puts || []).length, 'something was sent during the pause');
+    await s.page.waitForTimeout(6000);
+    st = await s.page.evaluate(() => ({ ok: !!window.__savedOk, err: window.__savedErr || '', note: (document.getElementById('rl-note') || {}).hidden !== false }));
+    expect(st.ok && !st.err, 'the kept save did not go through after the pause: ' + JSON.stringify(st));
+    expect(st.note, 'the quiet line is still showing after the save went through');
+    const items = (s.store.done && s.store.done.items) || [];
+    expect(items.length === 1 && items[0].cid === '999', 'the saved done list is wrong: ' + JSON.stringify(items));
+    noErrors(s.errs); await s.close();
+  });
+
+  /* 4. The desk reads its files once when it opens: no timer or focus re-reads of relay files (CN-117) */
+  await check('Rate limit: no relay re-reads on a timer, on focus or when the tab shows again', async () => {
+    const s = await open({ browser, settle: 10000 }); /* after the one-time weekly-cases read at 8 seconds */
+    let n = 0; s.page.on('request', q => { if (q.url().includes('lambda-url')) n++; });
+    await s.page.evaluate(() => { window.dispatchEvent(new Event('focus')); document.dispatchEvent(new Event('visibilitychange')); });
+    await s.page.waitForTimeout(9000);
+    expect(n === 0, n + ' relay calls after the desk opened');
+    noErrors(s.errs); await s.close();
+  });
+
   await browser.close();
   const failed = results.filter(r => !r.ok);
   console.log('\n' + (results.length - failed.length) + ' of ' + results.length + ' checks passed.');

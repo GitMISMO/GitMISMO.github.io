@@ -59,7 +59,13 @@ async function open(opts = {}) {
     if (u.includes('/assets/back.js')) return r.fulfill({ contentType: 'application/javascript', body: await backJs() });
     if (u.includes('lambda-url')) {
       const name = decodeURIComponent((u.split('/data/')[1] || '').split('?')[0]);
-      if (r.request().method() !== 'GET') return r.fulfill({ status: 403, contentType: 'application/json', body: '{"error":"read only in tests"}' });
+      const m = r.request().method();
+      /* opts.limit: answer the next N relay calls as GitHub's hourly limit (CN-117), with a reset time a few seconds away */
+      if (opts.limit && opts.limit.n > 0) { opts.limit.n--; opts.limit.hits = (opts.limit.hits || 0) + 1;
+        return r.fulfill({ status: 429, contentType: 'application/json', body: JSON.stringify({ error: 'RATE_LIMITED', message: 'API rate limit exceeded', resetAt: new Date(Date.now() + (opts.limit.ms || 3000)).toISOString() }) }); }
+      if (m !== 'GET' && opts.writable && name) { const b = JSON.parse(r.request().postData() || '{}'); store[name] = b.content; (opts.puts = opts.puts || []).push({ name, at: Date.now() });
+        return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, sha: 's' + opts.puts.length }) }); }
+      if (m !== 'GET') return r.fulfill({ status: 403, contentType: 'application/json', body: '{"error":"read only in tests"}' });
       if (name in store && store[name] !== null) return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: store[name], sha: 's0' }) });
       return r.fulfill({ status: 404, contentType: 'application/json', body: '{"error":"NOT_FOUND"}' });
     }
