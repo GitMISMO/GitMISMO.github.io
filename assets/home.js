@@ -294,7 +294,20 @@ function saveAccountPins(ids){
   if (acctPins !== 'on') return; clearTimeout(acctSaveT);
   acctSaveT = setTimeout(() => { const s = RS && RS.current && RS.current(); if (!s || !s.token || s.viewAs) return;
     const pins = ids.map(byId).filter(Boolean).map(e => ({ kind: e.kind || 'task', key: e.tool.key, id: e.id, title: e.title, page: e.page || '', href: e.href }));
-    fetch(PREFS_URL, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + s.token }, body: JSON.stringify({ prefs: { pins } }) }).catch(() => {}); }, 700);
+    fetch(PREFS_URL, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + s.token }, body: JSON.stringify({ prefs: { pins } }) })
+      .then(r => r.text().then(t => { if (r.status === 429 || /RATE_LIMITED|rate limit exceeded/i.test(t)) pinsWait(ids, r, t); })).catch(() => {}); }, 700);
+}
+/* GitHub's hourly limit (CN-117): the pins stay in this browser and go to the account on their own after 5 minutes, or
+   at the reset time the relay gives; a newer change in the meantime replaces this one. */
+function pinsWait(ids, r, t){
+  let at = 0, j = null; try { j = JSON.parse(t); } catch (e) {}
+  const n = j && (j.resetAt || j.reset), ra = r.headers.get('Retry-After');
+  if (n) at = typeof n === 'number' ? (n < 1e12 ? n * 1000 : n) : Date.parse(n) || 0;
+  if (!at && ra) at = isNaN(ra) ? Date.parse(ra) || 0 : Date.now() + ra * 1000;
+  if (!(at > Date.now())) at = Date.now() + 5 * 60 * 1000;
+  at = Math.min(at, Date.now() + 65 * 60 * 1000);
+  toast('Pins kept here; they\u2019ll save to your account in a few minutes.');
+  clearTimeout(acctSaveT); acctSaveT = setTimeout(() => saveAccountPins(ids), at - Date.now());
 }
 function getOpen(){
   const saved = store.get(openKey(), null); if (saved) return saved;

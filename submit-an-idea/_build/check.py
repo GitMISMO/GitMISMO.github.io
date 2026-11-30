@@ -175,6 +175,33 @@ with sync_playwright() as p:
         else: r.continue_()
     pg.route('**/version.json*', ver); ready(pg, SITE + '/')
     ck(n['v'] == 2, 'just after a publish, a page that finds its app files gone asks for the current ones and loads', n); pg.close()
+    # ---------- GitHub's hourly limit (CN-117): a forced 429 keeps the idea and sends it after
+    pg = page(); seq = {'submit': [], 'attach': []}
+    def limited(r):
+        k = 'submit' if r.request.url.endswith('/ideas/submit') else 'attach'; seq[k].append(r.request.post_data)
+        hd = {'Access-Control-Allow-Origin': r.request.headers.get('origin') or '*', 'Access-Control-Expose-Headers': 'Retry-After'}
+        if len(seq[k]) == 1 and k == 'submit':
+            return r.fulfill(status=429, content_type='application/json', headers=dict(hd, **{'Retry-After': '2'}), body='{"error":"RATE_LIMITED","message":"API rate limit exceeded"}')
+        if len(seq[k]) == 1:   # the attachment hits it as a 502 whose message says so, with a reset time in the body
+            return r.fulfill(status=502, content_type='application/json', headers=hd, body=json.dumps({'error': 'GITHUB', 'message': 'API rate limit exceeded for user ID 326650000.', 'resetAt': __import__('time').time() + 2}))
+        body = {'ok': True, 'reference': 'IDEA-0043', 'replyBy': '2026-12-02', 'attach': 'a.b.c'} if k == 'submit' else {'ok': True}
+        r.fulfill(status=200, content_type='application/json', headers=hd, body=json.dumps(body))
+    pg.unroute(RELAY + '**'); pg.route(RELAY + '**', limited); ready(pg, SITE + '/')
+    pg.fill('#si-title', 'Flood and climate risk data'); pg.fill('#si-idea', 'A shared set of MISMO data points for flood and climate risk, carried with the loan file.')
+    pg.fill('#si-why', 'Investors have begun asking for it at delivery.'); pg.click('#si-who [data-who="Lenders"]')
+    pg.fill('#si-name', 'Dana Whitfield'); pg.fill('#si-company', 'Northbridge Mortgage'); pg.fill('#si-email', 'dana@northbridge.example')
+    pg.set_input_files('#si-files', files=[{'name': 'brief.pdf', 'mimeType': 'application/pdf', 'buffer': PDF}])
+    pg.click('#si-go'); pg.wait_for_timeout(700)
+    msg = pg.inner_text('#si-msg'); kept = pg.input_value('#si-title') == 'Flood and climate risk data' and pg.is_visible('#si-form') and not pg.is_visible('#si-done')
+    ck('hourly limit' in msg and 'on its own' in msg and kept and pg.is_disabled('#si-go') and len(seq['submit']) == 1,
+       'a forced 429 keeps the idea on the page, with a quiet line saying it will send shortly', [msg, kept, seq])
+    pg.wait_for_timeout(2500)
+    ck(len(seq['submit']) == 2 and seq['submit'][0] == seq['submit'][1], 'after the wait it sends the same idea again, by itself', len(seq['submit']))
+    ck('hourly limit' in pg.inner_text('#si-msg') and len(seq['attach']) == 1, 'an attachment that hits the limit (said only in the message) waits too', [pg.inner_text('#si-msg'), len(seq['attach'])])
+    pg.wait_for_timeout(3000)
+    ck(len(seq['attach']) == 2 and pg.is_visible('#si-done') and 'brief.pdf' in pg.inner_text('#si-sum') and not pg.query_selector('#si-notattached'),
+       'then the attachment goes too, and the thank-you lists it: nothing lost', [len(seq['attach']), pg.is_visible('#si-done')])
+    errs = [e for e in pg.errs if 'Failed to load resource' not in e]; ck(not errs, 'no page errors while waiting out the limit (only the browser noting the 429 and 502 it was given)', errs); pg.close()
     br.close()
 
 print(f'{len(fails)} failed' if fails else '0 failed'); sys.exit(1 if fails else 0)

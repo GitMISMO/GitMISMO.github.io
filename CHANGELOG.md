@@ -1,0 +1,12 @@
+# Changelog: Forms and shared pages
+
+What changed in this repository's own pages (the home page, `assets/`, `forms/`, Submit an Idea and the rest). The
+tools with their own folder here (Membership Desk, Accounting Desk, Connected Systems, MMS, IM Review, AWG Review)
+keep their own changelogs.
+
+## Nov 29, 2026
+
+- **Saves wait out GitHub's hourly limit instead of failing** (CN-117). Submit an Idea and the home page's pins
+  (the two places these pages save through the relay) keep the change when the relay says GitHub's hourly limit is
+  reached, say quietly that it will save shortly, and send it again after 5 minutes or at the reset time given.
+  Nothing here re-reads relay files on a timer, so no read timings changed.

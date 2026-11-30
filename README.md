@@ -88,6 +88,13 @@ tasks with the page each opens. The tools, sections and tasks are listed near th
 `assets/home.js` (TOOLS, ENTRIES, and CONTEXT for the words people search with): a new tool is
 added there too (see the checklist above).
 
+**GitHub's hourly limit (CN-117, Nov 29, 2026).** The home page reads nothing from the save relay on a timer or on
+focus: pins are read from the account once when the page opens. Saving pins to the account is the only relay save;
+if it meets the limit (HTTP 429, `RATE_LIMITED`, or "rate limit exceeded"), the pins stay in the browser, a toast
+says they will save shortly, and the same save goes again after 5 minutes (or at the reset time the relay gives).
+The same holds for Submit an Idea (see `submit-an-idea/_build/README.md`). The forms in `forms/` send to Power
+Automate, not the relay, and none of this repository's GitHub jobs use a MISMOGH key.
+
 The search also finds initiatives and workgroups (`assets/home-index.json`, rebuilt with
 `python3 _internal/build-home-index.py ../initiative-hub` when an initiative is added or renamed)
 and potential initiatives (read live from the Hub). Domain acronyms (the `abbr` on the Hub's domainMeta, such as

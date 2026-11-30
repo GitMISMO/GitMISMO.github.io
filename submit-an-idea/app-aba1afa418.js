@@ -238,12 +238,39 @@ function main(ROOT, OPT){
   });
   $('flist').addEventListener('click', function (e) { var b = e.target.closest('[data-rmfile]'); if (!b) return; files.splice(+b.dataset.rmfile, 1); drawFiles(); $('files').focus(); });
   function asBase64(f) { return new Promise(function (ok, no) { var r = new FileReader(); r.onload = function () { ok(String(r.result).split(',')[1] || ''); }; r.onerror = no; r.readAsDataURL(f); }); }
+  /* GitHub's hourly limit (CN-117, Nov 29, 2026): every MISMO tool saves through the relay's one GitHub account. A
+     rate-limit answer (HTTP 429, error RATE_LIMITED, or "rate limit exceeded") is not a failure: the idea (or the
+     attachment) is kept on the page and sent again on its own after 5 minutes, or at the reset time the answer gives,
+     with a quiet line saying so. It is never dropped. The page reads nothing from the relay, so there is nothing to slow. */
+  function rateLimited(r, j) { return r.status === 429 || (j && j.error === 'RATE_LIMITED') || /rate limit exceeded/i.test((j && (j.message || j.error)) || ''); }
+  function waitUntil(r, j) {
+    var at = 0, n, h = function (k) { try { return r.headers.get(k); } catch (x) { return null; } };
+    if (j && (j.resetAt || j.reset)) { n = j.resetAt || j.reset; at = typeof n === 'number' ? (n < 1e12 ? n * 1000 : n) : Date.parse(n) || 0; }
+    if (!at && (n = h('Retry-After'))) at = isNaN(n) ? Date.parse(n) || 0 : Date.now() + n * 1000;
+    if (!at && (n = h('X-RateLimit-Reset'))) at = n * 1000;
+    if (!(at > Date.now())) at = Date.now() + 5 * 60 * 1000;
+    return Math.min(at, Date.now() + 65 * 60 * 1000);
+  }
+  function clock(at) { return new Date(at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); }
+  function quiet(text) { var m = $('msg'); m.textContent = text; m.hidden = false; }
+  function later(at) { return new Promise(function (ok) { setTimeout(ok, Math.max(0, at - Date.now()) + 500); }); }
+  /* POSTs to the relay; on a rate-limit answer, waits it out (saying so) and sends the same thing again. */
+  function post(url, json, waiting) {
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store', body: json })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!rateLimited(r, j)) return { r: r, j: j };
+        var at = waitUntil(r, j); waiting(at); return later(at).then(function () { return post(url, json, waiting); });
+      }); });
+  }
   function sendFiles(j) {
     var res = { sent: [], failed: [] }; if (!j.attach || !j.reference || !files.length) return Promise.resolve(res);
     return files.reduce(function (p, f, i) { return p.then(function () {
       $('go').textContent = 'Sending attachments (' + (i + 1) + ' of ' + files.length + ')\u2026';
-      return asBase64(f).then(function (data) { return fetch(ATTACH, { method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store', body: JSON.stringify({ ticket: j.attach, name: f.name, data: data }) }); })
-        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (x) { if (r.ok && x.ok) res.sent.push(x.name || f.name); else res.failed.push([f.name, x.message || 'it couldn\u2019t be sent']); }); },
+      return asBase64(f).then(function (data) { return post(ATTACH, JSON.stringify({ ticket: j.attach, name: f.name, data: data }), function (at) {
+          $('go').textContent = 'Waiting to send attachments\u2026';
+          quiet('Your idea is in. MISMO\u2019s tools have reached GitHub\u2019s hourly limit, so ' + f.name + ' will send on its own at about ' + clock(at) + '. Keep this page open; there\u2019s nothing else to do.');
+        }); })
+        .then(function (x) { $('msg').hidden = true; if (x.r.ok && x.j.ok) res.sent.push(x.j.name || f.name); else res.failed.push([f.name, x.j.message || 'it couldn\u2019t be sent']); },
               function () { res.failed.push([f.name, 'MISMO couldn\u2019t be reached']); });
     }); }, Promise.resolve()).then(function () { return res; });
   }
@@ -255,9 +282,12 @@ function main(ROOT, OPT){
       why: val('why'), name: oneLine(val('name')), company: oneLine(val('company')), email: val('email'), phone: oneLine(val('phone')), member: member(),
       website: $('website').value, startedAt: startedAt };
     busy = true; $('go').disabled = true; $('go').textContent = 'Sending\u2026'; $('msg').hidden = true;
-    fetch(SUBMIT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store', body: JSON.stringify(body) })
-      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { r: r, j: j }; }); })
+    post(SUBMIT, JSON.stringify(body), function (at) {
+        $('go').textContent = 'Waiting to send\u2026';
+        quiet('MISMO\u2019s tools have reached GitHub\u2019s hourly limit, so your idea will send on its own at about ' + clock(at) + '. Your answers are kept; keep this page open, there\u2019s nothing else to do.');
+      })
       .then(function (x) {
+        $('msg').hidden = true;
         if (x.r.ok && x.j.ok) return sendFiles(x.j).then(function (res) { thanks(body, x.j, res); });
         if (x.r.status === 400 && x.j.problems) return say('<b>A few things to finish:</b><ul>' + x.j.problems.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>');
         if (x.r.status === 404) return say('The idea form isn\u2019t switched on yet. Please try again in a few days, or email your idea to <a href="mailto:pwilliams@mismo.org">pwilliams@mismo.org</a>. Your answers are still here.');
