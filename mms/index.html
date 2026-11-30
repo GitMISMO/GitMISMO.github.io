@@ -2205,7 +2205,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-11-30T22:47:10Z',fp:'ded413a1'};
+window.__mmsBuild={at:'2026-11-30T23:20:44Z',fp:'58b38dbd'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -9228,8 +9228,9 @@ const PRS_STAGES=['designation','gc-comment','comment','post','gc-publish','rele
 function prsMedia(t){ return t?((S.media||{})[prId(t)]||null):null; }
 /* who decides: MISMO staff who are also MISMO Media; if nobody is both, MISMO staff */
 function prsApprovers(){ const M=peopleFor('media').filter(p=>p&&personIsStaff(p.name)); return M.length?M:peopleFor('staff'); }
-function prsCanDecide(){ const w=(typeof viewer==='function'?viewer():S.me)||{}; return !!(S.canWrite&&!S.viewAs&&w.name&&prsApprovers().some(p=>sameName(p.name,w.name))); }
-function prsMine(t){ return !!(S.canWrite&&!S.viewAs&&t&&sameName(t.facilitator,S.me&&S.me.name)); }
+/* View As shows what that person sees (their buttons do nothing there: the click handler skips View As) */
+function prsCanDecide(){ const w=(typeof viewer==='function'?viewer():S.me)||{}; return !!(S.canWrite&&w.name&&prsApprovers().some(p=>sameName(p.name,w.name))); }
+function prsMine(t){ const w=(typeof viewer==='function'?viewer():S.me)||{}; return !!(S.canWrite&&t&&sameName(t.facilitator,w.name)); }
 function prsCanceled(t){ const m=prsMedia(t); return !!(m&&m.status==='Canceled'); }
 /* a press release still to come for this work: not a practice, a rider or a split parent, and not posted or canceled */
 function prsOpen(t){ const m=prsMedia(t); return !!(t&&t.state==='active'&&!t.practice&&!t.split&&!rmRider(t)&&PRS_STAGES.includes(t.stage)&&!(m&&['Done','Canceled'].includes(m.status))); }
