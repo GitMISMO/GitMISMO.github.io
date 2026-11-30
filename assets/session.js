@@ -597,9 +597,15 @@
   function renderAll() {
     var els = document.querySelectorAll('[data-rs-mount]');
     for (var i = 0; i < els.length; i++) {
-      var open = els[i].querySelector('.rs-menu') && !els[i].querySelector('.rs-menu').hidden;
+      var old = els[i].querySelector('.rs-menu'), open = old && !old.hidden;
+      var keep = open ? { menu: old.scrollTop, list: (old.querySelector('.rs-tlist') || {}).scrollTop || 0, find: (old.querySelector('[data-bm-find]') || {}).value || '' } : null;
       renderInto(els[i]);
-      if (open) { var m = els[i].querySelector('.rs-menu'), w = els[i].querySelector('.rs-who'); if (m) { m.hidden = false; bmRestoreFocus(m); } if (w) w.setAttribute('aria-expanded', 'true'); }
+      if (open) { var m = els[i].querySelector('.rs-menu'), w = els[i].querySelector('.rs-who');
+        if (m) { m.hidden = false;
+          var fd = m.querySelector('[data-bm-find]'); if (fd && keep.find) { fd.value = keep.find; fd.dispatchEvent(new Event('input', { bubbles: true })); }
+          var tl = m.querySelector('.rs-tlist'); if (tl) tl.scrollTop = keep.list; m.scrollTop = keep.menu;
+          bmRestoreFocus(m); }
+        if (w) w.setAttribute('aria-expanded', 'true'); }
     }
   }
   /* What this person may reach, as it is now. The menu otherwise shows what they had when
@@ -796,9 +802,11 @@
   }
   function allToolsHTML(herePath) {
     var b = bmGet(), pinned = b.same ? sharedKeys() : bmTools(b);
-    var mine = TOOLS.filter(function (t) { return api.role(t.key); }).slice().sort(function (a, c) { return a.name.localeCompare(c.name, 'en', { sensitivity: 'base' }); });
+    /* A pinned tool lives in Bookmarks only; unpin it there and it comes back here (Jonna, Nov 30, 2026). */
+    var all = TOOLS.filter(function (t) { return api.role(t.key); });
+    var mine = all.filter(function (t) { return pinned.indexOf(t.key) < 0; }).sort(function (a, c) { return a.name.localeCompare(c.name, 'en', { sensitivity: 'base' }); });
     var rows = mine.map(function (t) { return '<div class="rs-trow" data-bm-name="' + esc(t.name.toLowerCase()) + '">' + nameLink(t, herePath) + roleTag(api.role(t.key)) + pinBtn(t, pinned.indexOf(t.key) >= 0) + '</div>'; }).join('');
-    if (!rows) rows = '<div class="rs-mrow rs-mnone">No tools yet. A MISMO administrator can add them.</div>';
+    if (!rows) rows = '<div class="rs-mrow rs-mnone">' + (all.length ? 'Every tool you can use is in Bookmarks.' : 'No tools yet. A MISMO administrator can add them.') + '</div>';
     var find = mine.length > 10 ? '<label class="rs-find">' + SEARCH + '<input type="search" data-bm-find placeholder="Find a Tool" aria-label="Find a tool" autocomplete="off"></label>' : '';
     return '<div class="rs-msec"><div class="rs-mlab">All Tools</div>' + find + '<div class="rs-tlist">' + rows + '</div><p class="rs-tnone" hidden>No tools match.</p></div>';
   }
@@ -812,7 +820,10 @@
     menu.addEventListener('click', function (e) {
       var t = e.target.closest ? e.target : null; if (!t) return;
       var x;
-      if ((x = t.closest('[data-bm-pin]'))) { e.stopPropagation(); bm.focus = 'pin:' + x.getAttribute('data-bm-pin'); togglePin(x.getAttribute('data-bm-pin')); return; }
+      if ((x = t.closest('[data-bm-pin]'))) { e.stopPropagation();
+        /* Stay put: after pinning (or unpinning), the next pin button in the same list takes focus, and the menu doesn't scroll (Jonna, Nov 30, 2026). */
+        var inT = !!x.closest('.rs-tlist'), sib = menu.querySelectorAll(inT ? '.rs-tlist .rs-trow:not([hidden]) [data-bm-pin]' : '[data-bm-list] [data-bm-pin]');
+        bm.focus = (inT ? 'tl:' : 'bk:') + Array.prototype.indexOf.call(sib, x); togglePin(x.getAttribute('data-bm-pin')); return; }
       if ((x = t.closest('[data-bm-same]'))) { e.stopPropagation(); var b = bmGet();
         if (!b.same) b.same = true;
         else { b.same = false; sharedKeys().forEach(function (k) { if (!bmHas(b, k)) b.items.push({ kind: 'tool', key: k }); }); }   /* turning it off keeps everything */
@@ -878,6 +889,10 @@
     var f = bm.focus; bm.focus = null; if (!f) return;
     var sel = f === 'same' ? '[data-bm-same]' : /^pin:/.test(f) ? '[data-bm-pin="' + f.slice(4) + '"]' : /^toggle:/.test(f) ? '[data-bm-toggle="' + f.slice(7) + '"]'
       : /^ren:/.test(f) ? '[data-bm-ren="' + f.slice(4) + '"]' : '[data-bm-handle="' + f + '"]';
+    if (/^(tl|bk):/.test(f)) {
+      var list = menu.querySelectorAll(/^tl:/.test(f) ? '.rs-tlist .rs-trow:not([hidden]) [data-bm-pin]' : '[data-bm-list] [data-bm-pin]'), n = +f.slice(3);
+      var to = list[Math.min(n, list.length - 1)]; if (to) to.focus({ preventScroll: true }); return;
+    }
     var el = null; try { el = menu.querySelector(sel); } catch (e) {}
     if (el) el.focus();
   }
