@@ -29,7 +29,9 @@ const no = m => { bad++; console.log('::error::' + m); };
 const expect = (c, m) => { if (!c) throw new Error(m); };
 async function check(name, fn) { try { await fn(); ok(name); } catch (e) { no(name + ': ' + e.message); } }
 
-async function open(browser, hash) {
+async function open(browser, hash, opts) {
+  opts = opts || {};
+  const relay = { calls: 0, t0: Date.now() };
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const errs = [];
   page.on('pageerror', e => errs.push(e.message));
@@ -41,15 +43,20 @@ async function open(browser, hash) {
     if (u.includes('/team-hq/src/systems.js')) return r.fulfill({ contentType: 'application/javascript', body: await fromLive('/team-hq/src/systems.js') });
     if (u.includes('lambda-url')) {
       expect(r.request().method() === 'GET', 'the page tried to save');
+      relay.calls++;
+      /* opts.limit: answer the first N reads with GitHub's hourly limit (CN-117), resetting opts.resetMs from now */
+      if (relay.calls <= (opts.limit || 0)) return r.fulfill({ status: 429, contentType: 'application/json',
+        body: JSON.stringify({ error: 'RATE_LIMITED', message: 'API rate limit exceeded', resetAt: new Date(relay.t0 + (opts.resetMs || 4000)).toISOString() }) });
       return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: Buffer.from(JSON.stringify(MAP)).toString('base64') }) });
     }
     if (u.startsWith('http://cs.test')) return r.fulfill({ status: 404, body: '' });
     return r.abort();
   });
   await page.goto('http://cs.test/connected-systems/' + (hash || ''));
+  if (opts.noWait) return { page, errs, relay };
   await page.waitForSelector('#nav button[data-hq="s:Security"]', { timeout: 20000 });
   await page.waitForTimeout(900); // back.js settles on the opening page
-  return { page, errs };
+  return { page, errs, relay };
 }
 const current = page => page.evaluate(() => { const b = document.querySelector('#nav button[aria-current]'); return b ? b.dataset.hq : ''; });
 const panelOpen = page => page.evaluate(() => { const p = document.querySelector('#csw .cs-panel'); return !!p && !p.classList.contains('is-intro') && !p.parentNode.classList.contains('solo'); });
@@ -106,6 +113,25 @@ const pickSystem = async (page, name) => { await page.click('#csw .cs-n[aria-lab
     await check('Still opens where it always opens (a page named in the address)', async () => {
       const { page, errs } = await open(browser, '#Security');
       expect(await current(page) === 's:Security', 'opened on ' + await current(page));
+      expect(!errs.length, 'page errors: ' + errs.join(' | '));
+      await page.close();
+    });
+    await check("GitHub's hourly limit: a forced 429 pauses reads, says it is waiting, then the page loads on its own (CN-117)", async () => {
+      const { page, errs, relay } = await open(browser, '', { limit: 1, resetMs: 4000, noWait: true });
+      await page.waitForTimeout(1500);
+      const say = await page.evaluate(() => (document.querySelector('#csw .msg') || {}).textContent || '');
+      expect(/hourly limit/.test(say) && /on its own/.test(say), 'no waiting line: ' + say);
+      expect(relay.calls === 1, 'it read the relay ' + relay.calls + ' times during the pause');
+      await page.waitForSelector('#nav button[data-hq="s:Security"]', { timeout: 15000 });
+      expect(relay.calls === 2, 'expected one read after the pause, saw ' + (relay.calls - 1));
+      expect(!errs.length, 'page errors: ' + errs.join(' | '));
+      await page.close();
+    });
+    await check('Reads the map once per open: nothing more on focus, on showing the tab or soon after (CN-117)', async () => {
+      const { page, errs, relay } = await open(browser);
+      await page.evaluate(() => { window.dispatchEvent(new Event('focus')); document.dispatchEvent(new Event('visibilitychange')); });
+      await page.waitForTimeout(1500);
+      expect(relay.calls === 1, 'it read the relay ' + relay.calls + ' times');
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
     });

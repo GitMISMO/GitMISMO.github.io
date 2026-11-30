@@ -362,13 +362,15 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
       <h2>On a Phone</h2>
       <p>The pages are in the bar along the bottom: Map, Stories, On Its Own and Security, with every other page, Search and Dark Mode under More. Turn your phone sideways on the Map and the whole System Map opens full screen: pinch to zoom, drag to move around, and double-tap to zoom in or out. Tap a box and its lines light up across the whole map, with its name in a bar along the bottom; Details there opens its full story beside the map, and × lets go. Fit shows the whole map again, Key shows what the lines mean, and Back returns to the page. Turn the phone upright to leave the full-screen map, or choose Full Screen on the Map to open it upright.</p>
       <h2>How Current It Is</h2>
-      <p>Connected Systems is kept in Team HQ. This page picks up every change within about 10 minutes. The date at the foot of the menu (As Of) is the date of the latest map.</p>
+      <p>Connected Systems is kept in Team HQ. This page picks up every change within about 25 minutes: it is brought over from Team HQ every 10 minutes, and an open page looks for a new copy every 15 minutes (and once when you come back to its tab). The date at the foot of the menu (As Of) is the date of the latest map.</p>
       <h2>Getting Access</h2>
       <p>Access is its own item in People &amp; Access (Connected Systems), separate from Team HQ. Ask Jonna Critchley. Having it doesn’t give access to Team HQ or anything else.</p>
       <h2>Search</h2>
       <p>The search box finds systems and stories. Press Ctrl+K (Cmd+K on a Mac) to jump to it, and the backslash key to narrow or widen the menu.</p>
       <h2>The Back Button</h2>
       <p>Your browser’s Back button goes to the last page you were on and closes an open panel or list first; it never undoes a change.</p>
+      <h2>When It Says It Is Waiting</h2>
+      <p>All of MISMO’s tools share one GitHub account, which allows so many reads an hour. If they reach that limit, this page waits a few minutes (it says until when), then loads or catches up on its own. Nothing is lost and there is nothing to do.</p>
       <div class="vstamp" id="vstamp"></div>
     </div>
   </section>
@@ -377,7 +379,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
 <script>
 (function(){
   'use strict';
-  var BUILD = '20261128-1406';
+  var BUILD = '20261129-2100';
   var RELAY = 'https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws';
   var KEY = 'connected-systems', FILE = '/file/data/systemsmap.json';
   var EDITORS = ['jcritchley@mismo.org', 'jcritchley@mba.org', 'vrios@mismo.org', 'vrios@mba.org'];
@@ -387,14 +389,53 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
   document.getElementById('vstamp').textContent = 'Version ' + BUILD + '.';
   function msg(t, p){ wrap.innerHTML = '<div class="msg"><b></b><span></span></div>'; wrap.querySelector('b').textContent = t; wrap.querySelector('span').textContent = p || ''; }
 
+  /* ---------- GitHub's hourly limit (CN-117, Jonna, Nov 29, 2026) ----------
+     Every MISMO tool shares the relay's one GitHub account and its 5,000 calls an hour. The map is read once when the
+     page opens, then every 15 minutes while the tab shows (it is not a busy file: the copy job brings it over at most
+     every 10 minutes), never while the tab is hidden, with one catch-up read when it shows again if one was missed.
+     A rate-limit answer (HTTP 429, error RATE_LIMITED, or "rate limit exceeded") pauses every read for 5 minutes or
+     until the reset time it gives; reads asked for meanwhile fail at once without going out. Nothing here saves. */
+  var EVERY = 15 * 60000, lastRead = 0, missed = false, RL_UNTIL = 0, RL_TIMER = null;
+  function rlError(){ var e = new Error('rate limited'); e.rateLimited = true; e.until = RL_UNTIL; return e; }
+  function rlPause(r, j){
+    var at = 0, n, h = function(k){ try { return r.headers.get(k); } catch (x) { return null; } };
+    if (j && (j.resetAt || j.reset)) { n = j.resetAt || j.reset; at = typeof n === 'number' ? (n < 1e12 ? n * 1000 : n) : Date.parse(n) || 0; }
+    if (!at && (n = h('Retry-After'))) at = isNaN(n) ? Date.parse(n) || 0 : Date.now() + n * 1000;
+    if (!at && (n = h('X-RateLimit-Reset'))) at = n * 1000;
+    if (!(at > Date.now())) at = Date.now() + 5 * 60000;
+    RL_UNTIL = Math.max(RL_UNTIL, Math.min(at, Date.now() + 65 * 60000));
+    clearTimeout(RL_TIMER); RL_TIMER = setTimeout(rlResume, RL_UNTIL - Date.now() + 500);
+  }
+  function rlResume(){
+    if (Date.now() < RL_UNTIL) { RL_TIMER = setTimeout(rlResume, RL_UNTIL - Date.now() + 500); return; }
+    if (document.hidden) { missed = true; return; }
+    if (!lastData) boot(); else refresh().catch(function(){});
+  }
+  function tick(){
+    if (Date.now() - lastRead < EVERY - 5000 || Date.now() < RL_UNTIL) return;
+    if (document.hidden) { missed = true; return; }
+    refresh().catch(function(){});
+  }
+  document.addEventListener('visibilitychange', function(){
+    if (document.hidden || !missed || Date.now() < RL_UNTIL) return;
+    missed = false; if (!lastData) boot(); else refresh().catch(function(){});
+  });
+  function waitSay(){ return 'MISMO’s tools have reached GitHub’s hourly limit, so this is waiting a few minutes. It will load on its own at ' +
+    new Date(RL_UNTIL).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + '; nothing to do.'; }
+
   /* ---------- the data: one file, read only ---------- */
   function read(){
+    if (Date.now() < RL_UNTIL) return Promise.reject(rlError());
     var rs = window.ResourcesSession, t = rs && rs.token();
+    lastRead = Date.now();
     return fetch(RELAY + '/' + KEY + FILE, { headers: { Authorization: 'Bearer ' + t }, cache: 'no-store' }).then(function(r){
       if (r.status === 401) { rs.signIn({ reason: 'expired', toolName: 'Connected Systems', gated: true }); throw new Error('signed out'); }
       if (r.status === 404) return null;
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      return r.json(); }).then(function(b){
+      if (r.ok) return r.json();
+      return r.text().then(function(x){ return x; }, function(){ return ''; }).then(function(x){
+        var j = null; try { j = JSON.parse(x); } catch (e) {}
+        if (r.status === 429 || (j && j.error === 'RATE_LIMITED') || /rate limit exceeded/i.test(x)) { rlPause(r, j); throw rlError(); }
+        throw new Error('HTTP ' + r.status); }); }).then(function(b){
         if (!b || !b.content) return null;
         var bin = atob(String(b.content).replace(/\s/g, '')), bytes = new Uint8Array(bin.length);
         for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -471,11 +512,12 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
         wrap.textContent = ''; wrap.appendChild(CS.page());
         CS.onChange(function(){ buildNav(); if (page !== 'help') apply(); });
         buildNav(); show(fromHash(), true);
-        setInterval(function(){ if (!document.hidden) refresh().catch(function(){}); }, 5 * 60000); };
+        setInterval(tick, 60000); };
       s.onerror = function(){ msg('Connected Systems Couldn’t Load', 'Check your connection, then reload the page.'); };
       document.body.appendChild(s);
     }).catch(function(e){
       if (e && /signed out/.test(e.message)) return;
+      if (e && e.rateLimited) { msg('Connected Systems Is Waiting a Few Minutes', waitSay()); return; }
       if (e && e.code === 'NO_ACCESS') return;
       msg('Connected Systems Couldn’t Load', 'Something went wrong reading the map (' + ((e && e.message) || 'unknown') + '). Reload the page to try again.');
     });

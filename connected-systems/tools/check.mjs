@@ -1,5 +1,6 @@
 // Connected Systems checks: run on every change to connected-systems/ (.github/workflows/connected-systems-checks.yml).
-// The page parses, has its safety list, carries no keys, reads only its own relay key, and never saves.
+// The page parses, has its safety list, carries no keys, reads only its own relay key, never saves, re-reads no more
+// than every 15 minutes and waits out GitHub's hourly limit (CN-117).
 import fs from 'node:fs';
 import vm from 'node:vm';
 const f = new URL('../index.html', import.meta.url);
@@ -14,4 +15,6 @@ if (scripts.length >= 2) ok(scripts.length + ' scripts parse');
 /method:\s*'(PUT|POST)'/.test(s) || /\/commit\b/.test(s) ? no('The page must never save.') : ok('never saves');
 /<script src="\/team-hq\/src\/systems\.js|\/team-hq\/src\/systems\.js\?v=/.test(s) ? ok('draws with Team HQ’s systems.js') : no('The drawing code address changed.');
 /var BUILD = '\d{8}-\d{4}'/.test(s) ? ok('version stamp') : no('No version stamp.');
+/var EVERY = 15 \* 60000/.test(s) && !/setInterval\([^)]*5 \* 60000/.test(s) ? ok('re-reads the map no more than every 15 minutes (CN-117)') : no('The map must be re-read no more often than every 15 minutes (CN-117).');
+/r\.status === 429 \|\| \(j && j\.error === 'RATE_LIMITED'\) \|\| \/rate limit exceeded\/i/.test(s) && /if \(Date\.now\(\) < RL_UNTIL\) return Promise\.reject/.test(s) ? ok('waits out GitHub’s hourly limit (CN-117)') : no('A rate-limit answer must pause every relay read (CN-117).');
 console.log(bad ? bad + ' problem(s).' : 'No problems.'); process.exit(bad ? 1 : 0);

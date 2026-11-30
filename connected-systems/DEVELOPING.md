@@ -29,8 +29,8 @@ see **Edit in Team HQ**, which opens /team-hq/?page=systems.
   needs `window.__S` to offer more must keep working here.
 - **The data:** GitMISMO/connected-systems-data `data/systemsmap.json` (private): the same file as Team HQ's
   `data/systemsmap.json` in GitMISMO/team-hq-data (records `current` and `requests`). Read with
-  `GET <relay>/connected-systems/file/data/systemsmap.json` (reply `{content: base64}`), every 5 minutes while the
-  page is open.
+  `GET <relay>/connected-systems/file/data/systemsmap.json` (reply `{content: base64}`), once on opening, then every
+  15 minutes while the tab shows (see GitHub's Hourly Limit below).
 - **The copy:** GitMISMO/mismo-connections `.github/workflows/connected-systems-copy.yml` (Connected Systems Copy),
   every 10 minutes: copies team-hq-data data/systemsmap.json to connected-systems-data when it changed. Uses that
   repository's NOTICES_TOKEN. It only ever writes that one file.
@@ -82,7 +82,7 @@ People & Access would take it from people who have it on its own), so Team HQ pe
 ## Safety Net
 
 - Checks: `.github/workflows/connected-systems-checks.yml` runs `tools/check.mjs` on every change (scripts parse,
-  safety list, no keys, its own key and file only, never saves, version stamp).
+  safety list, no keys, its own key and file only, never saves, version stamp, 15-minute reads and the rate-limit pause).
 - Browser check: `connected-systems/tests/back.cjs` (same workflow) opens the page in headless Chrome with a pretend
   sign-in and a made-up map (`tests/sample-map.json`, never the real one), loading back.js and Team HQ's systems.js
   from their live copies, and checks the Back button (below). Locally: `npm install --prefix /tmp/pw playwright`, then
@@ -91,6 +91,25 @@ People & Access would take it from people who have it on its own), so Team HQ pe
 - Nothing saves: the stand-in db refuses every save, and the key has no writable folder.
 - System Health and incoming-data warnings live in Team HQ's Connected Systems (the record's own data); the copy job's
   failures reach the Failure Watcher like every other GitHub job.
+
+## GitHub's Hourly Limit (CN-117, Nov 29, 2026)
+
+Every MISMO tool reads and saves through the one save relay, which shares one GitHub account and its 5,000 calls an
+hour (on Nov 23 it ran out and every app's saves failed until the hour reset). The page reads its one file when it
+opens, then `tick()` (a one-minute check) reads it again only when the last read is 15 minutes old (it was every 5): the
+map isn't a busy file, and the copy job brings it over at most every 10 minutes. Nothing is read while
+`document.hidden`; a read missed then (`missed`) is done once when the tab shows again. Focus doesn't read.
+
+Every read goes through `read()`. A rate-limit answer (HTTP 429, error `RATE_LIMITED`, or a message containing "rate
+limit exceeded") sets `RL_UNTIL` to the reset time it gives (`resetAt`, `reset`, `Retry-After` or
+`X-RateLimit-Reset`; 5 minutes if none, never more than 65), and until then every read fails at once without going
+out. If that happens on opening, the page says it is waiting and until when (`waitSay()`), and `rlResume()` loads it on
+its own when the pause ends (or when the tab next shows); once open, a refresh that hits it keeps the map it has and
+catches up after. The page never saves, so there is no save to keep. Connected Systems has no GitHub job of its own that
+uses a MISMOGH key; the Connected Systems Copy job (in GitMISMO/mismo-connections, every 10 minutes, NOTICES_TOKEN,
+a few calls a run when nothing changed) was left as it is. Checks: `check.mjs` looks for the 15 minutes and the pause;
+`tests/back.cjs` forces a 429 (one read during the pause, the waiting line, then the page loads on its own) and counts
+reads on focus and on showing the tab.
 
 ## Phone (Nov 27, 2026)
 
