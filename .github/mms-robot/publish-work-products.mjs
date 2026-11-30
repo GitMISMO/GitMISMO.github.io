@@ -58,6 +58,17 @@ export async function publishWorkProducts({ RW, GH = 'https://api.github.com', O
         for (let i = 0; i < f.chunks; i++) { const c = await get('mms-data', `data/wpup-${d.key}-${fi}-${i}.json`); if (!c) throw new Error('a piece of ' + f.file + ' is missing'); parts.push(Buffer.from(c.data.c || '', 'base64')); tidy.push([`data/wpup-${d.key}-${fi}-${i}.json`, c.sha]); }
         const buf = Buffer.concat(parts); const bad = checkBuf(buf, f.file, f.bytes); if (bad) throw new Error(f.file + ' ' + bad); if (d.fileOnly && buf.length > COMMENT_MAX) throw new Error(f.file + ' is over 95 MB'); /* size and, for zips, "PK" + whole directory (Nov 20) */
         const blobId = b => crypto.createHash('sha1').update(`blob ${b.length}\0`).update(b).digest('hex');
+        if (d.rl) {   /* CN-109 (Nov 29, 2026): a Resource Library posting. The file goes to mms-data rl-files/<key>/<file> (over 20 MB: <file>.part001… in order, with their total bytes), for the Higher Logic Jobs workflow */
+          const key = String(d.rl.key || ''); if (!/^rl-[a-z0-9-]+-(comment|final)$/.test(key) || !/^[A-Za-z0-9_.-]+$/.test(f.file)) throw new Error('not a Resource Library posting');
+          const base = `rl-files/${key}/${f.file}`;
+          if (buf.length > BIG) { const parts = [];
+            for (let i = 0, n = 1; i < buf.length; i += PART, n++) { const part = buf.subarray(i, i + PART), pp = `${base}.part${String(n).padStart(3, '0')}`; const ex = await get('mms-data', pp, true).catch(() => null);
+              const saved = await put('mms-data', pp, part, ex && ex.sha, `MMS Robot: ${key} ${f.file} part ${n}`); if (saved !== blobId(part)) throw new Error(f.file + ' part ' + n + ' was not saved whole'); parts.push(pp); }
+            out.push({ name: f.name, file: f.file, parts, bytes: buf.length }); }
+          else { const ex = await get('mms-data', base, true).catch(() => null); const saved = await put('mms-data', base, buf, ex && ex.sha, `MMS Robot: ${key} ${f.file}`); if (saved !== blobId(buf)) throw new Error(f.file + ' was not saved whole');
+            out.push({ name: f.name, file: f.file, path: base, bytes: buf.length }); }
+          files++; continue;
+        }
         if (buf.length > BIG && d.fileOnly) {   /* a big comment-period file (Nov 25, Erin's Reference Model artifacts): saved in parts to incoming/<fileOnly>/,
             then a small <file>.bytes with its size, last; the Work Products workflow joins the parts, checks them against that size and saves <fileOnly>/<file> */
           if (!/^comment\/[A-Za-z0-9_.-]+$/.test(d.fileOnly)) throw new Error('not a comment-period folder');
@@ -77,6 +88,13 @@ export async function publishWorkProducts({ RW, GH = 'https://api.github.com', O
           if (saved !== blobId(buf)) throw new Error(f.file + ' was not saved whole');
         }
         out.push({ name: f.name, file: f.file, url: PUB + encodeURIComponent(d.id) + '/' + encodeURIComponent(f.file), bytes: buf.length });
+      }
+      if (d.rl) {   /* the request itself, keyed rl-<work product id>-<comment|final> (the Higher Logic Jobs workflow reads it and writes data/rl-results.json) */
+        const key = d.rl.key, req = Object.assign({}, d.rl.doc || {}, { files: out.map(o => o.parts ? { name: o.name, parts: o.parts, bytes: o.bytes } : { name: o.name, path: o.path, bytes: o.bytes }) });
+        for (let a = 0; a < 4; a++) { const rq = await get('mms-data', 'data/rl-queue.json'); const D = Object.assign({}, (rq && rq.data && rq.data.docs) || {}); D[key] = req;
+          try { await put('mms-data', 'data/rl-queue.json', Buffer.from(JSON.stringify(Object.assign({}, (rq && rq.data) || {}, { docs: D }), null, 2)), rq && rq.sha, `MMS Robot: Resource Library request ${key}`); break; }
+          catch (e) { if ((e.status !== 409 && e.status !== 422) || a === 3) throw e; await new Promise(r => setTimeout(r, 1500)); } }
+        done[d.key] = { status: 'done', doneAt: new Date().toISOString(), files: out.length }; continue;
       }
       if (d.fileOnly) {   /* a comment-period file (Nov 20): saved at <fileOnly>/<file> for the card's non-member download; no listing changes */
         if (!/^comment\/[A-Za-z0-9_.-]+$/.test(d.fileOnly)) throw new Error('not a comment-period folder');
