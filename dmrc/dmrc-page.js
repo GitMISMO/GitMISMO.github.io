@@ -6,9 +6,10 @@
  * CSS stays in the page. If the feed can't be read, or has fewer than 13 months, the page keeps what it has. MERS
  * requires the attribution "ICE Mortgage Technology and MERSCORP Holdings, Inc.", which the source line keeps. */
 (function () {
-  if (!/digital-mortgage-resource-center/i.test(location.pathname)) return;
+  window.__dmrcBuild = function (rows) { return build(rows); };   // the DMRC Upkeep job draws the saved copy with this too
   var FEED = 'https://resources.mismo.org/dmrc/dmrc.json';
   var FULL = { Jan: 'January', Feb: 'February', Mar: 'March', Apr: 'April', May: 'May', Jun: 'June', Jul: 'July', Aug: 'August', Sep: 'September', Oct: 'October', Nov: 'November', Dec: 'December' };
+  if (!/digital-mortgage-resource-center/i.test(location.pathname)) return;   // draws only on the DMRC page
 
   function build(D) {
     var P = D[0], M = D.slice(1), L = M[M.length - 1];
