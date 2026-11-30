@@ -241,7 +241,7 @@ function main(ROOT, OPT){
   /* GitHub's hourly limit (CN-117, Nov 29, 2026): every MISMO tool saves through the relay's one GitHub account. A
      rate-limit answer (HTTP 429, error RATE_LIMITED, or "rate limit exceeded") is not a failure: the idea (or the
      attachment) is kept on the page and sent again on its own after 5 minutes, or at the reset time the answer gives,
-     with a quiet line saying so. It is never dropped. The page reads nothing from the relay, so there is nothing to slow. */
+     with a quiet line saying so that never names GitHub, the relay or its limit (CN-120). It is never dropped. The page reads nothing from the relay, so there is nothing to slow. */
   function rateLimited(r, j) { return r.status === 429 || (j && j.error === 'RATE_LIMITED') || /rate limit exceeded/i.test((j && (j.message || j.error)) || ''); }
   function waitUntil(r, j) {
     var at = 0, n, h = function (k) { try { return r.headers.get(k); } catch (x) { return null; } };
@@ -268,7 +268,7 @@ function main(ROOT, OPT){
       $('go').textContent = 'Sending attachments (' + (i + 1) + ' of ' + files.length + ')\u2026';
       return asBase64(f).then(function (data) { return post(ATTACH, JSON.stringify({ ticket: j.attach, name: f.name, data: data }), function (at) {
           $('go').textContent = 'Waiting to send attachments\u2026';
-          quiet('Your idea is in. MISMO\u2019s tools have reached GitHub\u2019s hourly limit, so ' + f.name + ' will send on its own at about ' + clock(at) + '. Keep this page open; there\u2019s nothing else to do.');
+          quiet('Your idea is in. ' + f.name + ' is taking a little longer and will send on its own at about ' + clock(at) + '. Keep this page open; there\u2019s nothing else to do.');
         }); })
         .then(function (x) { $('msg').hidden = true; if (x.r.ok && x.j.ok) res.sent.push(x.j.name || f.name); else res.failed.push([f.name, x.j.message || 'it couldn\u2019t be sent']); },
               function () { res.failed.push([f.name, 'MISMO couldn\u2019t be reached']); });
@@ -284,7 +284,7 @@ function main(ROOT, OPT){
     busy = true; $('go').disabled = true; $('go').textContent = 'Sending\u2026'; $('msg').hidden = true;
     post(SUBMIT, JSON.stringify(body), function (at) {
         $('go').textContent = 'Waiting to send\u2026';
-        quiet('MISMO\u2019s tools have reached GitHub\u2019s hourly limit, so your idea will send on its own at about ' + clock(at) + '. Your answers are kept; keep this page open, there\u2019s nothing else to do.');
+        quiet('Your idea is taking a little longer to send and will go on its own at about ' + clock(at) + '. Your answers are kept; keep this page open, there\u2019s nothing else to do.');
       })
       .then(function (x) {
         $('msg').hidden = true;

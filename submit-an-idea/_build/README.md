@@ -35,7 +35,8 @@ Every MISMO tool saves through the relay's one GitHub account and its 5,000 call
 attachment, gets a rate-limit answer (HTTP 429, error `RATE_LIMITED`, or a message containing "rate limit exceeded"),
 nothing is lost: the answers stay on the page, a quiet line says it will send on its own at about a given time, and
 the same thing is sent again after 5 minutes, or at the reset time the answer gives. The form reads nothing from the
-relay, so there is nothing to slow down. The check forces a 429 on the idea and on an attachment and checks both go.
+relay, so there is nothing to slow down. The line never names GitHub, the relay or its limit (CN-120, Nov 30, 2026): it says the idea, or the
+file, is taking a little longer and will send on its own at about a given time. The check forces a 429 on the idea and on an attachment and checks both go.
 
 ## Changing the Form
 

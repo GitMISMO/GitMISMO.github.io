@@ -193,11 +193,11 @@ with sync_playwright() as p:
     pg.set_input_files('#si-files', files=[{'name': 'brief.pdf', 'mimeType': 'application/pdf', 'buffer': PDF}])
     pg.click('#si-go'); pg.wait_for_timeout(700)
     msg = pg.inner_text('#si-msg'); kept = pg.input_value('#si-title') == 'Flood and climate risk data' and pg.is_visible('#si-form') and not pg.is_visible('#si-done')
-    ck('hourly limit' in msg and 'on its own' in msg and kept and pg.is_disabled('#si-go') and len(seq['submit']) == 1,
+    ck('on its own' in msg and 'GitHub' not in msg and 'limit' not in msg and kept and pg.is_disabled('#si-go') and len(seq['submit']) == 1,
        'a forced 429 keeps the idea on the page, with a quiet line saying it will send shortly', [msg, kept, seq])
     pg.wait_for_timeout(2500)
     ck(len(seq['submit']) == 2 and seq['submit'][0] == seq['submit'][1], 'after the wait it sends the same idea again, by itself', len(seq['submit']))
-    ck('hourly limit' in pg.inner_text('#si-msg') and len(seq['attach']) == 1, 'an attachment that hits the limit (said only in the message) waits too', [pg.inner_text('#si-msg'), len(seq['attach'])])
+    ck('on its own' in pg.inner_text('#si-msg') and 'GitHub' not in pg.inner_text('#si-msg') and len(seq['attach']) == 1, 'an attachment that hits the limit (said only in the message) waits too', [pg.inner_text('#si-msg'), len(seq['attach'])])
     pg.wait_for_timeout(3000)
     ck(len(seq['attach']) == 2 and pg.is_visible('#si-done') and 'brief.pdf' in pg.inner_text('#si-sum') and not pg.query_selector('#si-notattached'),
        'then the attachment goes too, and the thank-you lists it: nothing lost', [len(seq['attach']), pg.is_visible('#si-done')])
