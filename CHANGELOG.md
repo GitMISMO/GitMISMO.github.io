@@ -6,6 +6,7 @@ keep their own changelogs.
 
 ## Dec 1, 2026
 
+- **MISMO FRAME for Regulators takes requests** (forms/frame-regulators/, Jonna, Dec 1). Requests now go to MISMO Media's FRAME Regulators list (CN-133 done); someone is added to MISMO Matters only if they tick the box.
 - **New page: MISMO FRAME for Regulators** (forms/frame-regulators/, Jonna, Dec 1). The request form for state and federal regulators who ask for the FRAME artifacts, replacing the Smartsheet form. It's in the website's look and isn't linked anywhere yet. Requests open once MISMO Media can take them (CN-133); until then the page says to email info@mismo.org.
 
 ## Nov 30, 2026
