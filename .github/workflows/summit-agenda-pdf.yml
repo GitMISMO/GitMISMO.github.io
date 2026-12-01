@@ -1,0 +1,60 @@
+name: Summit Agenda PDF (Download the Agenda button)
+
+# Builds resources.mismo.org/summit-agenda/agenda.pdf from what www.mismo.org/events/agenda shows
+# (summit-agenda/build-agenda-pdf.mjs), so the page's "Download the Agenda (PDF)" button always matches the page
+# (Jonna, Dec 1, 2026). Runs after each Summit Agenda Feed run (Summit HQ changes), on a weekday backup schedule
+# (for edits typed on the page), and by hand. Writes only when the agenda content changed.
+
+on:
+  workflow_run:
+    workflows: ["Summit Agenda Feed (Summit Agenda page)"]
+    types: [completed]
+  schedule:
+    - cron: '43 13,17,21 * * 1-5'   # weekdays, about 8 AM, noon and 4 PM ET
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Rebuild the PDF even if nothing changed'
+        type: boolean
+        default: false
+  push:
+    paths:
+      - 'summit-agenda/build-agenda-pdf.mjs'
+      - '.github/workflows/summit-agenda-pdf.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: summit-agenda-pdf
+  cancel-in-progress: false
+
+jobs:
+  pdf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install the PDF browser
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: Build the agenda PDF from the live page
+        env:
+          FORCE_PDF: ${{ inputs.force && '1' || '' }}
+        run: node summit-agenda/build-agenda-pdf.mjs
+      - name: Commit if changed
+        run: |
+          if [ -n "$(git status --porcelain summit-agenda/agenda.pdf summit-agenda/agenda-pdf.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+            git add summit-agenda/agenda.pdf summit-agenda/agenda-pdf.json
+            git commit -m "Summit agenda PDF: update from the agenda page"
+            git pull --rebase
+            git push
+          else
+            echo "No change."
+          fi
