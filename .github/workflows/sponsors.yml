@@ -9,7 +9,8 @@ name: Summit Sponsor Feed (Summit pages)
 # longer relies on them. On weekdays a run "watches": every 2 minutes it asks GitHub for the newest commit in
 # sponsorship-data's data folder and rebuilds only when it has changed, so a sponsor approved in the Portal
 # reaches the website within a few minutes. Each watch lasts up to 2 hours and then starts the next one itself
-# (workflow_dispatch), from about 7 AM to 7 PM Eastern. The schedule below stays as a backup starter; a run
+# (workflow_dispatch). Since Dec 1, 2026 the watch never stops (every 2 minutes in the working day, every 10 minutes
+# nights and weekends), because GitHub also dropped the morning starters. The schedule below stays as a backup starter; a run
 # that finds another watch already going builds once and stops, so only one watch runs at a time. When the Portal's sponsor-data-changed signal is turned on
 # (CN-022, WEBSITE_DISPATCH_TOKEN), it starts a run too. Pushes and weekend runs build once and stop.
 
@@ -17,7 +18,7 @@ on:
   schedule:
     - cron: '7 11-23 * * 1-5'   # weekdays, hourly backup starter about 7 AM to 7 PM ET
     - cron: '37 11-23 * * 1-5'  # weekdays, second backup starter each hour
-    - cron: '17 11 * * 0,6'     # weekends, once in the morning
+    - cron: '17 */3 * * 0,6'    # weekends, backup starter every 3 hours
   workflow_dispatch:
   repository_dispatch:
     types: [sponsor-data-changed]   # sent by the Sponsorship Portal when it saves sponsor data or a logo
@@ -66,7 +67,7 @@ jobs:
           }
           dow=$(date -u +%u); hour=$(date -u +%H | sed 's/^0//')
           watch=no
-          if [ "$EVENT" != "push" ] && [ "$dow" -le 5 ] && [ "$hour" -ge 11 ] && [ "$hour" -lt 24 ]; then watch=yes; fi
+          if [ "$EVENT" != "push" ]; then watch=yes; fi   # Dec 1, 2026: watch around the clock (GitHub dropped the morning starters)
           if [ "$watch" = yes ]; then
             others=$(gh run list -R "$GITHUB_REPOSITORY" -w sponsors.yml -s in_progress --json databaseId,event \
               -q "[.[] | select(.databaseId != $GITHUB_RUN_ID and .event != \"push\")] | length" 2>/dev/null || echo 0)
@@ -77,7 +78,8 @@ jobs:
           if [ "$watch" != yes ]; then echo "Built once ($EVENT)."; exit 0; fi
           stop=$(( $(date +%s) + 115*60 ))
           while [ "$(date +%s)" -lt "$stop" ]; do
-            sleep 120
+            d=$(date -u +%u); h=$(date -u +%H | sed 's/^0//')
+            if [ "$d" -le 5 ] && [ "$h" -ge 11 ] && [ "$h" -lt 24 ]; then sleep 120; else sleep 600; fi   # every 2 minutes in the working day, 10 otherwise
             sha=$(newest)
             if [ -n "$sha" ] && [ "$sha" != "$last" ]; then
               echo "Portal data changed ($sha) at $(date -u +%H:%M) UTC; rebuilding."
@@ -85,9 +87,4 @@ jobs:
               last=$sha
             fi
           done
-          hour=$(date -u +%H | sed 's/^0//')
-          if [ "$(date -u +%u)" -le 5 ] && [ "$hour" -lt 23 ]; then
-            gh workflow run sponsors.yml --ref main -R "$GITHUB_REPOSITORY" && echo "Started the next watch." || echo "::warning::Could not start the next watch; the schedule will."
-          else
-            echo "End of the working day; the schedule starts tomorrow's watch."
-          fi
+          gh workflow run sponsors.yml --ref main -R "$GITHUB_REPOSITORY" && echo "Started the next watch." || echo "::warning::Could not start the next watch; the schedule will."
