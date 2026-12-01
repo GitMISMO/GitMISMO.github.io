@@ -2205,7 +2205,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-12-01T18:39:34Z',fp:'902badaf'};
+window.__mmsBuild={at:'2026-12-01T21:17:16Z',fp:'b9aa25d7'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -10510,8 +10510,9 @@ const rlCanPressV=()=>{ const w=S.viewAs?viewer():S.me; return !!(S.canWrite&&w&
 const _stageActionsRL=stageActions;
 stageActions=function(t){ let A=_stageActionsRL(t);
   if(t.state==='active'&&!t.rides){
-    if(t.stage==='comment'&&rlWaiting(t,'comment')&&rlCanPressV()&&rlReady(t,'comment').ok) A.unshift({label:'Review and Publish for Comment →',fn:()=>rlPress(t,'comment'),cls:'pri'});
-    if(t.stage==='release'&&rlWaiting(t,'final')&&rlCanPressV()&&rlReady(t,'final').ok){ A=A.map(a=>/^Mark Published/.test(a.label)?Object.assign({},a,{cls:''}):a); A.unshift({label:'Review and Publish Final →',fn:()=>rlPress(t,'final'),cls:'pri'}); } }
+    if(t.stage==='comment'&&rlWaiting(t,'comment')&&!(((t.rl||{}).comment||{}).status==='requested'&&((t.rl||{}).comment||{}).round===rlRound(t))&&rlCanPressV()&&rlReady(t,'comment').ok) A.unshift({label:'Review and Publish for Comment →',fn:()=>rlPress(t,'comment'),cls:'pri'});
+    const Rf=(t.rl||{}).final, asked=Rf&&Rf.status==='requested';   /* Jonna (Dec 1): once pressed, the button goes away while the systems account works */
+    if(t.stage==='release'&&rlWaiting(t,'final')&&(asked||rlCanPressV()&&rlReady(t,'final').ok)){ A=A.map(a=>/^Mark Published/.test(a.label)?Object.assign({},a,{cls:''}):a); if(!asked) A.unshift({label:'Review and Publish Final →',fn:()=>rlPress(t,'final'),cls:'pri'}); } }
   return A; };
 
 /* ---------- Ready to Publish ---------- */
