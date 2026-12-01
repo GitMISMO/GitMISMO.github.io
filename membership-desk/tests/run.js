@@ -101,7 +101,7 @@ const noErrors = (errs) => expect(!errs.length, 'Page errors:\n' + errs.join('\n
   });
 
   /* 5-8. The people list in pieces (CN-124, Nov 30, 2026): read as one list, never shown half-loaded, the old shape still reads,
-     and the Largest Saved File line shows to Jonna only. Made-up companies, about 1.6 MB, so it takes several pieces. */
+     and the foot of the menu shows only the Aptify data date (the Largest Saved File line was taken off, Jonna, Nov 30, 2026). Made-up companies, about 1.6 MB, so it takes several pieces. */
   const madeUp = (k) => Array.from({ length: k }, (_, i) => ({ k: 'c' + i, n: 'Example Company ' + String(i).padStart(5, '0'), cid: String(100000 + i), m: i % 3 ? 1 : 0, l: i % 3 ? 'Active' : 'Prospect',
     p: [0, 1, 2].map(j => ['e:p' + i + '-' + j + '@example.com', 'Person ' + i + '-' + j, 'Made-Up Title', 'p' + i + '-' + j + '@example.com', j ? 'Billing' : 'Primary,Voting Rep']) }));
   const withPeople = (people) => Object.assign(harnessSample(), people);
@@ -144,16 +144,12 @@ const noErrors = (errs) => expect(!errs.length, 'Page errors:\n' + errs.join('\n
     noErrors(s.errs); await s.close();
   });
 
-  await check('Largest Saved File: one quiet line at the foot of the menu, for Jonna only', async () => {
+  await check('Menu foot: only when the Aptify data was last updated, no Largest Saved File line (Jonna, Nov 30, 2026)', async () => {
     const st = withPeople(pieced({ companies: madeUp(BIG), applied: {} }, 'v3'));
-    let s = await open({ browser, store: st, me: { email: 'jcritchley@mismo.org', name: 'Jonna Critchley' } });
-    let r = await s.page.evaluate(() => window.__deskSizeLine());
-    expect(r && r.shown && /^People list piece \d+: [\d,]+ KB of 1 MB \(\d+%\)$/.test(r.txt), 'the line is wrong for Jonna: ' + JSON.stringify(r));
-    expect(r.bytes <= 500 * 1024, 'the largest file is over 500 KB: ' + r.bytes);
-    noErrors(s.errs); await s.close();
-    s = await open({ browser, store: st });
-    r = await s.page.evaluate(() => ({ hidden: document.getElementById('rail-size').hidden }));
-    expect(r.hidden, 'the line shows to someone who is not Jonna');
+    const s = await open({ browser, store: st, me: { email: 'jcritchley@mismo.org', name: 'Jonna Critchley' } });
+    const r = await s.page.evaluate(() => ({ size: !!document.getElementById('rail-size'), apt: !!document.getElementById('rail-apt'), line: window.__deskSizeLine ? window.__deskSizeLine() : null }));
+    expect(!r.size && r.line === null, 'the Largest Saved File line is back: ' + JSON.stringify(r));
+    expect(r.apt, 'the Aptify data date is missing from the foot of the menu');
     noErrors(s.errs); await s.close();
   });
 
