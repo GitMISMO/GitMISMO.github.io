@@ -2205,7 +2205,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-12-01T02:45:12Z',fp:'7b3bde6a'};
+window.__mmsBuild={at:'2026-12-01T15:26:51Z',fp:'c02574cf'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -7672,7 +7672,8 @@ const HELP_TOPICS={
      'Go through MISMO Link Format first: Accept or Decline each fix (see MISMO Link Format: Fixes Before IM).',
      'Look over Must Fix Before Submitting and Rows IM May Question; fix your form if you want to and run it again.',
      'Click Send to IM. IM gets the form with a draft decision for every row, and the IM reviewers are told it’s ready.',
-     'Then (once the posting job is set up) Post It in the IM Community opens: the Submission Form is ticked, so tick the work product files IM should see, add a note if you like, and click Post It for Me. The systems account posts it in the IM community on MISMO Connect with the files attached and adds it to the IM Review Schedule with the meeting TBD (Erin sets the date). The post’s link comes back to the work request. You don’t post it yourself any more; I’ll Post It Myself is still there if you want to.'],
+     'Then (once the posting job is set up) Post It in the IM Community opens: the Submission Form is ticked, so tick the work product files IM should see, add a note if you like, and click Post It for Me. The systems account posts it in the IM community on MISMO Connect with the files attached and adds it to the IM Review Schedule with the meeting TBD (Erin sets the date). The post’s link comes back to the work request. You don’t post it yourself any more; I’ll Post It Myself is still there if you want to.',
+     'IM’s facilitator then clicks Set the IM Meeting on the work request and picks the IM call (from Meeting Trackers; MISMO holidays are left out). The IM Review Schedule on the IM community page updates to it, the facilitator is told, and the IM Call Invite lists only that call’s submissions.'],
     ['What it checks: the Face Page; every Reference Model row’s required columns for its action, class words and definition templates, names, abbreviations and XPATHs; the Proposed Structure tab; and, against the current MISMO Reference Model, whether a name already exists, a parent container is real and an XPATH matches.','Claude flags the rows IM is likely to question, based on 3,709 rows IM has decided since 2021, with each row’s likely outcome, what IM would say and a suggested name or definition.','Draft IM Decisions counts how many rows look Approved as Submitted, Approved with Modification and so on. IM reviewers agree with or correct each one.','Ran it on a form with no Reference Model changes? The report says Documents only and Send to IM still works: IM makes one decision on the whole submission.','If IM already has an earlier Reference Model QC of this work request, Send to IM asks before replacing it.','A pre-review sent to IM can’t be deleted; older runs that weren’t sent can (Delete This Review, or Keep Only the Latest on the Reviews tab).'],
     [['Open the Review Desk','reviews']]],
   relcheck:['Release Check: The Build Against the Master Change List','staff imawg',
@@ -9077,7 +9078,8 @@ function icsFile(o){ const p=n=>String(n).padStart(2,'0'), [y,mo,d]=o.date.split
 async function icsCall(k){ const name=k==='im'?'IM':'AWG'; let cfg=k==='im'?null:S.awgCfg;
   try{ const c=await rGet(k==='im'?IMR:AWGR,'config'); cfg=(c&&c.data)||cfg||{}; }catch(e){ cfg=cfg||{}; }
   const date=(cfg.calls||[]).filter(x=>x>=today()).sort()[0]; if(!date){ toast('No upcoming '+name+' call is set in Meeting Trackers'); return; }
-  const Q=Object.values((k==='im'?S.imPortalQ:S.awgPortalQ)||{}).filter(q=>q&&!q.hist&&!q.test&&(q.status==='awaiting'||q.status==='carried'));
+  const Q=Object.values((k==='im'?S.imPortalQ:S.awgPortalQ)||{}).filter(q=>q&&!q.hist&&!q.test&&(q.status==='awaiting'||q.status==='carried'))
+    .filter(q=>{ if(k!=='im') return true; const t=S.tickets[q.ticket], m=t&&t.dates&&t.dates.imMeeting; return !m||m===date; });   /* Dec 1, 2026: a submission set for a later IM call isn't on this one's agenda */
   const url=k==='im'?IMR_URL:AWGR_URL;
   const desc=(Q.length?'On the agenda:\n'+Q.map(q=>'- '+q.wr+' '+q.name+': '+url+'#/review/'+encodeURIComponent(q.rep)).join('\n'):'Nothing is on the agenda yet.')+'\n\nOpen '+name+' Review: '+url+(cfg.when?'\n\nUsual time: '+cfg.when:'');
   const ics=icsFile({uid:'mms-'+k+'-'+date,date,time:icsTime(cfg.when),title:name+' Review Call'+(Q.length?' ('+Q.length+' submission'+(Q.length===1?'':'s')+')':''),desc,url});
@@ -10789,6 +10791,74 @@ renderPanel=function(){ _renderPanelIMC(); const P=$('#panel'); if(!P||!S.panel|
 document.addEventListener('click',e=>{ const b=e.target&&e.target.closest&&e.target.closest('[data-imcpost]'); if(!b||S.viewAs) return; e.preventDefault(); e.stopPropagation();
   const t=S.tickets[b.dataset.imcpost]; if(!t) return; const reps=Object.values(S.imq||{}).filter(q=>q&&q.ticket===t.id).sort((a,b)=>String(b.sentAt||'').localeCompare(String(a.sentAt||'')));
   const rep=reps[0]&&(S.reviews||{})[reps[0].rep]||(reps[0]?{id:reps[0].rep,at:reps[0].at,sp:reps[0].form?{n:reps[0].form.n,p:''}:null}:null); imcOffer(t,rep); },true);
+/* ---------- The IM meeting, set in the MMS (Dec 1, 2026: Erin, IM's facilitator, said yes) ----------
+   The IM Review Schedule on the IM community page shows each submission with its meeting (TBD when posted). Erin sets
+   the meeting on the work request instead of editing the IM page: Set the IM Meeting (IM's facilitator and MISMO staff),
+   picking from the upcoming IM calls (from Meeting Trackers, through IM Review's settings) or TBD. The MMS:
+   - keeps it on the work request (dates.imMeeting) and tells the facilitator, so they can line up their experts;
+   - asks the posting job to update that row of the IM Review Schedule (wpqueue {id:'imc', imc:{key:'imc-<ticket>-<round>-meeting',
+     doc:{kind:'meeting', post, schedule:{meeting:'MM/DD/YY' or 'TBD', meetingDate, title, workgroup}}}, no files), and reads the
+     result back from data/imc-results.json like the post's;
+   - puts only that call's submissions on the IM Call Invite's agenda (ics.js), and a post made after it's set shows the date.
+   Data: t.dates.imMeeting 'YYYY-MM-DD' ('' = TBD); t.imcMeet {key, q, status:'requested'|'updated'|'failed', date, requestedAt, prior, message}. */
+const imMeetFmt=d=>{ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d||'')); return m?m[2]+'/'+m[3]+'/'+m[1].slice(2):'TBD'; };
+function imMeetCan(){ return !!(S.canWrite&&!S.viewAs&&(S.isStaff||isRole('imawg',S.me))); }
+const imMeetOf=t=>String((t&&t.dates&&t.dates.imMeeting)||'');
+async function imCalls(){ try{ const c=await rGet(IMR,'config'); const L=((c&&c.data&&c.data.calls)||[]).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)&&x>=today()&&!(typeof mismoHoliday==='function'&&mismoHoliday(x))).sort(); return [...new Set(L)].slice(0,8); }catch(e){ return []; } }
+
+async function imMeetSet(t0){ const t=S.tickets[t0.id]||t0; if(!imMeetCan()) return; const cur=imMeetOf(t), calls=await imCalls();
+  const opts=[['','TBD'],...calls.map(d=>[d,fmt(d)])]; if(cur&&!calls.includes(cur)) opts.push([cur,fmt(cur)]);
+  const v=await modal({title:'Set the IM Meeting',text:esc(t.wr+' '+t.name)+'. The IM Review Schedule on the IM community page updates to it, and '+esc(t.facilitator||'the facilitator')+' is told.',ok:'Save',
+    body:(calls.length?fld('IM Call',sel('call',opts,cur),'The next IM calls from Meeting Trackers, without MISMO holidays.')+fld('Or Another Date',dateField('other',''),'Only if it isn’t one of the calls above.'):fld('IM Call',dateField('other',cur),'Leave blank for TBD.')),
+    validate:x=>{ const d=x.other||''; if(d&&typeof mismoHoliday==='function'&&mismoHoliday(d)) return 'That’s a MISMO holiday, with no IM call'; return ''; }});
+  if(!v) return; const d=(v.other||v.call||'').trim(); if(d===cur) return;
+  const x=clone(S.tickets[t.id]||t), b=clone(x); x.dates=Object.assign({},x.dates,{imMeeting:d});
+  hist(x,d?'IM meeting set: '+fmt(d):'IM meeting set back to TBD'+(cur?' (was '+fmt(cur)+')':''));
+  /* the IM Review Schedule row (added or updated by the posting job) */
+  let queued=false;
+  if(typeof imcLive==='function'&&await imcLive()){ try{
+    const key=imcKey(t)+'-meeting', q=Date.now().toString(36)+Math.random().toString(36).slice(2,6), now=new Date().toISOString(), title=(typeof pubTitle==='function'?pubTitle(t):t.name)||t.name;
+    let prior=''; try{ const r=await rGet('mms','imc-results'); const D=(r&&r.data&&r.data.docs)||{}; const p=D[key]||D['imc-results/'+key]; prior=p?JSON.stringify(p):''; }catch(e){}
+    const cur2=imcCur(t);
+    const doc={kind:'meeting',post:cur2&&cur2.status==='posted'?cur2.key:'',postUrl:(cur2&&cur2.url)||'',ticket:t.id,wr:t.wr,community:'Information Management',round:imcRound(t),schedule:{meeting:imMeetFmt(d),meetingDate:d,title,workgroup:t.workgroup||''},requestedAt:now,by:(S.me&&S.me.name)||''};
+    await write('wpqueue',q,{key:q,ticket:t.id,id:'imc',imc:{key,doc},files:[],status:'ready',at:now,by:doc.by});
+    x.imcMeet={key,q,status:'requested',date:d,requestedAt:now,prior,by:doc.by}; queued=true; }catch(e){ console.warn('im meeting',e); } }
+  await saveTicket(x,d?'IM meeting set':'IM meeting set to TBD',b);
+  const fe=d&&emailOf(t.facilitator);
+  if(fe&&!sameName(t.facilitator,S.me&&S.me.name)) queueMail({to:[fe],subject:t.wr+' '+t.name+': IM meeting '+fmt(d),body:(S.me.name||'IM')+' set '+t.name+' for the IM call on '+fmt(d)+'. Please plan to be there with your subject matter experts.\n\nOpen it in the MMS: https://resources.mismo.org/mms/#wr='+encodeURIComponent(t.id),ticket:t.id,kind:'request',key:t.id+'-immeet-'+d});
+  toast(d?'IM meeting set: '+fmt(d)+(queued?'. The IM Review Schedule updates on its own.':''):'IM meeting set to TBD'); renderAll(); }
+
+/* a post made after the meeting is set carries its date */
+const _imcPostIMM=imcPost;
+imcPost=function(t,files,note,rep){ const P=_imcPostIMM(t,files,note,rep); const d=imMeetOf(t); if(d) P.schedule=Object.assign({},P.schedule,{meeting:imMeetFmt(d),meetingDate:d}); return P; };
+
+/* the result comes back */
+async function imMeetApply(t0,res){ const t=(typeof freshTicket==='function'?await freshTicket(t0.id):null)||S.tickets[t0.id]||t0; const R=t.imcMeet; if(!R) return false;
+  const x=clone(t), b=clone(t), ok=res.status==='posted'||res.status==='updated';
+  x.imcMeet=Object.assign({},R,{status:ok?'updated':'failed',message:ok?'':String(res.message||'').slice(0,300),doneAt:res.postedAt||new Date().toISOString()});
+  hist(x,ok?'IM Review Schedule updated: '+imMeetFmt(R.date):'The IM Review Schedule wasn’t updated: '+(res.message||'no reason given'));
+  await saveTicket(x,ok?'IM Review Schedule updated':'The IM Review Schedule wasn’t updated',b); return true; }
+let imMeetBusy=false;
+async function imMeetBack(){ if(imMeetBusy||S.mode!=='relay'||!(typeof cpStaff==='function'?cpStaff():S.isStaff)||S.tour) return;
+  const wait=liveTickets().filter(t=>t.imcMeet&&t.imcMeet.status==='requested'); if(!wait.length) return; imMeetBusy=true;
+  try{ const [rr,wq]=await Promise.all([rGet('mms','imc-results'),rGet('mms','wpqueue')]); const D=(rr&&rr.data&&rr.data.docs)||{}, Wq=(wq&&wq.data&&wq.data.docs)||{};
+    for(const t of wait){ const R=t.imcMeet, d=D[R.key]||D['imc-results/'+R.key]; const fresh=d&&JSON.stringify(d)!==(R.prior||'')&&!(d.postedAt&&Date.parse(d.postedAt)<Date.parse(R.requestedAt)-6e4);
+      if(fresh&&['posted','updated','failed'].includes(d.status)){ await imMeetApply(t,d); continue; }
+      const w=Wq[R.q]||Wq['wpqueue/'+R.q]; if(w&&w.status==='error') await imMeetApply(t,{status:'failed',message:'The update didn’t reach the posting job ('+(w.error||'error')+')'}); } }
+  catch(e){ console.warn('im meeting back',e); } finally{ imMeetBusy=false; } }
+const _runAutoIMM=runAutomations;
+runAutomations=async function(){ await _runAutoIMM(); try{ await imMeetBack(); }catch(e){} };
+
+/* ---------- on the work request: the meeting with the post ---------- */
+const _imcRowIMM=imcRow;
+imcRow=function(t){ let h=_imcRowIMM(t); if(!t||t.stage!=='im') return h; const d=imMeetOf(t), can=imMeetCan(), M=t.imcMeet;
+  const line='<div style="font-size:13px;margin-top:4px"><b>IM meeting:</b> '+(d?esc(fmt(d)):'TBD')+(M&&M.status==='requested'?' <span class="muted">(updating the IM Review Schedule)</span>':M&&M.status==='failed'?' <span class="muted">(the IM Review Schedule wasn’t updated: '+esc(M.message||'')+')</span>':'')+'</div>';
+  const btn=can?'<button class="btn sm" data-immeet="'+esc(t.id)+'" type="button">'+(d?'Change the IM Meeting':'Set the IM Meeting')+'</button>':'';
+  if(!h){ if(!can&&!d) return ''; return '<div class="askb imc-b"><div><div class="eyebrow">IM Meeting</div>'+line.replace('<b>IM meeting:</b> ','')+'</div>'+btn+'</div>'; }
+  if(d) h=h.replace('with the meeting TBD','for the IM meeting on '+esc(fmt(d))).replace('(meeting TBD)','(meeting '+esc(fmt(d))+')');
+  const i0=h.indexOf('<div style="font-size:13px">'), i=i0<0?-1:h.indexOf('</div>',i0)+6; if(i>5) h=h.slice(0,i)+line+h.slice(i);
+  return btn?h.replace(/<\/div>$/,btn+'</div>'):h; };
+document.addEventListener('click',e=>{ const b=e.target&&e.target.closest&&e.target.closest('[data-immeet]'); if(!b||S.viewAs) return; e.preventDefault(); e.stopPropagation(); const t=S.tickets[b.dataset.immeet]; if(t) imMeetSet(t); },true);
 /* ---------- the browser's Back button (CN-033, Nov 25, 2026) ----------
    The shared /assets/back.js (owned by Forms and shared pages, loaded in <head> right after session.js; never copied
    here) makes each change of page in the left menu a step in the browser's history. It follows the menu button that
