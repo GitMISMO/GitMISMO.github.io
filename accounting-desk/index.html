@@ -149,7 +149,9 @@ main{max-width:1360px;margin:0 auto;padding:22px 26px 48px}
 .hero select{background:#fff;color:var(--navy);border:0;border-radius:4px;padding:8px 10px;font-size:14px;font-weight:600;min-width:170px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:18px}
 .tile{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:8px;padding:12px 14px;min-width:0}
-.tile b{display:block;font-size:22px;letter-spacing:-.01em;white-space:nowrap}
+.tile b{display:block;font-size:22px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden}
+/* Jonna, Dec 1, 2026: a long figure ("September 2026", "$100,735") ran into the next tile. fitTiles() shrinks
+   every figure in a row of tiles to one size that fits (never under 15px), and overflow:hidden is the last guard. */
 .tile span{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.66);font-weight:600}
 .tile i{display:block;font-style:normal;font-size:12px;color:rgba(255,255,255,.72);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:22px 0 10px}
@@ -240,6 +242,7 @@ tfoot td{font-weight:700;background:var(--surface-2);border-top:2px solid var(--
 .ovtile{cursor:pointer;text-align:left;font:inherit;color:inherit;transition:background .15s,border-color .15s}
 .ovtile:hover,.ovtile:focus-visible{background:rgba(255,255,255,.13);border-color:rgba(116,191,235,.55);outline:none}
 .ovtile b{font-size:26px}
+.ov-hero .tiles{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
 .ovgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
 @media(max-width:900px){.ovgrid{grid-template-columns:minmax(0,1fr)}}
 .ovcard{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
@@ -551,6 +554,29 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
   /* the hero with its period picker: months, years, all time */
   function hero(eyebrow, title, lede, picker, tiles) {
     return '<section class="hero"><div class="eyebrow">' + esc(eyebrow) + "</div><h1>" + esc(title) + "</h1><p>" + lede + "</p>" + (picker || "") + '<div class="tiles">' + tiles + "</div></section>";
+  }
+  /* Shrink the big figures in each row of tiles to one size that fits them all (Dec 1, 2026). Runs whenever a
+     row of tiles appears or changes width, so a page shown later or a phone turned sideways fits too. */
+  function fitTiles(row) {
+    var bs = [].slice.call(row.querySelectorAll(".tile b"));
+    if (!bs.length || !row.clientWidth) return;
+    bs.forEach(function (b) { b.style.fontSize = ""; });
+    var size = parseFloat(getComputedStyle(bs[0]).fontSize);
+    function over() { return bs.some(function (b) { return b.scrollWidth > b.clientWidth + 0.5; }); }
+    while (size > 15 && over()) { size -= 1; bs.forEach(function (b) { b.style.fontSize = size + "px"; }); }
+  }
+  if (window.ResizeObserver && window.MutationObserver) {
+    var tileRO = new ResizeObserver(function (es) { es.forEach(function (e) { fitTiles(e.target); }); });
+    var seenRows = typeof WeakSet === "function" ? new WeakSet() : null;
+    new MutationObserver(function () {
+      [].forEach.call(document.querySelectorAll(".tiles"), function (row) {
+        if (seenRows && seenRows.has(row)) return fitTiles(row);
+        if (seenRows) seenRows.add(row);
+        tileRO.observe(row);
+      });
+    }).observe(document.body, { childList: true, subtree: true });
+    /* the web font arriving changes how wide a figure is without changing the tile's width */
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { [].forEach.call(document.querySelectorAll(".tiles"), fitTiles); });
   }
   function tile(label, big, small) { return '<div class="tile"><span>' + esc(label) + "</span><b>" + esc(big) + "</b><i>" + esc(small || "") + "</i></div>"; }
   function periodPicker(id, st, keys, periods) {
