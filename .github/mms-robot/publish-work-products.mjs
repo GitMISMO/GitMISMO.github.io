@@ -58,7 +58,7 @@ export async function publishWorkProducts({ RW, SIG, GH = 'https://api.github.co
     (d.status === 'error' && /^GitHub (422|5\d\d)/.test(d.error || '') && Date.now() - Date.parse(d.at || 0) < 2 * 864e5)));
   if (!ready.length) return { ready: 0 };
   const pf = await get('work-products', 'data/products.json'); if (!pf) throw new Error('work-products/data/products.json not found');
-  const list = pf.data.products || []; const done = {}, tidy = []; let files = 0, failed = 0;
+  const list = pf.data.products || []; const done = {}, tidy = []; let files = 0, failed = 0, changed = 0;
   for (const d of ready) {
     try {
       const out = [];
@@ -120,11 +120,12 @@ export async function publishWorkProducts({ RW, SIG, GH = 'https://api.github.co
       /* "replace" (Settings › Website › Fix a Work Product File, Nov 20): swap just those files, same names; keep the rest */
       if (d.replace) p.files = (old.files || []).map(f => out.find(o => o.file === f.file) || f);
       else p.files = p.membersOnly ? [] : (out.length ? out : (old.files || []));
-      if (i >= 0) list[i] = p; else list.push(p);
+      if (i >= 0) list[i] = p; else list.push(p); changed++;
       done[d.key] = { status: 'done', doneAt: new Date().toISOString(), files: out.length };
     } catch (e) { failed++; done[d.key] = { status: 'error', error: String(e.message || e).slice(0, 200), triedAt: new Date().toISOString() }; }
   }
-  if (Object.values(done).some(x => x.status === 'done')) await put('work-products', 'data/products.json', Buffer.from(JSON.stringify(Object.assign({}, pf.data, { products: list }), null, 2)), pf.sha, 'MMS: work products published');
+  /* Dec 1, 2026 (CN-143): only when a listing changed (a Resource Library or IM request alone used to make an empty commit) */
+  if (changed) await put('work-products', 'data/products.json', Buffer.from(JSON.stringify(Object.assign({}, pf.data, { products: list }), null, 2)), pf.sha, 'MMS: work products published');
   for (let a = 0; a < 4; a++) {   /* the MMS may be saving the queue too: read it again and only change these entries */
     const q2 = await get('mms-data', 'data/wpqueue.json'); const D = q2.data.docs || {};
     for (const [k, v] of Object.entries(done)) { const kk = D[k] ? k : (D['wpqueue/' + k] ? 'wpqueue/' + k : ''); if (kk) D[kk] = Object.assign({}, D[kk], v); }   /* the MMS saves them as wpqueue/<key> (Nov 20 fix: done and errors weren't being recorded) */
@@ -132,5 +133,5 @@ export async function publishWorkProducts({ RW, SIG, GH = 'https://api.github.co
     catch (e) { if (e.status !== 409 && e.status !== 422) throw e; await new Promise(r => setTimeout(r, 1500)); }
   }
   for (const [p, sha] of tidy) if (done[p.replace(/^data\/wpup-|-\d+-\d+\.json$/g, '')]?.status === 'done') await del('mms-data', p, sha);
-  return { ready: ready.length, files, failed, signals: sig.sent, signalsFailed: sig.failed, signalWhy: sig.why };
+  return { ready: ready.length, files, failed, listings: changed, signals: sig.sent, signalsFailed: sig.failed, signalWhy: sig.why };
 }
