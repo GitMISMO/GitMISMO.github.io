@@ -2205,7 +2205,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-12-01T21:39:33Z',fp:'9f5f43d1'};
+window.__mmsBuild={at:'2026-12-01T23:18:14Z',fp:'c754506f'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -10540,7 +10540,10 @@ function rlFilesFor(t,stage){
   return [{n:C.name,file:C.file,url:C.url,bytes:C.bytes,src:'web'}]; }
 function rlPosting(t,stage){ const title=noPart(String(t.rlTitle||'').trim())||pubTitle(t),   /* Erin, Nov 30, 2026: the facilitator can change the entry's title ("… -2025" off the end) */ cat=wpCatOf(t)||wpCatGuess(t);   /* the best guess until someone confirms it */
   return {wp:(t.wp&&t.wp.id)||pubDir(t),ticket:t.id,wr:t.wr,stage,title,description:rlDesc(t,stage),category:cat,folder:wpCatFolder(cat),library:RL_LIBRARY,
-    catGuess:!wpCatOf(t),files:rlFilesFor(t,stage),entryUrl:stage==='final'||rlRound(t)>1?String((t.links&&t.links.resourceLibrary)||''):''}; }
+    catGuess:!wpCatOf(t),files:rlFilesFor(t,stage),entryUrl:stage==='final'||rlRound(t)>1?rlEntryUrl((t.links&&t.links.resourceLibrary)||''):''}; }
+/* Dec 1, 2026 (WR2025_03, Erin): an entry linked as collaborate.mismo.org/viewdocument/… is the same Resource Library entry on
+   www.mismo.org, and the posting job only takes www.mismo.org links, so the final posting failed and the comment files stayed */
+const rlEntryUrl=u=>String(u||'').trim().replace(/^https?:\/\/(collaborate\.|www\.)?mismo\.org\/viewdocument\//i,'https://www.mismo.org/viewdocument/');
 function rlReady(t,stage){ const P=rlPosting(t,stage), miss=[];
   if(stage==='comment'){ if(!P.description) miss.push('the Comment Period card text'); if(!cpPosted(t)&&!((rlPicks(t)||{}).list||[]).length) miss.push('the files for comment, picked by the facilitator'); }
   else { if(!P.files.length) miss.push('the Final Files'); if(!P.description) miss.push('the final description'); }
@@ -10644,10 +10647,14 @@ async function rlApply(t0,stage,res){ const t=(typeof freshTicket==='function'?a
   await saveTicket(x,res.status==='posted'?'Posted to the Resource Library':'The Resource Library posting failed',b); return true; }
 let rlBackBusy=false;
 async function rlBack(){ if(rlBackBusy||S.mode!=='relay'||!cpStaff()||S.tour) return;
-  const wait=liveTickets().filter(t=>Object.values(t.rl||{}).some(r=>r&&r.status==='requested')); if(!wait.length) return; rlBackBusy=true;
+  /* Dec 1: published work requests too (Mark Published can be pressed before the posting comes back), and a failed posting
+     that was sent again by hand still picks up its newer result */
+  const wait=allTickets().filter(t=>!t.split&&Object.values(t.rl||{}).some(r=>r&&(r.status==='requested'||r.status==='failed'))); if(!wait.length) return; rlBackBusy=true;
   try{ const [rr,wq]=await Promise.all([rGet('mms','rl-results'),rGet('mms','wpqueue')]); const D=(rr&&rr.data&&rr.data.docs)||{}, Wq=(wq&&wq.data&&wq.data.docs)||{};
-    for(const t of wait) for(const [stage,R] of Object.entries(t.rl||{})){ if(!R||R.status!=='requested') continue;
-      const d=D[R.key]||D['rl-results/'+R.key]; const fresh=d&&JSON.stringify(d)!==(R.prior||'')&&!(d.postedAt&&Date.parse(d.postedAt)<Date.parse(R.requestedAt)-6e4);
+    for(const t of wait) for(const [stage,R] of Object.entries(t.rl||{})){ if(!R) continue;
+      const d=D[R.key]||D['rl-results/'+R.key];
+      if(R.status==='failed'){ if(d&&d.status==='posted'&&Date.parse(d.postedAt||0)>Date.parse(R.failedAt||0)) await rlApply(t,stage,d); continue; }
+      if(R.status!=='requested') continue; const fresh=d&&JSON.stringify(d)!==(R.prior||'')&&!(d.postedAt&&Date.parse(d.postedAt)<Date.parse(R.requestedAt)-6e4);
       if(fresh&&(d.status==='posted'||d.status==='failed')){ await rlApply(t,stage,d); continue; }
       const w=Wq[R.q]||Wq['wpqueue/'+R.q]; if(w&&w.status==='error') await rlApply(t,stage,{status:'failed',message:'The files didn’t reach the posting job ('+(w.error||'error')+')'}); } }
   catch(e){ console.warn('rl back',e); } finally{ rlBackBusy=false; } }
@@ -10866,7 +10873,7 @@ document.addEventListener('click',e=>{ const b=e.target&&e.target.closest&&e.tar
    until a refresh. While one of these is waiting and the tab is in view, it now looks every 30 seconds (and as soon as
    the tab comes back into view), and the work request updates in place. Nothing is checked when nothing is waiting. */
 let lrAt=0, lrBusy=false;
-const lrWaiting=()=>liveTickets().some(t=>Object.values(t.rl||{}).some(r=>r&&r.status==='requested')||Object.values(t.imc||{}).some(r=>r&&r.status==='requested')||(t.imcMeet&&t.imcMeet.status==='requested'));
+const lrWaiting=()=>allTickets().some(t=>!t.split&&Object.values(t.rl||{}).some(r=>r&&r.status==='requested'))||liveTickets().some(t=>Object.values(t.imc||{}).some(r=>r&&r.status==='requested')||(t.imcMeet&&t.imcMeet.status==='requested'));
 async function liveResults(force){ if(lrBusy||!S.ready||S.mode!=='relay'||S.tour||document.hidden) return; if(!force&&Date.now()-lrAt<25000) return;
   if(!lrWaiting()) return; lrAt=Date.now(); lrBusy=true;
   try{ if(typeof rlBack==='function') await rlBack(); }catch(e){}
