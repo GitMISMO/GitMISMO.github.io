@@ -1,0 +1,21 @@
+# Checks the MMS Robot's hl-queue signal key (CN-130, Dec 1, 2026): sends the same "hl-queue" signal the robot sends
+# with MMS_HL_SIGNAL_TOKEN, so the two Higher Logic queue jobs in GitMISMO/mismo-connections start (and, with nothing
+# waiting, stop at once). Run by hand; it changes nothing.
+name: HL Signal Check
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  signal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Send the hl-queue signal
+        env: { T: '${{ secrets.MMS_HL_SIGNAL_TOKEN }}' }
+        run: |
+          [ -n "$T" ] || { echo "MMS_HL_SIGNAL_TOKEN isn't set."; exit 1; }
+          code=$(curl -s -o /tmp/r -w '%{http_code}' -X POST -H "Authorization: Bearer $T" -H 'Accept: application/vnd.github+json' \
+            https://api.github.com/repos/GitMISMO/mismo-connections/dispatches -d '{"event_type":"hl-queue"}')
+          echo "GitHub answered $code"; cat /tmp/r
+          [ "$code" = "204" ]
