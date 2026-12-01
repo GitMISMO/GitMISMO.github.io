@@ -486,7 +486,7 @@ var EF = (function(){
       if(miss.length) return void(er.textContent="Please fill in every field marked as needed.");
       if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val(f,"email")) || (!self && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val(f,"byEmail")))) return void(er.textContent="Check the email address.");
       if(!val(f,"ack")) return void(er.textContent="Please tick the box before sending.");
-      var rec={id:id("ns"), kind:"nomination", cycle:cy, type:x.type, group:val(f,"group"), seat:val(f,"seat").split("|")[0], either:/\|either$/.test(val(f,"seat")), seatCat:val(f,"seatCat"),
+      var rec={id:id("ns"), kind:"nomination", cycle:cy, type:x.type, group:val(f,"group"), seat:val(f,"seat").split("|")[0], either:/\|either$/.test(val(f,"seat")), seatCat:(/\|either$/.test(val(f,"seat"))?"Either Role":val(f,"seatCat")),
         nominee:{first:val(f,"first"), last:val(f,"last"), email:val(f,"email"), company:val(f,"company"), title:val(f,"title")},
         self:self, nominator: self?null:{name:val(f,"byFirst")+" "+val(f,"byLast"), email:val(f,"byEmail"), company:val(f,"byCompany")},
         aware: self?"yes":(radio(f,"aware")||"no"), statement:val(f,"statement"), submittedAt:new Date().toISOString(),
