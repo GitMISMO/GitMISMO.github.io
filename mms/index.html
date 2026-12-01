@@ -2205,7 +2205,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-12-01T23:18:14Z',fp:'c754506f'};
+window.__mmsBuild={at:'2026-12-01T23:52:32Z',fp:'dcd6465d'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -2954,7 +2954,7 @@ function renderPanel(){
   const L=t.links||{};
   const links='<div class="kv">'+[['MISMO.org Product Page','productPage'],['Resource Library','resourceLibrary'],['Workgroup Page','workgroupPage'],['MISMO Connect Site','connect'],['Work Product File (SharePoint)','workFile'],['Call for Participation','newsCfp'],['Comment Announcement','newsComment'],['CR or Final Announcement','newsFinal']].map(([l,k])=>'<div class="f"><label>'+esc(l)+(L[k]?' <a href="'+esc(L[k])+'" target="_blank" rel="noopener" style="text-transform:none;letter-spacing:0">Open</a>':'')+'</label>'+(edit?'<input data-k="links.'+k+'" value="'+esc(L[k]||'')+'" placeholder="https://">':'<div class="ro">'+esc(L[k]||'—')+'</div>')+'</div>').join('')+'</div>';
   P.innerHTML='<div class="ph"><div class="row1"><span class="wr">'+esc(t.wr)+'</span>'+stateChip(t)+(pastTarget(t)?'<span class="chip bad">Past Target</span>':'')+'<button class="x" type="button" id="pclose" aria-label="Close">×</button></div><h2>'+esc(t.name)+'</h2><div class="sub">'+esc([t.workgroup,t.facilitator,(SIZES.find(s=>s[0]===t.size)||[])[1]].filter(Boolean).join(' · '))+'</div><div class="track">'+track+'</div></div>'+
-   '<div class="pb"><div class="actbar"><div class="next"><div class="eyebrow">'+(t.state==='active'?'Next · '+esc(w.label||''):'Status')+'</div><b>'+esc(t.state==='active'?w.text:(t.state==='hold'?w.text:(String(stageDef(t.stage).name).toLowerCase()===String(t.state).toLowerCase()?stageDef(t.stage).name:stageDef(t.stage).name+' · '+String(t.state).replace(/^./,c=>c.toUpperCase()))))+'</b>'+(t.state==='active'&&stageAge(t)!=null?'<div class="why">'+stageAge(t)+(stageAge(t)===1?' day':' days')+(stageDef(t.stage).owner==='gov'?' with Governance':' in '+esc(stageDef(t.stage).name))+(movers(t).length?' · '+esc(movers(t).map(p=>p.name).join(', ')):'')+'</div>':'')+'</div>'+
+   '<div class="pb"><div class="actbar"><div class="next"><div class="eyebrow">'+(t.state==='active'?'Next · '+esc(w.label||''):'Status')+'</div><b>'+esc(t.state==='active'?w.text:(t.state==='hold'?w.text:(String(stageDef(t.stage).name).toLowerCase()===String(t.state).toLowerCase()?stageDef(t.stage).name:stageDef(t.stage).name+' · '+String(t.state).replace(/^./,c=>c.toUpperCase()))))+'</b>'+(t.state!=='active'&&t.state!=='hold'&&typeof wpStatusLine==='function'?wpStatusLine(t):'')+(t.state==='active'&&stageAge(t)!=null?'<div class="why">'+stageAge(t)+(stageAge(t)===1?' day':' days')+(stageDef(t.stage).owner==='gov'?' with Governance':' in '+esc(stageDef(t.stage).name))+(movers(t).length?' · '+esc(movers(t).map(p=>p.name).join(', ')):'')+'</div>':'')+'</div>'+
    acts.map((a,i)=>'<button class="btn '+a.cls+'" data-act="'+i+'" type="button">'+esc(a.label)+'</button>').join('')+'</div>'+
    (more?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin:-8px 0 18px">'+more+'</div>':'')+
    (t.request?askBanner(t):'')+archBanner(t)+'<div class="pgrid">'+relPanel(t)+recPanel(t)+stagePanel(t)+leadPanel(t)+sec('details','Details',details)+sec('dates','Key Dates',dates)+sec('links','Links',links)+
@@ -6620,7 +6620,7 @@ function wpForm(t){ const W=t.wp||{}; const title=noPart(W.title||String(t.rlTit
     '<label class="tog"><input type="checkbox" name="wpon"'+(W.off?'':' checked')+'> List it on the website, with its public files</label>'+
     (W.queuedAt&&W.id?fld('Website Id','<input name="wpid" value="'+esc(W.id)+'" readonly>','Fixed once it’s on the website: every share link uses it. To rename it, change the Title; the old name is kept as a search name.'):fld('Website Id',inp('wpid',W.id||wpSlug(title),'e.g. mortgage-compliance-dataset-mcd'),'An id already on the website updates that listing; a new id adds one. Ids never change once listed.'))+
     fld('Title',inp('wptitle',title))+
-    fld('Summary',ta('wpsum',W.summary||(t.cpCard&&t.cpCard.text)||'','One or two plain sentences on what it is'),'The public, final description: plain text, one or two sentences, no comment-period wording.')+
+    fld('Summary',ta('wpsum',W.summary||(typeof rlDesc==='function'&&t.stage!=='comment'&&rlDesc(t,'final'))||(t.cpCard&&t.cpCard.text)||'','One or two plain sentences on what it is'),'The public, final description: plain text, one or two sentences, no comment-period wording.')+
     fld('Category',sel('wpcat',(typeof WP_CATS!=='undefined'?WP_CATS.map(c=>c[0]):[W.category||'']),(typeof wpCatOf==='function'&&(wpCatOf(t)||wpCatGuess(t)))||W.category||''),'Find a Work Product’s category (CN-109).')+
     fld('Version',inp('wpver',W.version||String(t.wr||'').replace(/_/g,'-')))+
     fld('Status',sel('wpst',['Candidate Recommendation','Recommendation','Final'],W.status||(isStandard(t)?'Candidate Recommendation':'Final')))+
@@ -6639,12 +6639,20 @@ function wpCheck(v,t){ if(!v.wpon) return ''; if(!wpSlug(v.wpid)) return 'Add a 
   return ''; }
 function wpB64(u8){ let s=''; for(let i=0;i<u8.length;i+=32768) s+=String.fromCharCode.apply(null,u8.subarray(i,i+32768)); return btoa(s); }
 function wpSay(m,cls){ let b=document.getElementById('wpprog'); if(!b){ b=document.createElement('div'); b.id='wpprog'; b.className='wp-prog'; document.body.appendChild(b); } b.className='wp-prog '+(cls||''); b.textContent=m; b.hidden=!m; if(cls==='ok'||cls==='bad') setTimeout(()=>{ if(b.textContent===m) b.hidden=true; },9000); }
+/* is the piece saved? Only a clear "not there" (404) counts as missing; if the save service can't say, it's taken as saved (as before) */
+async function wpHas(name){ try{ const tok=window.ResourcesSession&&ResourcesSession.token(); if(!RELAY()||!tok) return true;
+    const r=await fetch(RELAY()+'/mms/data/'+encodeURIComponent(name),{headers:{Authorization:'Bearer '+tok},cache:'no-store'}); if(r.status===404) return false; if(!r.ok) return true;
+    const b=await r.json().catch(()=>null); return !(b&&b.data&&typeof b.data==='object'&&!('c' in b.data)&&Object.keys(b.data).length); }catch(e){ return true; } }
+/* Dec 1, 2026 (WR2025_03): before the request goes to the MMS Robot, every piece of every file is checked and any missing
+   piece is sent again, so a file can't go missing on the way (the website got one of its two final files) */
+async function wpEnsure(key,fi,u8,n){ for(let i=0;i<n;i++){ const nm='wpup-'+key+'-'+fi+'-'+i; if(await wpHas(nm)) continue;
+    await wpPut(nm,{c:wpB64(u8.subarray(i*WP_PIECE,(i+1)*WP_PIECE))}); if(!(await wpHas(nm))) throw new Error('part of the file didn’t save'); } }
 async function wpPut(name,content){ const tok=window.ResourcesSession&&ResourcesSession.token(); if(!RELAY()||!tok) throw new Error('signed out');
-  for(let a=0;a<4;a++){ try{ const r=await fetch(RELAY()+'/mms/data/'+encodeURIComponent(name),{method:'PUT',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({content})}); if(r.ok) return; if(r.status===409) return; /* each piece has its own name, so a conflict means an earlier try already saved it */ if(r.status===401||r.status===403) throw new Error('no access'); }catch(e){ if(/no access|signed out/.test(e.message)) throw e; } await new Promise(z=>setTimeout(z,800*(a+1))); }
+  for(let a=0;a<4;a++){ try{ const r=await fetch(RELAY()+'/mms/data/'+encodeURIComponent(name),{method:'PUT',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({content})}); if(r.ok) return; if(r.status===409&&await wpHas(name)) return; /* each piece has its own name, so a conflict can mean an earlier try already saved it; Dec 1 (WR2025_03): it can also be GitHub busy with another save, and the piece was never saved, so it's checked */ if(r.status===401||r.status===403) throw new Error('no access'); }catch(e){ if(/no access|signed out/.test(e.message)) throw e; } await new Promise(z=>setTimeout(z,800*(a+1))); }
   throw new Error('the save service is busy'); }
 async function wpQueue(t,v,files){
   if(t&&t.practice){ toast('Practice: nothing is sent to the website'); return; }
-  files=(files||[]).filter(Boolean); const W0=(S.tickets[t.id]||t).wp||{}; const id=(W0.queuedAt&&W0.id)?W0.id:wpSlug(v.wpid); const mo=!!v.wpmo;
+  files=(files||[]).filter(Boolean); const W0=(S.tickets[t.id]||t).wp||{}; let id=(W0.queuedAt&&W0.id)?W0.id:wpSlug(v.wpid); const mo=!!v.wpmo;
   v.wpsum=String(v.wpsum||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
   if(W0.queuedAt&&W0.title&&String(v.wptitle).trim()&&W0.title.trim()!==String(v.wptitle).trim()){ const al=String(v.wpalias||'').split(',').map(x=>x.trim()).filter(Boolean); if(!al.some(x=>x.toLowerCase()===W0.title.trim().toLowerCase())) al.push(W0.title.trim()); v.wpalias=al.join(', '); }
   const big=files.filter(f=>f.size>WP_MAX); if(big.length) toast(big.map(f=>f.name).join(', ')+' is over 100 MB, so it wasn’t posted. Send it to Jonna.');
@@ -6653,10 +6661,15 @@ async function wpQueue(t,v,files){
   try{
     for(const [fi,f] of files.entries()){ const u8=new Uint8Array(await f.arrayBuffer()); const zb=wpZipBad(f.name,u8); if(zb) throw new Error(f.name+' '+zb+'; please use the original file'); const n=Math.max(1,Math.ceil(u8.length/WP_PIECE));
       for(let i=0;i<n;i++){ wpSay('Uploading '+f.name+' for the website: '+Math.round(i/n*100)+'% ('+(fi+1)+' of '+files.length+'). Keep this tab open.'); await wpPut('wpup-'+key+'-'+fi+'-'+i,{c:wpB64(u8.subarray(i*WP_PIECE,(i+1)*WP_PIECE))}); }
+      wpSay('Checking '+f.name+'…'); await wpEnsure(key,fi,u8,n);
       out.push({name:wpDisplay(f.name),file:wpFileName(f.name),bytes:u8.length,chunks:n}); }
   }catch(e){ wpSay('The files didn’t upload ('+e.message+'). Open the work request and click Put on the Website to try again.','bad'); return false; }
   const product={title:String(v.wptitle).trim(),summary:String(v.wpsum||'').trim(),category:String(v.wpcat||'').trim()||null,version:String(v.wpver||'').trim()||null,status:v.wpst||null,
     published:v.d||today(),license:+v.wplic||null,membersOnly:mo,libraryUrl:feedWww(v.rl)||null,aliases:String(v.wpalias||'').split(',').map(s=>s.trim()).filter(Boolean)};
+  /* Dec 1, 2026 (WR2025_03): the website already lists this Resource Library entry (the comment-period listing, or one from
+     before the MMS): the final updates that listing, same id and share link, and its old title stays a search name */
+  if(!W0.queuedAt&&product.libraryUrl){ try{ const c=await wpCatalog(), u=feedWww(product.libraryUrl).toLowerCase(), m=(c.products||[]).find(p=>p&&p.id!==id&&feedWww(p.libraryUrl||'').toLowerCase()===u);
+    if(m&&!(c.products||[]).some(p=>p&&p.id===id)){ id=m.id; if(m.title&&m.title.trim().toLowerCase()!==product.title.toLowerCase()&&!product.aliases.some(a=>a.toLowerCase()===m.title.trim().toLowerCase())) product.aliases.push(m.title.trim()); } }catch(e){} }
   const doc={key,ticket:t.id,wr:t.wr,id,product,files:out,status:'ready',at:new Date().toISOString(),by:(S.me&&S.me.name)||''};
   await write('wpqueue',key,doc);
   const x=clone(S.tickets[t.id]||t); x.wp=Object.assign({},product,{id,key,queuedAt:doc.at}); if(product.libraryUrl) x.links=Object.assign({},x.links,{resourceLibrary:product.libraryUrl});
@@ -10614,6 +10627,7 @@ async function rlPress(t0,stage){ if(rlBusy) return; const t=S.tickets[t0.id]||t
     let prior=''; try{ const r=await rGet('mms','rl-results'); const D=(r&&r.data&&r.data.docs)||{}; const d=D[key]||D['rl-results/'+key]; prior=d?JSON.stringify(d):''; }catch(e){}
     for(const [fi,f] of P.files.entries()){ wpSay('Getting '+f.n+'…'); const u8=await rlBytes(f); const file=f.file||wpFileName(f.n), n=Math.max(1,Math.ceil(u8.length/WP_PIECE));
       for(let i=0;i<n;i++){ wpSay('Sending '+f.n+' for the Resource Library: '+Math.round(i/n*100)+'%. Keep this tab open.'); await wpPut('wpup-'+q+'-'+fi+'-'+i,{c:wpB64(u8.subarray(i*WP_PIECE,(i+1)*WP_PIECE))}); }
+      if(typeof wpEnsure==='function'){ wpSay('Checking '+f.n+'…'); await wpEnsure(q,fi,u8,n); }
       posts.push({name:f.n,file,bytes:u8.length||Number(f.bytes)||0,chunks:n}); }
     const doc={wp:P.wp,stage,title:P.title,description:P.description,category:P.category,folder:P.folder,library:P.library,ticket:t.id,wr:t.wr,round:rlRound(t),entryUrl:P.entryUrl||undefined,requestedAt:now,by:(S.me&&S.me.name)||''};
     await write('wpqueue',q,{key:q,ticket:t.id,id:'rl',rl:{key,doc},files:posts,status:'ready',at:now,by:doc.by});
@@ -10867,18 +10881,45 @@ imcRow=function(t){ let h=_imcRowIMM(t); if(!t||t.stage!=='im') return h; const 
   const i0=h.indexOf('<div style="font-size:13px">'), i=i0<0?-1:h.indexOf('</div>',i0)+6; if(i>5) h=h.slice(0,i)+line+h.slice(i);
   return btn?h.replace(/<\/div>$/,btn+'</div>'):h; };
 document.addEventListener('click',e=>{ const b=e.target&&e.target.closest&&e.target.closest('[data-immeet]'); if(!b||S.viewAs) return; e.preventDefault(); e.stopPropagation(); const t=S.tickets[b.dataset.immeet]; if(t) imMeetSet(t); },true);
+/* ---------- Did the website take it? (Dec 1, 2026, CN-143: WR2025_03) ----------
+   Mark Published (and Put on / Update on the Website) send the listing and its files to the MMS Robot, which posts them
+   to Find a Work Product. WR2025_03's went wrong without anyone seeing it: one of its two files never arrived, the
+   Robot stopped with "a piece … is missing", and the website kept the comment-period listing. Now the MMS reads the
+   result back: done records it on the work request (and the website id the Robot used); a failure shows on the finished
+   work request, with Update on the Website to send it again. Only listings sent in the last 14 days are checked. */
+function wpStatusLine(t){ const W=t&&t.wp; if(!W||!W.queuedAt||W.off) return '';
+  if(W.error) return '<div class="why" style="color:var(--bad,#b42318)"><b>The website wasn’t updated:</b> '+esc(W.error)+'. Press Update on the Website to send it again.</div>';
+  if(!W.doneAt&&Date.now()-Date.parse(W.queuedAt)<2*864e5) return '<div class="why">Find a Work Product: going up (within half an hour)</div>';
+  return ''; }
+const wpRetryable=e=>/^GitHub (422|5\d\d)/.test(String(e||''));
+const wpWaitingBack=t=>{ const W=t&&t.wp; return !!(W&&W.key&&W.queuedAt&&!W.doneAt&&!W.error&&Date.now()-Date.parse(W.queuedAt)<14*864e5); };
+let wpBackBusy=false;
+async function wpBack(){ if(wpBackBusy||S.mode!=='relay'||!S.isStaff||S.viewAs||S.tour) return;
+  const wait=allTickets().filter(wpWaitingBack); if(!wait.length) return; wpBackBusy=true;
+  try{ const wq=await rGet('mms','wpqueue'); const Q=(wq&&wq.data&&wq.data.docs)||{};
+    for(const t0 of wait){ const W=t0.wp, e=Q[W.key]||Q['wpqueue/'+W.key]; if(!e) continue;
+      if(e.status==='done'){ const x=clone(S.tickets[t0.id]||t0), b=clone(x); x.wp=Object.assign({},x.wp,{doneAt:e.doneAt||new Date().toISOString()},e.id&&e.id!==W.id?{id:e.id}:{});
+        hist(x,'On the website’s Find a Work Product'+(e.files?' with '+e.files+' file'+(e.files===1?'':'s'):'')); await saveTicket(x,'On the website',b); continue; }
+      if(e.status==='error'&&!(wpRetryable(e.error)&&Date.now()-Date.parse(e.at||0)<2*864e5)){ const x=clone(S.tickets[t0.id]||t0), b=clone(x);
+        const why=/piece of .* is missing/i.test(e.error||'')?'one of the files didn’t arrive':String(e.error||'no reason given').slice(0,160);
+        x.wp=Object.assign({},x.wp,{error:why,errorAt:e.triedAt||new Date().toISOString()});
+        hist(x,'The website wasn’t updated: '+why); await saveTicket(x,'The website wasn’t updated',b); } } }
+  catch(e){ console.warn('wp back',e); } finally{ wpBackBusy=false; } }
+const _runAutoWPB=runAutomations;
+runAutomations=async function(){ await _runAutoWPB(); try{ await wpBack(); }catch(e){} };
 /* ---------- Results from the systems account show without a refresh (Dec 1, 2026, Jonna) ----------
    Publish for Comment, Publish Final, Post It for Me and the IM meeting come back from the systems account on their own.
    The MMS used to look for them with its other automatic steps every 5 minutes, so the work request looked unchanged
    until a refresh. While one of these is waiting and the tab is in view, it now looks every 30 seconds (and as soon as
    the tab comes back into view), and the work request updates in place. Nothing is checked when nothing is waiting. */
 let lrAt=0, lrBusy=false;
-const lrWaiting=()=>allTickets().some(t=>!t.split&&Object.values(t.rl||{}).some(r=>r&&r.status==='requested'))||liveTickets().some(t=>Object.values(t.imc||{}).some(r=>r&&r.status==='requested')||(t.imcMeet&&t.imcMeet.status==='requested'));
+const lrWaiting=()=>allTickets().some(t=>!t.split&&Object.values(t.rl||{}).some(r=>r&&r.status==='requested'))||liveTickets().some(t=>Object.values(t.imc||{}).some(r=>r&&r.status==='requested')||(t.imcMeet&&t.imcMeet.status==='requested'))||allTickets().some(t=>typeof wpWaitingBack==='function'&&wpWaitingBack(t));
 async function liveResults(force){ if(lrBusy||!S.ready||S.mode!=='relay'||S.tour||document.hidden) return; if(!force&&Date.now()-lrAt<25000) return;
   if(!lrWaiting()) return; lrAt=Date.now(); lrBusy=true;
   try{ if(typeof rlBack==='function') await rlBack(); }catch(e){}
   try{ if(typeof imcBack==='function') await imcBack(); }catch(e){}
   try{ if(typeof imMeetBack==='function') await imMeetBack(); }catch(e){}
+  try{ if(typeof wpBack==='function') await wpBack(); }catch(e){}
   finally{ lrBusy=false; } }
 setInterval(()=>{ liveResults(false); },30000);
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') liveResults(true); });
