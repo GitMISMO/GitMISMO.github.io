@@ -466,7 +466,7 @@ var EF = (function(){
         box.innerHTML='<div class="field"><label for="ef-group">'+gl+'</label><select id="ef-group" name="group" required><option value="">Choose one</option>'+opts+'</select></div><div class="field" id="ef-posf"><label for="ef-pos">Position</label><select id="ef-pos" name="seat" required><option value="">Choose the '+gl+' first</option></select></div>';
         var g=box.querySelector("#ef-group"), p=box.querySelector("#ef-pos"), pf=box.querySelector("#ef-posf");
         g.onchange=function(){ var gg=x.groups.filter(function(z){ return z.name===g.value; })[0]; var ps=gg?gg.positions:[];
-          p.innerHTML=(ps.length===1?'':'<option value="">Choose one</option>')+ps.map(function(s){ return '<option value="'+e(s.seat)+'">'+e(s.position)+'</option>'; }).join(""); pf.hidden=ps.length===1; };
+          p.innerHTML=(ps.length===1?'':'<option value="">Choose one</option>')+ps.map(function(s){ return '<option value="'+e(s.seat)+'">'+e(s.position)+'</option>'; }).join("")+(x.type==="domain"&&ps.length===2?'<option value="'+e(ps[0].seat)+'|either">Either Role</option>':""); pf.hidden=ps.length===1; };
         pf.hidden=x.type==="aof"; }
       else if(x.type==="board"){ fs.hidden=false; box.innerHTML='<div class="field"><label for="ef-bseat">Kind of company</label><select id="ef-bseat" name="seatCat"><option value="">Choose one</option>'+(x.boardSeats||[]).map(function(s){ return '<option>'+e(s)+'</option>'; }).join("")+'</select></div>'; }
       else if((x.seats||[]).length>1){ fs.hidden=false; box.innerHTML='<div class="field"><label for="ef-pos">Seat</label><select id="ef-pos" name="seat" required><option value="">Choose one</option>'+x.seats.map(function(s){ return '<option value="'+e(s.seat)+'">'+e(s.position)+'</option>'; }).join("")+'</select></div>'; }
@@ -486,7 +486,7 @@ var EF = (function(){
       if(miss.length) return void(er.textContent="Please fill in every field marked as needed.");
       if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val(f,"email")) || (!self && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val(f,"byEmail")))) return void(er.textContent="Check the email address.");
       if(!val(f,"ack")) return void(er.textContent="Please tick the box before sending.");
-      var rec={id:id("ns"), kind:"nomination", cycle:cy, type:x.type, group:val(f,"group"), seat:val(f,"seat"), seatCat:val(f,"seatCat"),
+      var rec={id:id("ns"), kind:"nomination", cycle:cy, type:x.type, group:val(f,"group"), seat:val(f,"seat").split("|")[0], either:/\|either$/.test(val(f,"seat")), seatCat:val(f,"seatCat"),
         nominee:{first:val(f,"first"), last:val(f,"last"), email:val(f,"email"), company:val(f,"company"), title:val(f,"title")},
         self:self, nominator: self?null:{name:val(f,"byFirst")+" "+val(f,"byLast"), email:val(f,"byEmail"), company:val(f,"byCompany")},
         aware: self?"yes":(radio(f,"aware")||"no"), statement:val(f,"statement"), submittedAt:new Date().toISOString(),
