@@ -3,11 +3,20 @@
    small pieces (wpup-<key>-<file>-<piece>). This joins the pieces, saves each file to GitMISMO/work-products
    (files/<id>/<file>, served at resources.mismo.org/work-products/files/...), adds or updates the product in
    data/products.json there (its own workflow then rebuilds catalog.json), marks the listing done and removes the pieces.
-   Logs counts only. Needs MMS_ROBOT_TOKEN to include work-products. */
+   Logs counts only. Needs MMS_ROBOT_TOKEN to include work-products.
+   CN-130 (Dec 1, 2026): right after a request is written to data/rl-queue.json or data/imc-queue.json (IM meeting entries
+   too), it sends the "hl-queue" signal (repository_dispatch) to GitMISMO/mismo-connections, so the Higher Logic queue jobs
+   start at once instead of waiting for GitHub's unreliable 10-minute schedule. Token: SIG (MMS_HL_SIGNAL_TOKEN, contents
+   write on mismo-connections), else RW. A failed signal never fails the request: it is counted and the schedule picks it up. */
 import crypto from 'node:crypto'; import { checkBuf } from './filecheck.mjs';
 const BIG = 20 * 1048576, PART = 15 * 1048576, COMMENT_MAX = 95 * 1048576;
-export async function publishWorkProducts({ RW, GH = 'https://api.github.com', ORG = 'GitMISMO' }) {
+export async function publishWorkProducts({ RW, SIG, GH = 'https://api.github.com', ORG = 'GitMISMO' }) {
   const head = { Authorization: `Bearer ${RW}`, Accept: 'application/vnd.github+json', 'User-Agent': 'mms-robot', 'X-GitHub-Api-Version': '2022-11-28' };
+  const sig = { sent: 0, failed: 0, why: '' };
+  async function signalHL() {   /* CN-130: tell the Higher Logic queue jobs there is work; never throws */
+    try { const r = await fetch(`${GH}/repos/${ORG}/mismo-connections/dispatches`, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, head, { Authorization: `Bearer ${SIG || RW}` }), body: JSON.stringify({ event_type: 'hl-queue' }) });
+      if (r.ok) sig.sent++; else { sig.failed++; sig.why = 'GitHub ' + r.status; } }
+    catch (e) { sig.failed++; sig.why = String(e.message || e).slice(0, 60); } }
   const url = (repo, p) => `${GH}/repos/${ORG}/${repo}/contents/${p.split('/').map(encodeURIComponent).join('/')}`;
   async function get(repo, p, raw) {
     const r = await fetch(url(repo, p), { headers: head }); if (r.status === 404) return null; if (!r.ok) throw Object.assign(new Error('GitHub ' + r.status), { status: r.status });
@@ -97,6 +106,7 @@ export async function publishWorkProducts({ RW, GH = 'https://api.github.com', O
         for (let a = 0; a < 4; a++) { const rq = await get('mms-data', QF); const D = Object.assign({}, (rq && rq.data && rq.data.docs) || {}); D[key] = req;
           try { await put('mms-data', QF, Buffer.from(JSON.stringify(Object.assign({}, (rq && rq.data) || {}, { docs: D }), null, 2)), rq && rq.sha, `MMS Robot: ${d.rl ? 'Resource Library' : 'IM community'} request ${key}`); break; }
           catch (e) { if ((e.status !== 409 && e.status !== 422) || a === 3) throw e; await new Promise(r => setTimeout(r, 1500)); } }
+        await signalHL();
         done[d.key] = { status: 'done', doneAt: new Date().toISOString(), files: out.length }; continue;
       }
       if (d.fileOnly) {   /* a comment-period file (Nov 20): saved at <fileOnly>/<file> for the card's non-member download; no listing changes */
@@ -122,5 +132,5 @@ export async function publishWorkProducts({ RW, GH = 'https://api.github.com', O
     catch (e) { if (e.status !== 409 && e.status !== 422) throw e; await new Promise(r => setTimeout(r, 1500)); }
   }
   for (const [p, sha] of tidy) if (done[p.replace(/^data\/wpup-|-\d+-\d+\.json$/g, '')]?.status === 'done') await del('mms-data', p, sha);
-  return { ready: ready.length, files, failed };
+  return { ready: ready.length, files, failed, signals: sig.sent, signalsFailed: sig.failed, signalWhy: sig.why };
 }

@@ -6,7 +6,9 @@
    This repository is public: the log shows counts only, never record contents.
    Secrets: MMS_ROBOT_TOKEN (read and write: mms-data, im-review-data, awg-review-data),
             MMS_DATA_TOKEN (read only: meeting-trackers-data, elections-hq-data, GitMISMO-initiative-hub-requests, so-*-data),
-            MMS_MAIL_KEY (lets the MMS email flow accept the robot's emails). */
+            MMS_MAIL_KEY (lets the MMS email flow accept the robot's emails),
+            MMS_HL_SIGNAL_TOKEN (optional, CN-130: contents write on GitMISMO/mismo-connections, for the "hl-queue" signal;
+            without it the robot tries MMS_ROBOT_TOKEN). */
 import fs from 'fs'; import { createRequire } from 'module';
 const { chromium } = createRequire(process.cwd() + '/')('playwright');
 const RW = process.env.MMS_ROBOT_TOKEN, RO = process.env.MMS_DATA_TOKEN || RW, KEY = process.env.MMS_MAIL_KEY || '';
@@ -89,7 +91,8 @@ for (let i = 0; i < 60; i++) { const busy = await page.evaluate(() => !!(window.
 const sum = await page.evaluate(() => ({ tickets: Object.keys(__mms.tickets || {}).length, health: __mms.health && __mms.health.level, red: __mms.health ? __mms.health.rows.filter(r => r.level === 'bad').map(r => r.label) : [], stale: !!__mms.stale })).catch(() => ({}));
 await browser.close();
 console.log(`Opened the MMS (${sum.tickets} work requests). Reads ${stat.reads}, saves ${stat.writes}, conflicts retried ${stat.conflicts}, read-only refusals ${stat.denied}. Emails posted ${stat.mail}${stat.mailFailed ? ` (${stat.mailFailed} refused)` : ''}. Health: ${sum.health}${sum.red && sum.red.length ? ' (red: ' + sum.red.join(', ') + ')' : ''}.`);
-try { const { publishWorkProducts } = await import('./publish-work-products.mjs'); const w = await publishWorkProducts({ RW, GH, ORG }); if (w.ready) console.log(`Work products: ${w.ready} to publish, ${w.files} file${w.files === 1 ? '' : 's'} saved${w.failed ? `, ${w.failed} could not be published` : ''}.`); }
+try { const { publishWorkProducts } = await import('./publish-work-products.mjs'); const w = await publishWorkProducts({ RW, SIG: process.env.MMS_HL_SIGNAL_TOKEN || '', GH, ORG }); if (w.ready) console.log(`Work products: ${w.ready} to publish, ${w.files} file${w.files === 1 ? '' : 's'} saved${w.failed ? `, ${w.failed} could not be published` : ''}.`);
+  if (w.signals || w.signalsFailed) console.log(`Higher Logic queue signal: ${w.signals} sent${w.signalsFailed ? `, ${w.signalsFailed} not sent (${w.signalWhy}; the queue jobs' schedule still picks the request up)` : ''}.`); }
 catch (e) { console.log('Work products: not published (' + (e.status || e.message) + ')'); }
 const real = errs.filter(m => !/Failed to fetch|NetworkError/.test(m));
 if (real.length) { console.log('Page errors: ' + real.length + (process.env.SHOW_ERRORS ? ' ' + real.slice(0, 3).join(' | ') : '')); process.exit(1); }
