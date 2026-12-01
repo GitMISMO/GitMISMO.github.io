@@ -4,6 +4,10 @@ What changed in this repository's own pages (the home page, `assets/`, `forms/`,
 tools with their own folder here (Membership Desk, Accounting Desk, Connected Systems, MMS, IM Review, AWG Review)
 keep their own changelogs.
 
+## Dec 1, 2026
+
+- **New page: MISMO FRAME for Regulators** (forms/frame-regulators/, Jonna, Dec 1). The request form for state and federal regulators who ask for the FRAME artifacts, replacing the Smartsheet form. It's in the website's look and isn't linked anywhere yet. Requests open once MISMO Media can take them (CN-131); until then the page says to email info@mismo.org.
+
 ## Nov 30, 2026
 
 - **Pinning from the account menu stays where you are** (Jonna, Nov 30). Pinning a tool in All Tools no longer jumps the menu back to the top: the list stays where it was, any Find a Tool words stay, and the next tool's pin is ready, so you can keep pinning. A pinned tool now shows only in Bookmarks and leaves the All Tools list; unpin it in Bookmarks and it goes back.
