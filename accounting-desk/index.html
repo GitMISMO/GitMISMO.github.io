@@ -186,6 +186,11 @@ main{max-width:1360px;margin:0 auto;padding:22px 26px 48px}
 table{width:100%;border-collapse:collapse;font-size:13.5px}
 th{text-align:left;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);font-weight:700;background:var(--surface-2);padding:10px 12px;border-bottom:1px solid var(--border);white-space:nowrap}
 th.num,td.num{text-align:right}
+/* the details panel's lists sort by any column (Dec 1, 2026) */
+.psort{display:inline-flex;align-items:center;gap:5px;border:0;background:none;padding:0;margin:0;font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;cursor:pointer;border-radius:4px}
+.psort:hover,.psort.on{color:var(--ink)}
+.psort:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+.psort i{font-style:normal;font-size:9px;min-width:9px}
 td{padding:10px 12px;border-bottom:1px solid var(--rule);vertical-align:top}
 td.nw{white-space:nowrap}
 td:has(>b){min-width:170px}
@@ -541,9 +546,57 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
 
   /* ---- the right-hand panel ---- */
   function pane(title, sub, html) {
-    $("pane-t").textContent = title; $("pane-s").textContent = sub || ""; $("pane-b").innerHTML = html;
+    $("pane-t").textContent = title; $("pane-s").textContent = sub || ""; $("pane-b").innerHTML = html; sortPaneTables($("pane-b"));
     $("pane").classList.add("on"); $("pane").setAttribute("aria-hidden", "false"); $("pane-x").focus();
     if (window.MismoBack) MismoBack.check();
+  }
+  /* Every list in the details panel sorts by any column (Jonna, Dec 1, 2026): press a heading for largest or newest
+     first, press it again to turn it round. Rows are only reordered; a total under a list (tfoot) stays put. */
+  function sortValue(td) {
+    var t = String(td ? td.textContent : "").trim(), m;
+    if (!t || t === "—") return null;
+    if ((m = /^([A-Z][a-z]{2})[a-z]* (\d{1,2}), (\d{4})$/.exec(t))) return +m[3] * 10000 + (MON_I[m[1]] || 0) * 100 + +m[2];
+    if ((m = /^([A-Z][a-z]{2})[a-z]* (\d{4})$/.exec(t))) return +m[2] * 10000 + (MON_I[m[1]] || 0) * 100;
+    if ((m = /^(\d{4})-(\d{2})(?:-(\d{2}))?/.exec(t))) return +m[1] * 10000 + +m[2] * 100 + (+m[3] || 0);
+    var neg = /^[−-]|^\(.*\)$/.test(t), bare = t.replace(/[()\s$,%−-]/g, "");
+    if (/^\d*\.?\d+$/.test(bare)) return neg ? -Number(bare) : Number(bare);
+    return t.toLowerCase();
+  }
+  var MON_I = { Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6, Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12 };
+  function sortPaneTables(root) {
+    [].forEach.call(root.querySelectorAll("table"), function (t) {
+      var body = t.tBodies[0], hr = t.tHead && t.tHead.rows[t.tHead.rows.length - 1];
+      if (!body || !hr || body.rows.length < 2 || hr.cells.length < 2) return;
+      var ths = [].slice.call(hr.cells), col = null, down = true;
+      if ([].some.call(body.rows, function (r) { return r.cells.length !== ths.length; })) return;
+      function paint() {
+        ths.forEach(function (th, i) {
+          var b = th.firstChild, on = i === col;
+          b.className = "psort" + (on ? " on" : "");
+          b.lastChild.textContent = on ? (down ? "▼" : "▲") : "";
+          b.setAttribute("aria-label", "Sort by " + b.firstChild.textContent + (on ? ", " + (down ? "largest or newest first" : "smallest or oldest first") : ""));
+          th.setAttribute("aria-sort", on ? (down ? "descending" : "ascending") : "none");
+        });
+      }
+      ths.forEach(function (th, i) {
+        var b = document.createElement("button"); b.type = "button";
+        b.appendChild(document.createTextNode(th.textContent)); b.appendChild(document.createElement("i"));
+        th.textContent = ""; th.appendChild(b);
+        b.addEventListener("click", function () {
+          if (col === i) down = !down; else { col = i; down = true; }
+          var rows = [].slice.call(body.rows).map(function (r, k) { return { r: r, v: sortValue(r.cells[i]), k: k }; });
+          var nums = rows.every(function (x) { return x.v == null || typeof x.v === "number"; });
+          rows.sort(function (a, b) {
+            if (a.v == null || b.v == null) return a.v == null && b.v == null ? a.k - b.k : a.v == null ? 1 : -1;
+            var c = nums ? a.v - b.v : String(a.v).localeCompare(String(b.v));
+            return (down ? -c : c) || a.k - b.k;
+          });
+          rows.forEach(function (x) { body.appendChild(x.r); });
+          paint();
+        });
+      });
+      paint();
+    });
   }
   function closePane() { $("pane").classList.remove("on"); $("pane").setAttribute("aria-hidden", "true"); if (window.MismoBack) MismoBack.check(); }
   /* the browser's Back button (shared /assets/back.js, CN-033): Back closes the open details panel first, as its X does */
@@ -1296,6 +1349,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
       "<h2>New and Renewing Members</h2><p>New members and 2027 renewals from Member 360, by month, with the payments MISMO holds for each and its membership term (when it starts and ends, and whether it is a dues deal). Pick a month or a year, or choose All Time and search.</p>" +
       "<h2>Receivables</h2><p>Your AR aging as MISMO reads it. Each morning MISMO checks every item against the Aptify payments. An item paid since your report shows as Paid. When something is still owed, the list opens on the open items. Once Aptify's Monday workbook carries each order's status and balance, this becomes what is still owed on Aptify's own orders (every order Shipped with a balance over $0), and the AR aging is no longer needed. Pick the month or year an item was invoiced at the top, or All Time (the default); the tiles then add up only what was invoiced in it.</p>" +
       "<h2>Sponsorships</h2><p>Every summit, AI webinar and workgroup sponsorship MISMO has been paid for, for accrual: the sponsor, what it is, the Aptify order, what was paid and when, and when it is earned. A summit sponsorship is earned in the month the summit is held (the month it ends, if it runs into the next), and a series sponsorship is split evenly over that year&rsquo;s three summits. An AI webinar is earned in the month it is held, and MISMO keeps half (MBA gets the other half, as Accounting books it). A workgroup sponsorship is earned evenly over the months it runs (the last month takes any leftover cents). The tiles split what is still to earn in two: what is left on sponsorships that are running, and sponsorships paid ahead that have not started yet. Pick a type, or open one to see it month by month and by fiscal year. Workgroup sponsorships ordered in Aptify but not paid yet are listed apart. Summit dates come from MISMO Money&rsquo;s own summit records; a summit it does not have yet (such as next year&rsquo;s) takes the dates Summit HQ publishes with its agenda, read every morning, or failing that dates MISMO has confirmed. Until a summit&rsquo;s dates are published, its sponsorships say the date is not set yet and count as still to earn. Pick a month or a fiscal year at the top to see only the sponsorships earned in it and how much each earns there (the Earned In column and tile take the place of Earned Through); All Time (the default) shows every one.</p>" +
+      "<h2>Sorting a List in a Panel</h2><p>Every list in a details panel sorts by any of its columns: press a column heading for the largest or newest first, and press it again to turn it round. The arrow shows which column the list is sorted by. Sorting only changes the order; a total under the list stays the same.</p>" +
       "<h2>The Back Button</h2><p>The browser&rsquo;s Back button goes to the last page you were on and closes an open panel first; it never undoes a change. Forward goes again.</p>" +
       "<h2>When It Is Brought Up to Date</h2><p>Every morning, from MISMO Money, Member 360 and the CMS. Each tab says when its copy was made, and Last Updated at the foot of the left menu, above Dark Mode, shows when the desk was last brought up to date. Download for Excel saves what the list shows, with every page, as a spreadsheet file.</p>" +
       "<h2>When It Says It Is Waiting</h2><p>Now and then a page takes a short pause before it opens. The desk says so and the time it will open, then opens it on its own a few minutes later. Nothing is lost; there is nothing to do. Problems behind the scenes are never shown here as pop-ups: MISMO already hears about them and looks after them.</p>";

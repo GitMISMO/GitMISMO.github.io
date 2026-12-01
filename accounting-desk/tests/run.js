@@ -126,6 +126,31 @@ const noErrors = errs => expect(!errs.length, 'Page errors:\n' + errs.join('\n')
     }
   });
 
+  /* 7. Every list in the details panel sorts by any column; rows only move (Dec 1, 2026) */
+  await check('Details panel lists sort by any column', async () => {
+    const m = new Date().toISOString().slice(0, 7), w = '2026-12-01T12:00:00Z';
+    const pays = [
+      { on: '2026-02-19', order: '6200002', product: 'Innovation Investment Fee', how: 'ACH', amount: 1000 },
+      { on: '2026-11-03', order: '6200001', product: 'Corporate Membership', how: 'Visa', amount: 250.5 },
+      { on: '2025-12-30', order: '6200003', product: 'Broker Membership', how: 'Check', amount: 12000 },
+    ];
+    const store = {
+      'accounting-desk/members.json': { writtenAt: w, rows: [{ month: m, date: m + '-02', kind: 'New Member', company: 'Sample Co', companyId: '1', type: 'Corporate', level: '', how: '', order: '6200001', payments: pays, paid: 13250.5 }] },
+    };
+    const s = await open(opts({ store }));
+    await s.page.click('.hq nav button[data-hq="members"]'); await s.page.waitForTimeout(1200);
+    await s.page.click('#members-list tbody tr.go'); await s.page.waitForTimeout(800);
+    const col = i => s.page.evaluate(i => [...document.querySelectorAll('#pane-b table')[0].tBodies[0].rows].map(r => r.cells[i].textContent), i);
+    const press = async name => { await s.page.evaluate(n => [...document.querySelectorAll('#pane-b table')[0].querySelectorAll('thead .psort')].find(b => b.firstChild.textContent === n).click(), name); await s.page.waitForTimeout(150); };
+    expect((await s.page.$$('#pane-b table thead .psort')).length === 5, 'the payments list headings are not sort buttons');
+    await press('Amount'); expect((await col(4)).join('|') === '$12,000.00|$1,000.00|$250.50', 'Amount, largest first: ' + (await col(4)));
+    await press('Amount'); expect((await col(4)).join('|') === '$250.50|$1,000.00|$12,000.00', 'Amount pressed again, smallest first: ' + (await col(4)));
+    await press('Paid On'); expect((await col(0)).join('|') === 'Nov 3, 2026|Feb 19, 2026|Dec 30, 2025', 'Paid On, newest first: ' + (await col(0)));
+    await press('Product'); await press('Product'); expect((await col(2)).join('|') === 'Broker Membership|Corporate Membership|Innovation Investment Fee', 'Product, A to Z: ' + (await col(2)));
+    if (process.env.SHOT) await s.page.screenshot({ path: process.env.SHOT });
+    noErrors(s.errs); await s.close();
+  });
+
   await browser.close();
   const failed = results.filter(r => !r.ok);
   console.log('\n' + (results.length - failed.length) + ' passed, ' + failed.length + ' failed');

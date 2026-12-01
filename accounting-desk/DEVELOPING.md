@@ -33,6 +33,16 @@ with a pretend sign-in and a pretend relay serving `tests/sample-data.json`, so 
 5. Each relay file is read once per open: nothing more on a timer, on focus or on visibility, and a file that loaded
    is not read again by changing pages.
 6. The Overview's tile figures fit their tiles at seven widths, from 1440px down to a 320px phone.
+7. Every list in the details panel sorts by any column: a payments list sorts by Amount (largest first, then smallest), Paid On (newest first) and Product (A to Z).
+
+## Lists in the Details Panel Sort (Dec 1, 2026)
+
+Jonna: "they want to be able to sort on any right rail table." `pane()` calls `sortPaneTables()` on what it shows: every
+table in `#pane-b` with two or more rows, whose rows line up with its headings, gets its headings turned into sort
+buttons (`.psort`, 4px corners, the arrow only on the column sorted by, `aria-sort` on the heading). The first press
+sorts largest or newest first, the next turns it round. `sortValue()` reads "Sep 1, 2026", "September 2026",
+2026-09-01, money (−$12.00 and ($12.00) are negative) and plain words; a blank or dash sorts last. Rows are only
+reordered in the tbody; a tfoot total stays put. Check 7 in `tests/run.js`.
 
 ## Tile Figures Fit Their Tiles (Dec 1, 2026)
 
