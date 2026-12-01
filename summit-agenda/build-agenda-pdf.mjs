@@ -12,6 +12,7 @@ const PAGE = 'https://www.mismo.org/events/agenda';
 const OUT = 'summit-agenda/agenda.pdf';
 const META = 'summit-agenda/agenda-pdf.json';
 const DESC_MAX = 260;
+const TEMPLATE = '2026-12-01b'; // change this when the PDF layout changes, so the next run rebuilds it
 
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, '').toLowerCase(); } catch { return ''; } };
@@ -73,7 +74,11 @@ function sponsorNames(summitName) {
 function logoSymbol() {
   const t = fs.existsSync('site-chrome/mm-footer.js') ? fs.readFileSync('site-chrome/mm-footer.js', 'utf8') : '';
   const m = /<symbol id=\\?"mismo-logo\\?"[\s\S]*?<\/symbol>/.exec(t);
-  return m ? m[0].replace(/\\"/g, '"').replace(/\\'/g, "'") : '';
+  if (!m) return '';
+  // Inline, with plain colors: Chrome's PDF printing drops var() in SVG fill attributes and <use> of a hidden symbol.
+  return m[0].replace(/\\"/g, '"').replace(/\\'/g, "'").replace(/\\n/g, ' ')
+    .replace(/fill="var\(--logo-body,[^)]*\)"/g, 'fill="#0d314c"').replace(/fill="var\(--logo-s,[^)]*\)"/g, 'fill="#74bfeb"')
+    .replace(/^<symbol id="mismo-logo"/, '<svg class="wm" role="img" aria-label="MISMO" xmlns="http://www.w3.org/2000/svg"').replace(/<\/symbol>$/, '</svg>');
 }
 
 function fmtDays(days) {
@@ -84,7 +89,7 @@ function fmtDays(days) {
 }
 
 function render(s, days, names, symbol, asOf) {
-  const logo = symbol ? '<svg class="wm" viewBox="0 0 708 108" role="img" aria-label="MISMO"><use href="#mismo-logo"/></svg>' : '<b class="wmtext">MISMO</b>';
+  const logo = symbol || '<b class="wmtext">MISMO</b>';
   const row = (c) => {
     const sp = names(c.sponsors);
     const people = c.people.length ? '<div class="ppl">' + c.people.map((p) => '<span><b>' + esc(p.name) + '</b>' + (p.line ? ', ' + esc(p.line) : '') + '</span>').join('') + '</div>' : '';
@@ -118,7 +123,7 @@ function render(s, days, names, symbol, asOf) {
     '.ti{font-weight:600;font-size:9.6pt}.ds{color:#456179;font-size:8.4pt;margin-top:1px}.ppl{margin-top:2px;font-size:8.2pt;color:#456179}.ppl span{display:block}.ppl b{color:#0d314c;font-weight:600}.sp{margin-top:2px;font-size:8pt;color:#1a8fe3;font-weight:500}' +
     'tr.brk td{background:#f3f7fb;padding-top:4px;padding-bottom:4px}tr.brk .ti{font-weight:500;font-style:italic;font-size:9pt}' +
     '.extra{margin-top:16px;break-inside:avoid;border:1px solid #dae7f3;border-left:4px solid #1a8fe3;border-radius:8px;padding:10px 14px}.extra h3{margin:0 0 4px;font-size:11pt}.extra ul{margin:0;padding-left:16px}.extra li{margin:3px 0}.extra li span{color:#456179;font-size:8.4pt}' +
-    '</style></head><body>' + (symbol ? '<svg width="0" height="0" style="position:absolute"><defs>' + symbol + '</defs></svg>' : '') +
+    '</style></head><body>' +
     '<header class="mast"><div class="plate">' + logo + '</div><div class="rule"></div><div><h1>' + esc(s.name) + ' Agenda</h1><div class="sub">' + esc([s.dates, s.city].filter(Boolean).join(' · ')) + '</div></div></header>' +
     '<p class="note">As of ' + esc(asOf) + '. Times and rooms can change; the latest agenda is always at mismo.org/events/agenda.</p>' +
     dayHtml + extra + '</body></html>';
@@ -141,7 +146,7 @@ async function main() {
     if (!days.length) throw new Error('The agenda page showed no days; nothing written.');
     const s = pickSummit(feed, got.text) || { name: 'MISMO Summit', dates: '', city: '' };
     const content = { summit: { name: s.name, dates: s.dates, city: s.city, lounges: s.lounges || [], wifi: s.wifi || null }, days };
-    const hash = crypto.createHash('sha256').update(JSON.stringify(content)).digest('hex');
+    const hash = crypto.createHash('sha256').update(TEMPLATE + JSON.stringify(content)).digest('hex');
     const prev = readJSON(META);
     if (prev && prev.hash === hash && fs.existsSync(OUT) && !process.env.FORCE_PDF) { console.log('Agenda PDF: no change.'); return; }
     const asOf = new Date().toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'long', day: 'numeric', year: 'numeric' });
