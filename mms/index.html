@@ -2205,7 +2205,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-12-01T21:17:16Z',fp:'b9aa25d7'};
+window.__mmsBuild={at:'2026-12-01T21:39:33Z',fp:'9f5f43d1'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -2875,7 +2875,7 @@ function stageActions(t){
   const A=[], g=govName(), sub=t.sub||'';
   const add=(label,fn,cls)=>A.push({label,fn,cls:cls||''});
   if(t.state==='hold'){ add('Resume Work',()=>resume(t),'pri'); return A; }
-  if(t.state!=='active'){ add('Reopen',()=>reopen(t),'pri'); if(t.stage==='published'&&S.canWrite&&S.isStaff&&typeof wpResend==='function') A.push({label:(t.wp&&t.wp.queuedAt)?'Update on the Website':'Put on the Website',fn:()=>wpResend(t),cls:'ghost'}); return A; }
+  if(t.state!=='active'){ add('Reopen',()=>reopen(t),t.stage==='published'?'':'pri');   /* Dec 1: published is finished, so Reopen isn't the highlighted button */ if(t.stage==='published'&&S.canWrite&&S.isStaff&&typeof wpResend==='function') A.push({label:(t.wp&&t.wp.queuedAt)?'Update on the Website':'Put on the Website',fn:()=>wpResend(t),cls:'ghost'}); return A; }
   if(t.split){ add('+ Add a Deliverable',()=>splitT(t),'pri'); return A; }
   if(t.rides){ const b=S.tickets[t.rides]; if(t.stage==='designation') add('Designate as Recommended',()=>approveRec(t),'pri');
     /* a work product riding a release (not a Reference Model change) reports its own comments (Nov 29, 2026) */
@@ -10860,6 +10860,21 @@ imcRow=function(t){ let h=_imcRowIMM(t); if(!t||t.stage!=='im') return h; const 
   const i0=h.indexOf('<div style="font-size:13px">'), i=i0<0?-1:h.indexOf('</div>',i0)+6; if(i>5) h=h.slice(0,i)+line+h.slice(i);
   return btn?h.replace(/<\/div>$/,btn+'</div>'):h; };
 document.addEventListener('click',e=>{ const b=e.target&&e.target.closest&&e.target.closest('[data-immeet]'); if(!b||S.viewAs) return; e.preventDefault(); e.stopPropagation(); const t=S.tickets[b.dataset.immeet]; if(t) imMeetSet(t); },true);
+/* ---------- Results from the systems account show without a refresh (Dec 1, 2026, Jonna) ----------
+   Publish for Comment, Publish Final, Post It for Me and the IM meeting come back from the systems account on their own.
+   The MMS used to look for them with its other automatic steps every 5 minutes, so the work request looked unchanged
+   until a refresh. While one of these is waiting and the tab is in view, it now looks every 30 seconds (and as soon as
+   the tab comes back into view), and the work request updates in place. Nothing is checked when nothing is waiting. */
+let lrAt=0, lrBusy=false;
+const lrWaiting=()=>liveTickets().some(t=>Object.values(t.rl||{}).some(r=>r&&r.status==='requested')||Object.values(t.imc||{}).some(r=>r&&r.status==='requested')||(t.imcMeet&&t.imcMeet.status==='requested'));
+async function liveResults(force){ if(lrBusy||!S.ready||S.mode!=='relay'||S.tour||document.hidden) return; if(!force&&Date.now()-lrAt<25000) return;
+  if(!lrWaiting()) return; lrAt=Date.now(); lrBusy=true;
+  try{ if(typeof rlBack==='function') await rlBack(); }catch(e){}
+  try{ if(typeof imcBack==='function') await imcBack(); }catch(e){}
+  try{ if(typeof imMeetBack==='function') await imMeetBack(); }catch(e){}
+  finally{ lrBusy=false; } }
+setInterval(()=>{ liveResults(false); },30000);
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') liveResults(true); });
 /* ---------- the browser's Back button (CN-033, Nov 25, 2026) ----------
    The shared /assets/back.js (owned by Forms and shared pages, loaded in <head> right after session.js; never copied
    here) makes each change of page in the left menu a step in the browser's history. It follows the menu button that
