@@ -110,7 +110,9 @@ for (const m of list) { m.to = m.to.filter(e => wants(e, 'digest')); m.cc = m.cc
 /* anyone whose digest the MMS already sent today (Send Now, or the MMS sender) is skipped */
 const mk = s => String(s).replace(/[^A-Za-z0-9_-]/g, '-').slice(0, 120);
 const sentToday = new Set(), failedMail = [];
-for (const n of ['outbox', 'outbox-' + et.ymd.slice(0, 7)]) {
+/* the month's shard by Eastern time and by UTC, and the month before (Dec 1, 2026: on the 1st the last week's emails are in last month's shard) */
+const obMonths = (() => { const m = et.ymd.slice(0, 7), [y, mo] = m.split('-').map(Number), prev = mo === 1 ? `${y - 1}-12` : `${y}-${String(mo - 1).padStart(2, '0')}`; return [...new Set([m, prev, new Date().toISOString().slice(0, 7)])]; })();
+for (const n of ['outbox', ...obMonths.map(m => 'outbox-' + m)]) {
   try { Object.values(docsOf(await gh('mms-data', `data/${n}.json`), 'outbox')).forEach(d => { if (d && d.status === 'Sent') sentToday.add(d.k || d.id); if (d && (d.status === 'Didn’t Send' || d.status === 'No Recipient') && now - Date.parse(d.triedAt || d.at || 0) < 7 * 864e5) failedMail.push(d); }); } catch (e) { console.log(`Could not read ${n}: ${e.message}`); }
 }
 const N = config.notify || {}, holdUntil = ('holdUntil' in N) ? N.holdUntil : '2026-11-20';

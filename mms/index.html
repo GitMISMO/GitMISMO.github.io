@@ -2205,7 +2205,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-11-30T23:20:44Z',fp:'58b38dbd'};
+window.__mmsBuild={at:'2026-12-01T01:33:15Z',fp:'1def5813'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -7671,7 +7671,8 @@ const HELP_TOPICS={
      'Add the Submission Form: choose it, drop it in, or pick it from the work request’s files. Click Run Reference Model QC and keep the tab open until the report opens.',
      'Go through MISMO Link Format first: Accept or Decline each fix (see MISMO Link Format: Fixes Before IM).',
      'Look over Must Fix Before Submitting and Rows IM May Question; fix your form if you want to and run it again.',
-     'Click Send to IM. IM gets the form with a draft decision for every row, and the IM reviewers are told it’s ready.'],
+     'Click Send to IM. IM gets the form with a draft decision for every row, and the IM reviewers are told it’s ready.',
+     'Then (once the posting job is set up) Post It in the IM Community opens: the Submission Form is ticked, so tick the work product files IM should see, add a note if you like, and click Post It for Me. The systems account posts it in the IM community on MISMO Connect with the files attached and adds it to the IM Review Schedule with the meeting TBD (Erin sets the date). The post’s link comes back to the work request. You don’t post it yourself any more; I’ll Post It Myself is still there if you want to.'],
     ['What it checks: the Face Page; every Reference Model row’s required columns for its action, class words and definition templates, names, abbreviations and XPATHs; the Proposed Structure tab; and, against the current MISMO Reference Model, whether a name already exists, a parent container is real and an XPATH matches.','Claude flags the rows IM is likely to question, based on 3,709 rows IM has decided since 2021, with each row’s likely outcome, what IM would say and a suggested name or definition.','Draft IM Decisions counts how many rows look Approved as Submitted, Approved with Modification and so on. IM reviewers agree with or correct each one.','Ran it on a form with no Reference Model changes? The report says Documents only and Send to IM still works: IM makes one decision on the whole submission.','If IM already has an earlier Reference Model QC of this work request, Send to IM asks before replacing it.','A pre-review sent to IM can’t be deleted; older runs that weren’t sent can (Delete This Review, or Keep Only the Latest on the Reviews tab).'],
     [['Open the Review Desk','reviews']]],
   relcheck:['Release Check: The Build Against the Master Change List','staff imawg',
@@ -10688,6 +10689,105 @@ const _runAutoRL=runAutomations;
 runAutomations=async function(){ await _runAutoRL(); if(!cpStaff()) return;
   try{ await rlBack(); }catch(e){}
   try{ for(const t of liveTickets()) if(rlWaiting(t,'comment')||rlWaiting(t,'final')) await rlReadyCheck(t); }catch(e){} };
+/* ---------- The IM community post, made for the facilitator (Dec 1, 2026: Jonna; Erin, IM's facilitator, agreed) ----------
+   Facilitators used to post every IM submission in the IM community on MISMO Connect by hand, after sending it to IM
+   in the MMS. Now, right after Send to IM, the MMS offers Post It for Me: the facilitator ticks the files (the
+   Submission Form is ticked already) and adds a note if they like. The MMS sends the files and the post to the MMS
+   Robot (wpqueue {id:'imc', imc:{key, doc}}), which saves them in mms-data imc-files/<key>/ and lists the request in
+   data/imc-queue.json. The Higher Logic Jobs workflow (the systems@mismo.org account, in GitMISMO/mismo-connections)
+   posts it in the IM community with the files attached (they go to the community library), adds it to the IM Review
+   Schedule on the IM community page with the meeting TBD (Erin sets the date), and writes data/imc-results.json
+   {docs:{<key>:{status:'posted'|'failed', url, postedAt, message}}}. The MMS reads that on its automatic pass and keeps
+   the post's link on the work request. Nothing posts unless someone clicks Post It for Me.
+   Data: t.imc {<round>:{key, q, status:'requested'|'posted'|'failed', url, requestedAt, postedAt, message, by, prior, files}}. */
+const imcRound=t=>((t&&t.im&&Number(t.im.resubs))||0)+1;
+const imcKey=t=>'imc-'+String(t.id).replace(/[^A-Za-z0-9_-]/g,'-')+'-'+imcRound(t);
+const imcCur=t=>((t&&t.imc)||{})[imcRound(t)]||null;
+const imcWr=t=>String(t.wr||'').replace(/^WR(\d)/,'WR $1');
+function imcCan(t){ return !!(t&&S.canWrite&&!S.viewAs&&!S.tour&&!t.practice&&t.state==='active'&&t.stage==='im'&&(S.isStaff||sameName(t.facilitator,S.me&&S.me.name))); }
+/* the post, in the words IM's posts already use ("IM Submission | WR 2026_02 | Decision Modeling CoP") */
+function imcPost(t,files,note,rep){ const resub=imcRound(t)>1, wg=t.workgroup||'', title=(typeof pubTitle==='function'?pubTitle(t):t.name)||t.name;
+  const rows=rep&&S.imq&&S.imq[rep.id]?S.imq[rep.id].rows:0;
+  const subject=(resub?'IM Resubmission':'IM Submission')+' | '+imcWr(t)+(wg?' | '+wg:'');
+  const body=['Hi! '+(wg?'The '+wg+' has':'We have')+' '+(resub?'made the updates IM asked for on ':'completed their work on ')+imcWr(t)+' '+title+'. We '+(resub?'resubmit':'submit')+' it for IM review.',
+    'Facilitator: '+(t.facilitator||''),
+    rep&&rep.docOnly?'Documents only: no Reference Model changes, so IM makes one decision on the submission.':(rows?'Reference Model changes: '+rows+' rows (Reference Model QC run '+fmt(String(rep.at||'').slice(0,10))+').':''),
+    files.length?'Attached:\n'+files.map(f=>'- '+f.n).join('\n'):'',
+    String(note||'').trim(),
+    'IM reviewers: the submission is also on the IM Review page, https://resources.mismo.org/im-review/'+(rep?'#/review/'+encodeURIComponent(rep.id):''),
+    'Questions: reply here.'].filter(Boolean).join('\n\n');
+  return {subject,body,schedule:{meeting:'TBD',title,workgroup:wg}}; }
+
+/* offered only once the posting job is ready: it writes data/imc-results.json with "ready": true (until then nobody is
+   offered a post that would sit waiting) */
+let imcLiveV=null;
+async function imcLive(){ if(imcLiveV!==null) return imcLiveV; try{ const r=await rGet('mms','imc-results'); imcLiveV=!!(r&&r.data&&r.data.ready); }catch(e){ imcLiveV=false; } return imcLiveV; }
+let imcBusy=false;
+async function imcOffer(t0,rep){ const t=S.tickets[t0.id]||t0; if(!imcCan(t)||imcBusy) return false; const cur=imcCur(t); if(cur&&['requested','posted'].includes(cur.status)) return false;
+  const D=ssFor(t), L=((D&&D.files)||[]).filter(f=>f&&f.p&&!f.gone).slice().sort((a,b)=>String(b.u||'').localeCompare(String(a.u||''))).slice(0,40);
+  const form=rep&&rep.sp&&rep.sp.p?rep.sp.p:((rep&&rep.files||[]).map(f=>f&&f.p).find(Boolean)||'');
+  const formName=rep&&rep.sp&&rep.sp.n||'';
+  const pre=f=>(form&&f.p===form)||(formName&&f.n===formName)||/submission\s*form/i.test(f.n||'');
+  const v=await modal({title:'Post It in the IM Community',text:esc(t.wr+' '+t.name)+'. The systems account posts it for you in the IM community on MISMO Connect, with the files attached, and adds it to the IM Review Schedule with the meeting TBD.',ok:'Post It for Me',cancel:'I’ll Post It Myself',
+    body:(L.length?fld('Files to Attach','<div class="rv-src-l imc-l">'+L.map((f,i)=>'<label class="rv-src-f"><input type="checkbox" name="imc_'+i+'"'+(pre(f)?' checked':'')+'> <span>'+esc(f.n)+'</span><em class="muted">'+esc(f.sz||'')+'</em></label>').join('')+'</div>','The Submission Form is ticked. Add the work product files IM should see.'):'<p class="muted" style="margin:0 0 8px">No files on this work request yet. Add them on the Files tab first if IM should get them.</p>')+
+      fld('Note for IM',ta('note','','Optional: anything IM should know'))});
+  if(!v) return false; const sel=L.filter((f,i)=>v['imc_'+i]===true);
+  return imcSend(t,rep,sel,v.note||''); }
+
+async function imcSend(t0,rep,sel,note){ const t=S.tickets[t0.id]||t0; if(imcBusy) return false; imcBusy=true;
+  try{ const key=imcKey(t), q=Date.now().toString(36)+Math.random().toString(36).slice(2,6), now=new Date().toISOString(), P=imcPost(t,sel,note,rep), posts=[];
+    let prior=''; try{ const r=await rGet('mms','imc-results'); const D=(r&&r.data&&r.data.docs)||{}; const d=D[key]||D['imc-results/'+key]; prior=d?JSON.stringify(d):''; }catch(e){}
+    for(const [fi,f] of sel.entries()){ wpSay('Getting '+f.n+'…'); const file=await rvSrcGet({n:f.n,p:f.p}); const u8=new Uint8Array(await file.arrayBuffer()); const n=Math.max(1,Math.ceil(u8.length/WP_PIECE)), fn=wpFileName(f.n);
+      for(let i=0;i<n;i++){ wpSay('Sending '+f.n+' for the IM community post: '+Math.round(i/n*100)+'%. Keep this tab open.'); await wpPut('wpup-'+q+'-'+fi+'-'+i,{c:wpB64(u8.subarray(i*WP_PIECE,(i+1)*WP_PIECE))}); }
+      posts.push({name:f.n,file:fn,bytes:u8.length,chunks:n}); }
+    const doc={ticket:t.id,wr:t.wr,community:'Information Management',round:imcRound(t),subject:P.subject,body:P.body,schedule:P.schedule,facilitator:t.facilitator||'',requestedAt:now,by:(S.me&&S.me.name)||''};
+    await write('wpqueue',q,{key:q,ticket:t.id,id:'imc',imc:{key,doc},files:posts,status:'ready',at:now,by:doc.by});
+    wpSay('','');
+    const x=clone(S.tickets[t.id]||t), b=clone(x); x.imc=Object.assign({},x.imc,{[imcRound(t)]:{key,q,status:'requested',requestedAt:now,by:doc.by,prior,files:posts.map(p=>p.name)}});
+    hist(x,'Sent to the IM community: the systems account posts it ('+P.subject+(posts.length?', with '+posts.map(p=>p.name).join(', '):'')+') and adds it to the IM Review Schedule, meeting TBD');
+    await saveTicket(x,'Sent for the IM community post',b); wpSay('Sent. The post’s link comes back here on its own.','ok'); renderAll(); return true; }
+  catch(e){ wpSay('It wasn’t sent ('+e.message+'). Try again, or post it yourself in MISMO Connect.','bad'); return false; }
+  finally{ imcBusy=false; } }
+
+/* after Send to IM (Reference Model QC or documents only), the offer */
+const _imSendIMC=imSend;
+imSend=async function(t,rep){ const r=await _imSendIMC.apply(this,arguments); if(r===false) return r; try{ const y=S.tickets[t.id]||t; if(imcCan(y)&&await imcLive()) setTimeout(()=>imcOffer(y,rep),350); }catch(e){} return r; };
+
+/* the result comes back */
+async function imcApply(t0,round,res){ const t=(typeof freshTicket==='function'?await freshTicket(t0.id):null)||S.tickets[t0.id]||t0; const R=((t.imc||{})[round]); if(!R) return false;
+  const x=clone(t), b=clone(t), now=new Date().toISOString();
+  if(res.status==='posted'){ const url=String(res.url||'').trim(); x.imc=Object.assign({},x.imc,{[round]:Object.assign({},R,{status:'posted',url,postedAt:res.postedAt||now,message:''})});
+    if(url) x.links=Object.assign({},x.links,{imPost:url}); hist(x,'Posted in the IM community by the systems account'+(url?': '+url:'')+'; added to the IM Review Schedule (meeting TBD)'); }
+  else { x.imc=Object.assign({},x.imc,{[round]:Object.assign({},R,{status:'failed',message:String(res.message||'').slice(0,300),failedAt:res.failedAt||now})}); hist(x,'The IM community post didn’t go through: '+(res.message||'no reason given')); }
+  await saveTicket(x,res.status==='posted'?'Posted in the IM community':'The IM community post didn’t go through',b); return true; }
+let imcBackBusy=false;
+async function imcBack(){ if(imcBackBusy||S.mode!=='relay'||!(typeof cpStaff==='function'?cpStaff():S.isStaff)||S.tour) return;
+  const wait=liveTickets().filter(t=>Object.values(t.imc||{}).some(r=>r&&r.status==='requested')); if(!wait.length) return; imcBackBusy=true;
+  try{ const [rr,wq]=await Promise.all([rGet('mms','imc-results'),rGet('mms','wpqueue')]); const D=(rr&&rr.data&&rr.data.docs)||{}, Wq=(wq&&wq.data&&wq.data.docs)||{};
+    for(const t of wait) for(const [round,R] of Object.entries(t.imc||{})){ if(!R||R.status!=='requested') continue;
+      const d=D[R.key]||D['imc-results/'+R.key]; const fresh=d&&JSON.stringify(d)!==(R.prior||'')&&!(d.postedAt&&Date.parse(d.postedAt)<Date.parse(R.requestedAt)-6e4);
+      if(fresh&&(d.status==='posted'||d.status==='failed')){ await imcApply(t,round,d); continue; }
+      const w=Wq[R.q]||Wq['wpqueue/'+R.q]; if(w&&w.status==='error') await imcApply(t,round,{status:'failed',message:'The files didn’t reach the posting job ('+(w.error||'error')+')'}); } }
+  catch(e){ console.warn('imc back',e); } finally{ imcBackBusy=false; } }
+const _runAutoIMC=runAutomations;
+runAutomations=async function(){ await _runAutoIMC(); try{ await imcBack(); }catch(e){} };
+
+/* ---------- on the work request ---------- */
+function imcRow(t){ if(!t||t.stage!=='im') return ''; const R=imcCur(t), can=imcCan(t);
+  const sent=Object.values(S.imq||{}).some(q=>q&&q.ticket===t.id);
+  let what='', btn='';
+  if(R&&R.status==='requested') what='The systems account is posting it in the IM community and adding it to the IM Review Schedule (meeting TBD). The link comes back here on its own.';
+  else if(R&&R.status==='posted') what='Posted in the IM community'+(R.url?': <a href="'+esc(R.url)+'" target="_blank" rel="noopener">open the post ↗</a>':'')+'. On the IM Review Schedule with the meeting TBD.';
+  else if(R&&R.status==='failed'){ what='The post didn’t go through ('+esc(R.message||'no reason given')+'). Try again, or post it yourself in MISMO Connect.'; if(can) btn='<button class="btn sm pri" data-imcpost="'+esc(t.id)+'" type="button">Try Again</button>'; }
+  else if(sent&&can&&imcLiveV===true){ what='Not posted in the IM community yet.'; btn='<button class="btn sm" data-imcpost="'+esc(t.id)+'" type="button">Post It in the IM Community</button>'; }
+  if(!what) return '';
+  return '<div class="askb imc-b"><div><div class="eyebrow">IM Community Post'+(imcRound(t)>1?' · Resubmission':'')+'</div><div style="font-size:13px">'+what+'</div></div>'+btn+'</div>'; }
+const _renderPanelIMC=renderPanel;
+renderPanel=function(){ _renderPanelIMC(); const P=$('#panel'); if(!P||!S.panel||String(S.panel).startsWith('arch:')) return; const t=S.tickets[S.panel]; if(!t||$('.imc-b',P)) return;
+  const h=imcRow(t), grid=$('.pgrid',P); if(h&&grid) grid.insertAdjacentHTML('beforebegin',h); };
+document.addEventListener('click',e=>{ const b=e.target&&e.target.closest&&e.target.closest('[data-imcpost]'); if(!b||S.viewAs) return; e.preventDefault(); e.stopPropagation();
+  const t=S.tickets[b.dataset.imcpost]; if(!t) return; const reps=Object.values(S.imq||{}).filter(q=>q&&q.ticket===t.id).sort((a,b)=>String(b.sentAt||'').localeCompare(String(a.sentAt||'')));
+  const rep=reps[0]&&(S.reviews||{})[reps[0].rep]||(reps[0]?{id:reps[0].rep,at:reps[0].at,sp:reps[0].form?{n:reps[0].form.n,p:''}:null}:null); imcOffer(t,rep); },true);
 /* ---------- the browser's Back button (CN-033, Nov 25, 2026) ----------
    The shared /assets/back.js (owned by Forms and shared pages, loaded in <head> right after session.js; never copied
    here) makes each change of page in the left menu a step in the browser's history. It follows the menu button that
