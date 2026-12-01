@@ -2205,7 +2205,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-12-01T15:26:51Z',fp:'c02574cf'};
+window.__mmsBuild={at:'2026-12-01T18:39:34Z',fp:'902badaf'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -3025,7 +3025,7 @@ async function changeTarget(t){
   hist(x,'Target to Submit to IM changed'+(old?' from '+fmt(old):'')+' to '+fmt(v.d),{note:v.why}); await saveTicket(x,'Target updated',b);
 }
 async function submitAI(t){
-  const v=await modal({title:'Submit for AI Review',text:'Claude checks the work product the way MISMO’s editor would and lists anything to fix before IM. You’ll see the report on the Reviews tab, usually within a few minutes. Fix what it lists, then run the Reference Model QC to send it to IM.',ok:'Submit',body:fld('Work Product File Link',inp('link',(t.links&&t.links.workFile)||'','SharePoint or MISMO Connect link'))+fld('Note for the Review',ta('note','','Anything the review should know'))});
+  const v=await modal({title:'Submit for AI Review',text:'Claude checks the work product the way MISMO’s editor would and lists anything to fix before IM. You’ll see the report on the Reviews tab, usually within a few minutes. Fix what it lists, then run the Reference Model QC to send it to IM.',ok:'Submit',body:fld('Work Product File Link',inp('link',(t.links&&t.links.workFile)||'','SharePoint or MISMO Connect link'))+fld('Review Prompt Instructions',ta('note','','What the AI Review should know: what changed, what is intentional (optional)'))});
   if(!v) return; const x=clone(t); x.links=Object.assign({},x.links,{workFile:v.link}); x.ai=Object.assign({},x.ai,{note:v.note});
   const nt=await move(x,'aireview',{text:'Submitted for AI Review',note:v.note}); if(nt) aiReview(nt);
 }
@@ -6224,7 +6224,7 @@ function rvRun(t,kind){
   root.innerHTML='<div class="modal"><div class="box rv-box"><header><div class="rv-kick">'+esc(t.wr)+' · '+esc(t.name)+'</div><h3>'+esc(K.title)+'</h3><p>'+esc(K.intro)+'</p></header><div class="bd">'+
     '<label class="rv-drop" id="rvdrop"><input type="file" id="rvf" accept="'+K.accept+'"'+(K.multiple?' multiple':'')+'><span class="rv-di">'+whIc('box')+'</span><b>'+(K.multiple?'Choose the work product files':'Choose the IM Submission Form')+'</b><span id="rvfl">or drop '+(K.multiple?'them':'it')+' here</span></label>'+
     (kind==='im'&&typeof rvSpPick==='function'?rvSpPick(t):'')+
-    (kind==='editor'?fld('Boilerplate It Should Have','<select id="rvbp">'+Object.entries(RV_BP_LABEL).map(([k,l])=>'<option value="'+k+'"'+(k===exp?' selected':'')+'>'+esc(l)+(k===exp?' (this stage)':'')+'</option>').join('')+'</select>','Set from the stage'+(t.designation&&t.designation.license?' and the license designation':'')+'. Change it only if MISMO staff told you otherwise.')+fld('Note for the Reviewer','<textarea id="rvnote" rows="2" placeholder="Anything the review should know (optional)"></textarea>'):'')+
+    (kind==='editor'?fld('Boilerplate It Should Have','<select id="rvbp">'+Object.entries(RV_BP_LABEL).map(([k,l])=>'<option value="'+k+'"'+(k===exp?' selected':'')+'>'+esc(l)+(k===exp?' (this stage)':'')+'</option>').join('')+'</select>','Set from the stage'+(t.designation&&t.designation.license?' and the license designation':'')+'. Change it only if MISMO staff told you otherwise.')+fld('Review Prompt Instructions','<textarea id="rvnote" rows="2" placeholder="What the AI Review should know: what changed, what is intentional (optional)">'+esc((t.ai&&t.ai.note)||'')+'</textarea>','Goes to the AI Review only; no person sees it.'):'')+
     '<div id="rvout"></div></div><footer><button class="btn" data-m="cancel" type="button">Close</button><button class="btn pri" id="rvgo" type="button" disabled>Run '+esc(K.short)+'</button></footer></div></div>';
   const box=$('.modal',root), inp=$('#rvf',box), go=$('#rvgo',box), out=$('#rvout',box), drop=$('#rvdrop',box); let files=[];
   const setFiles=L=>{ files=[...L].slice(0,K.multiple?8:1); $('#rvfl',box).textContent=files.length?files.map(f=>f.name).join(', '):'or drop them here'; go.disabled=!files.length; drop.classList.toggle('has',!!files.length); };
@@ -7658,7 +7658,7 @@ const HELP_TOPICS={
     ['If the work request has open Architecture Help, finish that first. The button reads Submit for AI Review (after Architecture Help) and shows what is still open.',
      'When the work product is ready, click Submit for AI Review on the work request.',
      'On the Reviews tab, click Run AI Review. Add the files (Word, Excel, CSV or PDF, up to 8): choose them, drop them in, or pick them from the work request’s files.',
-     'Check Boilerplate It Should Have (set from the stage; change it only if MISMO staff told you to), add a note for the reviewer if you like, and click Run AI Review. A progress bar shows how far along it is: keep the tab open until the report opens.',
+     'Check Boilerplate It Should Have (set from the stage; change it only if MISMO staff told you to), add Review Prompt Instructions if you like (what the AI Review should know, such as what changed or what’s intentional; no person sees them), and click Run AI Review. A progress bar shows how far along it is: keep the tab open until the report opens.',
      'On the report, tick Update, Do Not Update, Unsure or Pass by each note, or use Choose for Every Note (or All in this section) to set them all at once, then click Submit Choices. None are required; blank notes count as Pass.',
      'Make the updates you chose in your own files, and run the AI Review again if you like.',
      'Click Send to IM Review. If the submission has Reference Model changes, run Reference Model QC on the Submission Form; if not, click No Reference Model Changes: Send to IM.'],
