@@ -2205,7 +2205,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-12-01T01:33:15Z',fp:'1def5813'};
+window.__mmsBuild={at:'2026-12-01T02:45:12Z',fp:'7b3bde6a'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -10704,7 +10704,7 @@ const imcRound=t=>((t&&t.im&&Number(t.im.resubs))||0)+1;
 const imcKey=t=>'imc-'+String(t.id).replace(/[^A-Za-z0-9_-]/g,'-')+'-'+imcRound(t);
 const imcCur=t=>((t&&t.imc)||{})[imcRound(t)]||null;
 const imcWr=t=>String(t.wr||'').replace(/^WR(\d)/,'WR $1');
-function imcCan(t){ return !!(t&&S.canWrite&&!S.viewAs&&!S.tour&&!t.practice&&t.state==='active'&&t.stage==='im'&&(S.isStaff||sameName(t.facilitator,S.me&&S.me.name))); }
+function imcCan(t){ return !!(t&&S.canWrite&&!S.viewAs&&!t.practice&&t.state==='active'&&t.stage==='im'&&(S.isStaff||sameName(t.facilitator,S.me&&S.me.name))); }
 /* the post, in the words IM's posts already use ("IM Submission | WR 2026_02 | Decision Modeling CoP") */
 function imcPost(t,files,note,rep){ const resub=imcRound(t)>1, wg=t.workgroup||'', title=(typeof pubTitle==='function'?pubTitle(t):t.name)||t.name;
   const rows=rep&&S.imq&&S.imq[rep.id]?S.imq[rep.id].rows:0;
@@ -10721,13 +10721,14 @@ function imcPost(t,files,note,rep){ const resub=imcRound(t)>1, wg=t.workgroup||'
 /* offered only once the posting job is ready: it writes data/imc-results.json with "ready": true (until then nobody is
    offered a post that would sit waiting) */
 let imcLiveV=null;
-async function imcLive(){ if(imcLiveV!==null) return imcLiveV; try{ const r=await rGet('mms','imc-results'); imcLiveV=!!(r&&r.data&&r.data.ready); }catch(e){ imcLiveV=false; } return imcLiveV; }
+async function imcLive(){ if(S.tour) return imcLiveV=true; if(imcLiveV!==null) return imcLiveV; try{ const r=await rGet('mms','imc-results'); imcLiveV=!!(r&&r.data&&r.data.ready); }catch(e){ imcLiveV=false; } return imcLiveV; }
 let imcBusy=false;
 async function imcOffer(t0,rep){ const t=S.tickets[t0.id]||t0; if(!imcCan(t)||imcBusy) return false; const cur=imcCur(t); if(cur&&['requested','posted'].includes(cur.status)) return false;
   const D=ssFor(t), L=((D&&D.files)||[]).filter(f=>f&&f.p&&!f.gone).slice().sort((a,b)=>String(b.u||'').localeCompare(String(a.u||''))).slice(0,40);
-  const form=rep&&rep.sp&&rep.sp.p?rep.sp.p:((rep&&rep.files||[]).map(f=>f&&f.p).find(Boolean)||'');
-  const formName=rep&&rep.sp&&rep.sp.n||'';
-  const pre=f=>(form&&f.p===form)||(formName&&f.n===formName)||/submission\s*form/i.test(f.n||'');
+  const form=rep&&rep.sp&&rep.sp.p?rep.sp.p:((rep&&rep.files||[]).map(f=>f&&typeof f==='object'&&f.p).find(Boolean)||'');
+  /* the Submission Form the Reference Model QC read (its file name), or a file named like one */
+  const names=new Set([rep&&rep.sp&&rep.sp.n,...((rep&&rep.files)||[]).map(x=>typeof x==='string'?x:x&&x.n)].filter(Boolean));
+  const pre=f=>(form&&f.p===form)||names.has(f.n)||/submission\s*form|^imsub/i.test(f.n||'');
   const v=await modal({title:'Post It in the IM Community',text:esc(t.wr+' '+t.name)+'. The systems account posts it for you in the IM community on MISMO Connect, with the files attached, and adds it to the IM Review Schedule with the meeting TBD.',ok:'Post It for Me',cancel:'I’ll Post It Myself',
     body:(L.length?fld('Files to Attach','<div class="rv-src-l imc-l">'+L.map((f,i)=>'<label class="rv-src-f"><input type="checkbox" name="imc_'+i+'"'+(pre(f)?' checked':'')+'> <span>'+esc(f.n)+'</span><em class="muted">'+esc(f.sz||'')+'</em></label>').join('')+'</div>','The Submission Form is ticked. Add the work product files IM should see.'):'<p class="muted" style="margin:0 0 8px">No files on this work request yet. Add them on the Files tab first if IM should get them.</p>')+
       fld('Note for IM',ta('note','','Optional: anything IM should know'))});
@@ -10751,7 +10752,7 @@ async function imcSend(t0,rep,sel,note){ const t=S.tickets[t0.id]||t0; if(imcBus
 
 /* after Send to IM (Reference Model QC or documents only), the offer */
 const _imSendIMC=imSend;
-imSend=async function(t,rep){ const r=await _imSendIMC.apply(this,arguments); if(r===false) return r; try{ const y=S.tickets[t.id]||t; if(imcCan(y)&&await imcLive()) setTimeout(()=>imcOffer(y,rep),350); }catch(e){} return r; };
+imSend=async function(t,rep){ const r=await _imSendIMC.apply(this,arguments); if(r===false) return r; try{ const y=S.tickets[t.id]||t; if(!S.tour&&imcCan(y)&&await imcLive()) setTimeout(()=>imcOffer(y,rep),350); }catch(e){}   /* the journey opens it from the work request instead */ return r; };
 
 /* the result comes back */
 async function imcApply(t0,round,res){ const t=(typeof freshTicket==='function'?await freshTicket(t0.id):null)||S.tickets[t0.id]||t0; const R=((t.imc||{})[round]); if(!R) return false;
@@ -10774,12 +10775,12 @@ runAutomations=async function(){ await _runAutoIMC(); try{ await imcBack(); }cat
 
 /* ---------- on the work request ---------- */
 function imcRow(t){ if(!t||t.stage!=='im') return ''; const R=imcCur(t), can=imcCan(t);
-  const sent=Object.values(S.imq||{}).some(q=>q&&q.ticket===t.id);
+  const qs=Object.values(S.imq||{}).filter(q=>q&&q.ticket===t.id), sent=S.tour?qs.some(q=>String(q.sentAt||'').slice(0,10)===today()):qs.length>0;   /* the journey: only on the day it was sent */
   let what='', btn='';
   if(R&&R.status==='requested') what='The systems account is posting it in the IM community and adding it to the IM Review Schedule (meeting TBD). The link comes back here on its own.';
   else if(R&&R.status==='posted') what='Posted in the IM community'+(R.url?': <a href="'+esc(R.url)+'" target="_blank" rel="noopener">open the post ↗</a>':'')+'. On the IM Review Schedule with the meeting TBD.';
   else if(R&&R.status==='failed'){ what='The post didn’t go through ('+esc(R.message||'no reason given')+'). Try again, or post it yourself in MISMO Connect.'; if(can) btn='<button class="btn sm pri" data-imcpost="'+esc(t.id)+'" type="button">Try Again</button>'; }
-  else if(sent&&can&&imcLiveV===true){ what='Not posted in the IM community yet.'; btn='<button class="btn sm" data-imcpost="'+esc(t.id)+'" type="button">Post It in the IM Community</button>'; }
+  else if(sent&&can&&(imcLiveV===true||S.tour)){ what='Not posted in the IM community yet.'; btn='<button class="btn sm" data-imcpost="'+esc(t.id)+'" type="button">Post It in the IM Community</button>'; }
   if(!what) return '';
   return '<div class="askb imc-b"><div><div class="eyebrow">IM Community Post'+(imcRound(t)>1?' · Resubmission':'')+'</div><div style="font-size:13px">'+what+'</div></div>'+btn+'</div>'; }
 const _renderPanelIMC=renderPanel;
