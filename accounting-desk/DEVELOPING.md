@@ -32,6 +32,16 @@ with a pretend sign-in and a pretend relay serving `tests/sample-data.json`, so 
    relay read during the pause (not even the quiet load of the other tabs), and the page loads on its own after.
 5. Each relay file is read once per open: nothing more on a timer, on focus or on visibility, and a file that loaded
    is not read again by changing pages.
+6. The Overview's tile figures fit their tiles at seven widths, from 1440px down to a 320px phone.
+
+## Tile Figures Fit Their Tiles (Dec 1, 2026)
+
+Jonna saw "September 2026" in Close in Progress run into the Still Owed to MISMO tile, cutting off its amount. The
+Overview's tiles are at least 190px wide (other pages' tiles 170px), and `fitTiles()` shrinks the big figures (`.tile b`)
+in each row of tiles to one shared size that fits them all, down to 15px; `overflow:hidden` on the figure is the last
+guard so it can never cover the next tile. It runs when a row of tiles appears or changes width (a ResizeObserver,
+attached by a MutationObserver), and again once the web font has loaded. Don't wrap figures onto two lines. Check 6 in
+`tests/run.js` opens the Overview with long figures at 1440, 1280, 1024, 900, 768, 390 and 320px.
 
 ## The Back Button (CN-033, Nov 25, 2026)
 

@@ -101,6 +101,31 @@ const noErrors = errs => expect(!errs.length, 'Page errors:\n' + errs.join('\n')
     noErrors(s.errs); await s.close();
   });
 
+  /* 6. Overview tiles: a long figure ("September 2026", "$100,735") fits its tile, at desktop and phone widths (Dec 1, 2026) */
+  await check('Overview tile figures fit their tiles at every width', async () => {
+    const close = JSON.parse(JSON.stringify(require('./sample-data.json')['accounting-desk/close.json']));
+    Object.assign(close.months[0], { month: '2026-09', label: 'September 2026' });
+    const m = new Date().toISOString().slice(0, 7), w = '2026-12-01T12:00:00Z';
+    const store = {
+      'accounting-desk/close.json': close,
+      'accounting-desk/receivables.json': { writtenAt: w, owedTotal: 100734.56, items: [{ key: 'a', company: 'A', invoicedOn: '2026-10-01', amount: 100734.56, status: 'Open' }] },
+      'accounting-desk/invoices.json': { writtenAt: w, rows: [{ id: 'i', vendor: 'V', serviceMonth: '2026-10', amount: 382716, sentToAp: '2026-11-01', approved: '', paid: '' }] },
+      'accounting-desk/members.json': { writtenAt: w, rows: [{ month: m, kind: 'New Member', paid: 5000 }] },
+      'accounting-desk/iif.json': { writtenAt: w, rows: [{ fy: 'FY2027', month: m, company: 'C', amount: 1249380 }] },
+    };
+    for (const width of [1440, 1280, 1024, 900, 768, 390, 320]) {
+      const s = await open(opts({ w: width, store }));
+      const r = await s.page.evaluate(() => [...document.querySelectorAll('.ov-hero .tile')].map(t => {
+        const b = t.querySelector('b'), tb = t.getBoundingClientRect(), bb = b.getBoundingClientRect();
+        return { txt: b.textContent, cut: b.scrollWidth > b.clientWidth + 0.5, out: bb.right > tb.right + 0.5 };
+      }));
+      expect(r.length === 5, width + 'px: expected 5 tiles, saw ' + r.length);
+      const bad = r.filter(x => x.cut || x.out);
+      expect(!bad.length, width + 'px: figures that do not fit their tile: ' + bad.map(x => x.txt).join(', '));
+      noErrors(s.errs); await s.close();
+    }
+  });
+
   await browser.close();
   const failed = results.filter(r => !r.ok);
   console.log('\n' + (results.length - failed.length) + ' passed, ' + failed.length + ' failed');
