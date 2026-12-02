@@ -58,14 +58,21 @@ export async function publishWorkProducts({ RW, SIG, GH = 'https://api.github.co
     (d.status === 'error' && /^GitHub (422|5\d\d)/.test(d.error || '') && Date.now() - Date.parse(d.at || 0) < 2 * 864e5)));
   if (!ready.length) return { ready: 0 };
   const pf = await get('work-products', 'data/products.json'); if (!pf) throw new Error('work-products/data/products.json not found');
-  const list = pf.data.products || []; const done = {}, tidy = []; let files = 0, failed = 0, changed = 0;
+  const list = pf.data.products || []; const done = {}, tidy = []; let files = 0, failed = 0, changed = 0, archived = 0; const retire = new Map(), joinLater = new Set();
   for (const d of ready) {
     try {
       const out = [];
+      /* CN-143 (Dec 1, 2026): every piece of every file is read and checked before any file is saved. On WR2025_03 the
+         I-Guide was saved to the website and then the ZIP's piece was found missing, leaving half a publish behind. */
+      const bufs = [];
       for (const [fi, f] of (d.files || []).entries()) {
         const parts = [];
         for (let i = 0; i < f.chunks; i++) { const c = await get('mms-data', `data/wpup-${d.key}-${fi}-${i}.json`); if (!c) throw new Error('a piece of ' + f.file + ' is missing'); parts.push(Buffer.from(c.data.c || '', 'base64')); tidy.push([`data/wpup-${d.key}-${fi}-${i}.json`, c.sha]); }
         const buf = Buffer.concat(parts); const bad = checkBuf(buf, f.file, f.bytes); if (bad) throw new Error(f.file + ' ' + bad); if (d.fileOnly && buf.length > COMMENT_MAX) throw new Error(f.file + ' is over 95 MB'); /* size and, for zips, "PK" + whole directory (Nov 20) */
+        bufs.push(buf);
+      }
+      for (const [fi, f] of (d.files || []).entries()) {
+        const buf = bufs[fi];
         const blobId = b => crypto.createHash('sha1').update(`blob ${b.length}\0`).update(b).digest('hex');
         /* Dec 1, 2026: an IM community post (d.imc) goes the same way: mms-data imc-files/<key>/, listed in data/imc-queue.json */
         const HL = d.rl ? { o: d.rl, ok: /^rl-[a-z0-9-]+-(comment|final)$/, dir: 'rl-files', what: 'Resource Library posting' } : d.imc ? { o: d.imc, ok: /^imc-[A-Za-z0-9_-]+-\d{1,2}$/, dir: 'imc-files', what: 'IM community post' } : null;
@@ -99,6 +106,7 @@ export async function publishWorkProducts({ RW, SIG, GH = 'https://api.github.co
           if (saved !== blobId(buf)) throw new Error(f.file + ' was not saved whole');
         }
         out.push({ name: f.name, file: f.file, url: PUB + encodeURIComponent(d.id) + '/' + encodeURIComponent(f.file), bytes: buf.length });
+        if (buf.length > BIG) joinLater.add(`${d.id}/${f.file}`);
       }
       if (d.rl || d.imc) {   /* the request itself, keyed rl-<work product id>-<comment|final> (the Higher Logic Jobs workflow reads it and writes data/rl-results.json), or imc-<work request>-<round> (data/imc-queue.json; it writes data/imc-results.json) */
         const HQ = d.rl ? d.rl : d.imc, QF = d.rl ? 'data/rl-queue.json' : 'data/imc-queue.json';
@@ -121,11 +129,26 @@ export async function publishWorkProducts({ RW, SIG, GH = 'https://api.github.co
       if (d.replace) p.files = (old.files || []).map(f => out.find(o => o.file === f.file) || f);
       else p.files = p.membersOnly ? [] : (out.length ? out : (old.files || []));
       if (i >= 0) list[i] = p; else list.push(p); changed++;
+      /* CN-143: files this listing no longer offers (at final, the comment-period file) come off the website after products.json is saved */
+      if (!d.replace) { const R = retire.get(d.id) || { keys: [], sent: new Set() }; R.keys.push(d.key); out.forEach(o => R.sent.add(o.file)); retire.set(d.id, R); }
       done[d.key] = { status: 'done', doneAt: new Date().toISOString(), files: out.length };
     } catch (e) { failed++; done[d.key] = { status: 'error', error: String(e.message || e).slice(0, 200), triedAt: new Date().toISOString() }; }
   }
   /* Dec 1, 2026 (CN-143): only when a listing changed (a Resource Library or IM request alone used to make an empty commit) */
   if (changed) await put('work-products', 'data/products.json', Buffer.from(JSON.stringify(Object.assign({}, pf.data, { products: list }), null, 2)), pf.sha, 'MMS: work products published');
+  /* CN-143 check: read products.json back. Each listing published now must list exactly what this run set, every file sent
+     must be on the website (one over 20 MB is checked once the Work Products workflow joins it), and only then are the
+     files it no longer lists moved to the MMS archive (archive, never delete). A mismatch marks the listing an error, which
+     the work request shows (src/wpback.js). */
+  if (changed && retire.size) { const back = await get('work-products', 'data/products.json'); const BL = (back && back.data && back.data.products) || [];
+    for (const [pid, R] of retire) { const keys = R.keys.filter(k => done[k]?.status === 'done'); if (!keys.length) continue;
+      const want = list.find(p => p.id === pid);
+      try { const bp = BL.find(p => p.id === pid); if (!bp) throw new Error('is not in products.json');
+        const have = (bp.files || []).map(f => f.file); if (have.slice().sort().join('|') !== ((want && want.files) || []).map(f => f.file).sort().join('|')) throw new Error('products.json lists ' + (have.join(', ') || 'no files') + ', not the files sent');
+        for (const f of R.sent) { if (!have.includes(f)) throw new Error(f + ' was sent but is not listed');
+          if (!joinLater.has(`${pid}/${f}`) && !(await get('work-products', `files/${pid}/${f}`, true).catch(() => null))) throw new Error(f + ' is not on the website'); }
+        const n = await tidyFolder(`files/${pid}`, have); if (n) { done[keys[keys.length - 1]].archived = n; archived += n; } }
+      catch (e) { for (const key of keys) { failed++; done[key] = { status: 'error', error: ('check after publishing: ' + pid + ' ' + String(e.message || e)).slice(0, 200), triedAt: new Date().toISOString() }; } } } }
   for (let a = 0; a < 4; a++) {   /* the MMS may be saving the queue too: read it again and only change these entries */
     const q2 = await get('mms-data', 'data/wpqueue.json'); const D = q2.data.docs || {};
     for (const [k, v] of Object.entries(done)) { const kk = D[k] ? k : (D['wpqueue/' + k] ? 'wpqueue/' + k : ''); if (kk) D[kk] = Object.assign({}, D[kk], v); }   /* the MMS saves them as wpqueue/<key> (Nov 20 fix: done and errors weren't being recorded) */
@@ -133,5 +156,5 @@ export async function publishWorkProducts({ RW, SIG, GH = 'https://api.github.co
     catch (e) { if (e.status !== 409 && e.status !== 422) throw e; await new Promise(r => setTimeout(r, 1500)); }
   }
   for (const [p, sha] of tidy) if (done[p.replace(/^data\/wpup-|-\d+-\d+\.json$/g, '')]?.status === 'done') await del('mms-data', p, sha);
-  return { ready: ready.length, files, failed, listings: changed, signals: sig.sent, signalsFailed: sig.failed, signalWhy: sig.why };
+  return { ready: ready.length, files, failed, listings: changed, archived, signals: sig.sent, signalsFailed: sig.failed, signalWhy: sig.why };
 }
