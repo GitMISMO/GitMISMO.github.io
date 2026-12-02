@@ -24,6 +24,10 @@
   .btn{flex:1 1 220px;min-width:max-content;white-space:nowrap;text-align:center;text-decoration:none;font-weight:600;font-size:15px;padding:14px 22px;border-radius:8px;color:#ffffff}
   .p{background:linear-gradient(180deg,#2e9dee 0%,#1a8fe3 100%);border:1.5px solid #1a8fe3}
   .s{background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.6)}
+  .player{position:relative}
+  .sound{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:none;align-items:center;gap:10px;padding:14px 22px;border:0;border-radius:999px;background:rgba(7,29,46,.82);color:#ffffff;font:600 16px/1 "IBM Plex Sans",Arial,sans-serif;cursor:pointer;box-shadow:0 10px 30px -10px rgba(0,0,0,.7)}
+  .sound.on{display:inline-flex}
+  .sound svg{width:22px;height:22px}
   .foot{margin-top:26px;font-size:13px;color:#a9d8f3}
   .foot a{color:#a9d8f3}
 </style>
@@ -33,15 +37,33 @@
   <p class="eyebrow">MISMO’s New Structure</p>
   <h1>Meet MISMO’s Eight Business Domains</h1>
   <p class="sub">MISMO President Brian Vieaux on the new Business Domains and the leadership positions now open.</p>
-  <video controls playsinline preload="metadata" poster="https://resources.mismo.org/news-media/mismo-business-domains-poster.jpg">
-    <source src="https://resources.mismo.org/news-media/mismo-business-domains.mp4" type="video/mp4">
-    Your browser can’t play this video. <a href="https://resources.mismo.org/news-media/mismo-business-domains.mp4">Download it here</a>.
-  </video>
+  <div class="player">
+    <video id="v" controls playsinline autoplay preload="auto" poster="https://resources.mismo.org/news-media/mismo-business-domains-poster.jpg">
+      <source src="https://resources.mismo.org/news-media/mismo-business-domains.mp4" type="video/mp4">
+      Your browser can’t play this video. <a href="https://resources.mismo.org/news-media/mismo-business-domains.mp4">Download it here</a>.
+    </video>
+    <button class="sound" id="snd" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>Tap for Sound</button>
+  </div>
   <div class="row">
     <a class="btn p" href="https://resources.mismo.org/forms/elections/nominate/">Nominate Yourself or a Colleague&nbsp;→</a>
     <a class="btn s" href="https://www.mismo.org/about-mismo/news#a20261202mismobusinessdomains">Read the Announcement&nbsp;→</a>
   </div>
   <p class="foot">Nominations are open December 2–11. Questions? Email <a href="mailto:elections@mismo.org">elections@mismo.org</a>.</p>
 </main>
+<script>
+// Autoplay: browsers only allow a video to start by itself when it's muted, so we try with sound first,
+// fall back to playing muted, and show "Tap for Sound", which unmutes and restarts from the beginning.
+(function(){
+  var v=document.getElementById('v'), b=document.getElementById('snd'), done=false;
+  function unmute(){ if(done) return; done=true; b.classList.remove('on'); v.muted=false; v.currentTime=0; v.play(); }
+  b.addEventListener('click', unmute);
+  var p=v.play();
+  if(p && p.catch) p.catch(function(){
+    v.muted=true; v.play().catch(function(){}); b.classList.add('on');
+    // If they unmute with the player's own speaker button instead, just hide the prompt.
+    setTimeout(function(){ v.addEventListener('volumechange', function(){ if(!v.muted){ done=true; b.classList.remove('on'); } }); }, 0);
+  });
+})();
+</script>
 </body>
 </html>
