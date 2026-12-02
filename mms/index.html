@@ -2205,7 +2205,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-12-01T23:52:32Z',fp:'dcd6465d'};
+window.__mmsBuild={at:'2026-12-02T00:27:41Z',fp:'28f0dc1f'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -8022,7 +8022,7 @@ const RC2_STAGE_HOW={
   comment:['The facilitator drafts the card (the AI writes a first draft) and picks the files; MISMO staff check them and post the card, the Files for Comment (the non-member download) and, if members get more, the Member Package; the Website Admin reviews Ready to Publish and presses Publish for Comment, and the systems account makes the Resource Library entry. It never opens before it has its Resource Library link. It starts the day the entry is posted: 30 days (ending on the next business day if the 30th is a weekend or MISMO holiday), on mismo.org with the approved card; no press release or LinkedIn post; MISMO Media starts drafting the Final or Candidate Recommendation press release.','Moves to Post-Comment by itself when the period ends.'],
   post:['Report what came back from the comment period: no material or significant changes, or changes needed.','Comments from the website form land on the work request. With no material or significant changes it goes straight to Publish and Release (Governance approved publishing at step 9). With changes needed it goes back to In Work and comes through step 11 again.'],
   'gc-publish':['Governance approves it to publish.','Staff record the vote; approved work goes to Release.'],
-  release:['The facilitator chooses the Final Files. The Website Admin presses Publish Final (the files on the Resource Library entry are replaced, same link), reviews Website: Find a Work Product, which is filled in for her, then MISMO staff Mark Published.','Mark Published also lists it on the website’s Find a Work Product with its public files (members-only products are listed without files); it is posted within half an hour. The press release MISMO Media drafted during the comment period turns Ready to Post, with the facts for it, on its own. The published work request shows its share link (www.mismo.org/standards-resources?get=<website id>) with a Copy button, for press releases and emails; the website id never changes once listed.']
+  release:['The facilitator chooses the Final Files. The Website Admin presses Publish Final (the files on the Resource Library entry are replaced, same link), reviews Website: Find a Work Product, which is filled in for her, then MISMO staff Mark Published.','Mark Published also lists it on the website’s Find a Work Product with its public files (members-only products are listed without files); it is posted within half an hour. The press release MISMO Media drafted during the comment period turns Ready to Post, with the facts for it, on its own. The published work request shows its share link (www.mismo.org/standards-resources?get=<website id>) with a Copy button, for press releases and emails; the website id never changes once listed. When the final goes up, every file is checked first (all go up or none do), and the files it replaces, such as the comment-period file, come off the website (kept in the MMS archive).']
 };
 const GOV_DESC={'Business Executive Team (BET)':'Approves new work and sets priorities.','Residential Standards Governance Committee':'Governs residential standards.','Commercial Standards Governance Committee':'Governs commercial standards.','Council of Chairs':'Workgroup and community chairs.','Education Council':'Guides MISMO education.'};
 function rc2Tile(x,c){ const [n,d,u,ic]=x, int=/^go:/.test(u);
@@ -9716,6 +9716,9 @@ function hRows(){
   const wc=S.wpChecks;
   if(wc&&(wc.filesWithoutLicense||[]).length) row('wp','Website Work Products','warn',(wc.filesWithoutLicense.length===1?'One work product has':wc.filesWithoutLicense.length+' work products have')+' public files but no license: '+wc.filesWithoutLicense.slice(0,6).join(', ')+'. Set it with Update on the Website.','Jonna');
   else if(wc) row('wp','Website Work Products','ok',(wc.products||0)+' work products listed on the website; every one with files has a license.');
+  /* CN-143 (Dec 1, 2026): files saved on the website that no work product lists (checks.json unlistedFiles: a half-finished
+     publish, or a comment-period file a final didn't take off) are a Warning */
+  { const un=(wc&&wc.unlistedFiles)||[]; if(un.length) row('wpu','Website Work Product Files','warn',(un.length===1?'One file is':un.length+' files are')+' saved on the website but listed by no work product: '+un.slice(0,4).join(', ')+(un.length>4?' and '+(un.length-4)+' more':'')+'.','Jonna'); }
   const fl=NET.files||{};
   if(!N.docFlowUrl) row('files','SharePoint Files','warn','No Files flow link in Settings › Notifications, so files can’t be listed or uploaded.','Jonna');
   else if(fl.failAt&&(!fl.okAt||fl.failAt>fl.okAt)) row('files','SharePoint Files','bad','The Files flow didn’t answer'+(fl.status?' ('+fl.status+')':'')+'. Lists and uploads on the Files tab won’t work.','Jonna (the flow’s owner)');
