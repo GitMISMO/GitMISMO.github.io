@@ -2163,6 +2163,12 @@ p,.sub,.lede{text-wrap:pretty}
 .fv-mem summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ink-2)}
 .ss-dragnote{margin-left:8px;font:500 12px var(--display);color:var(--ink-3)}
 .ed-files{margin:0 0 10px;padding:8px 12px;border:1px solid var(--border);border-radius:6px;background:var(--surface-2);font-size:13px}.ed-files ul{margin:4px 0 0 18px;padding:0}
+/* Dec 2, 2026: the next step stands out when it's yours */
+.actbar.fv-mine{background:var(--accent-soft) !important;border:1px solid var(--accent) !important;border-left:6px solid var(--accent) !important;padding:16px 18px;box-shadow:0 2px 10px rgba(13,49,76,.10)}
+.actbar.fv-mine .next{flex:1 1 420px}
+.actbar.fv-mine .next .eyebrow{color:var(--accent);font-weight:700;letter-spacing:.08em}
+.actbar.fv-mine .next b{font-size:17px;line-height:1.35;color:var(--ink)}
+.actbar.fv-mine .btn.pri{padding:9px 16px;font-size:14px}
 </style>
 <script src="/assets/session.js"></script>
 <script src="/assets/back.js"></script>
@@ -2237,7 +2243,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-12-02T18:50:00Z',fp:'a741ac42'};
+window.__mmsBuild={at:'2026-12-02T19:00:44Z',fp:'687666ac'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -11248,6 +11254,8 @@ function fvApply(P,t){ const pb=$('.pb',P), ov=pb&&$('[data-wtab="over"]',pb); i
   if(W){ if(modes['header-leaders']==='hide') $$('.wh-people > :not(.wh-fac)',W).forEach(x=>x.hidden=true); if(modes['header-dates']==='hide'){ const d=$('.wh-dates',W); if(d) d.hidden=true; } }
   const lead=$('.wh-lead-in',ov);
   const facts=lead&&$('.wh-facts',lead); if(facts&&modes.facts&&modes.facts!=='show') facts.hidden=true;
+  /* Dec 2, 2026 (Jonna): when the next step is the viewer's, the box stands out as what to do: Your Next Step */
+  const ab0=lead&&$('.actbar',lead); try{ const w=whoseMove(t); if(ab0&&t.state==='active'&&w&&w.role&&isMine(t)){ ab0.classList.add('fv-mine'); const eb=$('.next .eyebrow',ab0); if(eb) eb.textContent='Your Next Step'; } }catch(e){}
   /* Your Steps, under the next step */
   const steps=fvSteps(t); if(steps&&lead){ const nb=$('.actbar .next > b',lead); const sh=(/data-short="([^"]*)"/.exec(steps)||[])[1]; if(nb&&sh) nb.textContent=sh.replace(/&amp;/g,'&')+': your steps are below, in order'; const ab=$('.actbar',lead); const w=document.createElement('div'); w.innerHTML=steps; ab&&ab.nextSibling?lead.insertBefore(w.firstChild,ab.nextSibling):lead.appendChild(w.firstChild); }
   /* the sections */
