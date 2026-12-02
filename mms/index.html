@@ -2247,7 +2247,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-12-02T23:01:48Z',fp:'b7faf5ea'};
+window.__mmsBuild={at:'2026-12-02T23:28:07Z',fp:'7377569b'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -6438,7 +6438,7 @@ function ssDocs(t,max){ ssEnsure(); const D=ssFor(t); return ((D&&D.files)||[]).
    "MMS Documents - Upload" flow (a copy of the Assessor Portal's), then added to the list ---------- */
 /* the empty Files tab only points to Add Files when that button is there */
 function ssEmpty(t){ return ssAddBtn(t)?'No files yet. Add Files saves them into this work request’s SharePoint folder.':'No files yet. Ask MISMO staff to add them to this work request’s SharePoint folder.'; }
-function ssAddBtn(t){ const u=S.notify&&S.notify.docFlowUrl; if(!u||!S.canWrite||S.viewAs) return ''; return '<label class="btn sm pri ss-add" style="margin-left:10px" title="Saves the files into this work request’s SharePoint folder. You can also drag files onto this box.">Add Files<input type="file" multiple hidden data-ssadd="'+esc(t.id)+'"></label><span class="ss-dragnote">or drag files here</span>'; }
+function ssAddBtn(t){ const u=S.notify&&S.notify.docFlowUrl; if(u&&S._staleLocked&&!S.viewAs) return '<button type="button" class="btn sm pri ss-add" style="margin-left:10px" onclick="location.reload()" title="A newer version of the MMS is out. Reload this page to add files.">Reload to Add Files</button>'; if(!u||!S.canWrite||S.viewAs) return ''; return '<label class="btn sm pri ss-add" style="margin-left:10px" title="Saves the files into this work request’s SharePoint folder. You can also drag files onto this box.">Add Files<input type="file" multiple hidden data-ssadd="'+esc(t.id)+'"></label><span class="ss-dragnote">or drag files here</span>'; }
 function ssFolderName(t){ return String(ssFolderPath(t)).replace(SS_ROOT,'').replace(/\/+$/,''); }
 async function ssUpload(t,files){ const url=S.notify&&S.notify.docFlowUrl, box=document.getElementById('ssup-'+t.id); const say=(m,cls)=>{ if(box){ box.hidden=false; box.className='ss-up '+(cls||''); box.textContent=m; } };
   const list=[...files]; const big=list.find(f=>f.size>70*1024*1024); if(big){ say(big.name+' is over 70 MB. Save it in SharePoint directly.','bad'); return; }
@@ -10478,7 +10478,12 @@ function sgBusy(){ return (typeof pnlDirty==='function'&&pnlDirty())||!!document
 function sgLock(){ if(S._staleLocked) return; S._staleLocked=true; S.canWrite=false; S.autoOn=false;
   const b=document.getElementById('stalebar'); if(b){ const s=b.querySelector('span'); if(s) s.textContent='A newer version of the MMS is out. Reload to keep working: this tab can’t save until you do.'; }
   try{ renderAll(); }catch(e){} }
-function sgWatch(){ if(!S.stale||S._staleLocked) return; if(!sgBusy()) return sgLock();
+/* Dec 2, 2026: on the live site an idle tab just reloads itself (same page, same work request), so nobody is left
+   in a read-only tab wondering where a button went. Once per 3 minutes at most, so it can never loop. */
+function sgReload(){ if(S.mode!=='relay') return false; let last=0; try{ last=+sessionStorage.getItem('mmsStaleReload')||0; }catch(e){}
+  if(Date.now()-last<180000) return false; try{ sessionStorage.setItem('mmsStaleReload',String(Date.now())); }catch(e){ return false; }
+  location.reload(); return true; }
+function sgWatch(){ if(!S.stale||S._staleLocked) return; if(!sgBusy()){ if(sgReload()) return; return sgLock(); }
   const b=document.getElementById('stalebar'), s=b&&b.querySelector('span'); if(s) s.textContent='A newer version of the MMS is out. Finish and save what you’re doing, then reload: this tab stops saving after that.';
   setTimeout(sgWatch,2000); }
 const _hStaleBarSG=hStaleBar;
@@ -11256,12 +11261,13 @@ function fvNeeded(sec){ if(sec.classList.contains('need')) return true;
 /* ---------- Your Steps ---------- */
 function fvSteps(t){ if(!t||t.state!=='active'||!fvLens()) return ''; const who=fvWho(); if(!sameName(t.facilitator,who&&who.name)) return '';
   const id=esc(t.id); let st=null;
-  const files=(typeof cpfFiles==='function'?cpfFiles(t):[]).length;
   if(t.stage==='gc-comment'||(t.stage==='comment'&&t.sub==='setup'&&!(t.cpFile&&t.cpFile.url))){
     const picked=typeof cpSuggested==='function'&&!!cpSuggested(t), card=!!String((((t.cpDraft||{}).card)||{}).text||'').trim()||!!String((t.cpCard||{}).text||'').trim();
     st={title:'Your Steps for the Comment Period',items:[
-      ['Put the Comment Period (IPR) language in your work product files',files>0||picked,''],
-      ['Add them on the Files tab',files>0||picked,'<button type="button" class="btn sm" data-fvfiles="1">Open Files</button>'],
+      /* the MMS can't tell whether the IPR language is in, or which files on the tab are the new ones, so these two
+         count as done once the files are picked (Dec 2: they showed done just because older files were on the tab) */
+      ['Put the Comment Period (IPR) language in your work product files',picked,''],
+      ['Add them on the Files tab',picked,'<button type="button" class="btn sm" data-fvfiles="1">Open Files</button>'],
       ['Pick the files for comment',picked,'<button type="button" class="btn sm" data-cpsuggest="'+id+'">'+(picked?'Change the Files':'Pick the Files')+'</button>'],
       ['Draft the card: the AI writes two or three sentences, and you keep them or edit them',card,'<button type="button" class="btn sm" data-cpedit="'+id+'">'+(card?'Edit the Card':'Draft the Card')+'</button>']],
       after:'Then MISMO staff check the files and the card, post them and open the comment period.'};
