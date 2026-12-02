@@ -2247,7 +2247,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-12-02T23:28:07Z',fp:'7377569b'};
+window.__mmsBuild={at:'2026-12-02T23:31:44Z',fp:'0eb5be29'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -6484,6 +6484,14 @@ function ssNote(t,msg){ if(S.panel!==t.id) return; const box=$('#panel [data-wta
 function ssDropOk(e){ const i=e.target&&e.target.closest&&e.target.closest('.ss-tab'); return i&&i.querySelector('input[data-ssadd]')?i:null; }
 document.addEventListener('dragover',e=>{ const box=ssDropOk(e); if(!box||!e.dataTransfer||![...(e.dataTransfer.types||[])].includes('Files')) return; e.preventDefault(); e.dataTransfer.dropEffect='copy'; box.classList.add('ss-drop'); });
 document.addEventListener('dragleave',e=>{ const box=ssDropOk(e); if(box&&!box.contains(e.relatedTarget)) box.classList.remove('ss-drop'); });
+/* Dec 2: a file dropped where it can't be added (an out-of-date tab, view-only) never opens in the browser: the
+   Files tab says why, and anywhere else in the MMS the drop is just ignored (file pickers still take drops) */
+function ssIsFileDrag(e){ return e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files'); }
+function ssNoDropHere(e){ const tg=e.target; return !(tg&&tg.closest&&tg.closest('input[type=file]')); }
+window.addEventListener('dragover',e=>{ if(!e.defaultPrevented&&ssIsFileDrag(e)&&ssNoDropHere(e)){ e.preventDefault(); e.dataTransfer.dropEffect='none'; } });
+window.addEventListener('drop',e=>{ if(e.defaultPrevented||!ssIsFileDrag(e)||!ssNoDropHere(e)) return; e.preventDefault();
+  const tab=e.target&&e.target.closest&&e.target.closest('.ss-tab'); if(!tab) return; const box=tab.querySelector('.ss-up'); if(!box) return; box.hidden=false; box.className='ss-up bad';
+  box.textContent=S._staleLocked||S.stale?'This page is an older version of the MMS, so it can’t add files. Reload the page, then drag the files here again.':S.viewAs?'You’re viewing as someone else, so files can’t be added from here.':'Files can’t be added from this page. Ask MISMO staff to add them.'; });
 document.addEventListener('drop',e=>{ const box=ssDropOk(e); if(!box) return; e.preventDefault(); box.classList.remove('ss-drop'); if(S.viewAs) return;
   const id=box.querySelector('input[data-ssadd]').dataset.ssadd, t=S.tickets[id]; const F=e.dataTransfer&&e.dataTransfer.files; if(t&&F&&F.length) ssUpload(t,F); });
 
