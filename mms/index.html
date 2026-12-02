@@ -2169,6 +2169,10 @@ p,.sub,.lede{text-wrap:pretty}
 .actbar.fv-mine .next .eyebrow{color:var(--accent);font-weight:700;letter-spacing:.08em}
 .actbar.fv-mine .next b{font-size:17px;line-height:1.35;color:var(--ink)}
 .actbar.fv-mine .btn.pri{padding:9px 16px;font-size:14px}
+.fv-mini{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 -22px 0;padding:14px 30px 10px;background:#123f61;color:#fff}
+.fv-mini span{font:600 11.5px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--sky-soft,#a9d8f3)}
+.fv-mini b{font:700 17px var(--display);flex:1 1 auto}
+.fv-mini .btn.ghost{color:#fff;border-color:rgba(255,255,255,.35)}
 </style>
 <script src="/assets/session.js"></script>
 <script src="/assets/back.js"></script>
@@ -2243,7 +2247,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-12-02T20:35:31Z',fp:'5e9bf795'};
+window.__mmsBuild={at:'2026-12-02T21:40:14Z',fp:'7db00d26'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -11229,11 +11233,12 @@ renderPanel=function(){ _renderPanelED(); if(edIsEditor()||!S.panel||String(S.pa
    - Your Steps: at the comment period and at the final files, the facilitator's steps in order, each ticked off as it's
      done, with its button.
    - Long explanations sit behind More Info, and the reference tabs (Details, Key Dates, Links) say they're reference only.
-   Facilitators who haven't customized start with Progress over Time and Latest Activity collapsed and the Links box
-   hidden (it repeats the Links tab), the closest thing to their old Smartsheet view. Staff see the Overview as before
-   unless they customize it themselves. */
-const FV_DEF_FAC={'progress-over-time':'collapse','latest-activity':'collapse','links':'hide'};
-const FV_FIXED=[['header-leaders','Chairs and Leaders (top band)'],['header-dates','Key Date and Next Meeting (top band)'],['facts','Work Request Facts (workgroup, dates, size)']];
+   Facilitators who haven't customized start with the Links box hidden (it repeats the Links tab). Staff see the Overview
+   as before unless they customize it themselves. Dec 2 (Jonna): on the Facilitator View the facts row moves to Details,
+   and Progress over Time (on Key Dates) and Latest Activity (on History) come off it; staff keep them on the Overview.
+   Anyone can hide the whole top band; a one-line title stays. */
+const FV_DEF_FAC={'links':'hide'};
+const FV_FIXED=[['header','The Whole Top Band (name, people, dates, progress)'],['header-leaders','Chairs and Leaders (top band)'],['header-dates','Key Date and Next Meeting (top band)']];
 const fvSlug=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,50);
 S.fvOpen=S.fvOpen||{};
 function fvLens(){ return typeof soLens==='function'?!soLens():!S.isStaff; }
@@ -11281,7 +11286,12 @@ function fvApply(P,t){ const pb=$('.pb',P), ov=pb&&$('[data-wtab="over"]',pb); i
   const W=$('.wh',pb);
   if(W){ if(modes['header-leaders']==='hide') $$('.wh-people > :not(.wh-fac)',W).forEach(x=>x.hidden=true); if(modes['header-dates']==='hide'){ const d=$('.wh-dates',W); if(d) d.hidden=true; } }
   const lead=$('.wh-lead-in',ov);
-  const facts=lead&&$('.wh-facts',lead); if(facts&&modes.facts&&modes.facts!=='show') facts.hidden=true;
+  /* Dec 2, 2026 (Jonna): the Overview doesn't repeat what's elsewhere. The facts row (workgroup, dates, target, size) moves to
+     Details; Progress over Time stays on Key Dates and Latest Activity on History, so both come off the Overview */
+  if(lens){ const facts=lead&&$('.wh-facts',lead), det=$('[data-wtab="det"]',pb); if(facts){ if(det){ const w=document.createElement('div'); w.className='psec full fv-facts'; w.appendChild(facts); det.insertBefore(w,det.firstChild); } else facts.remove(); }
+    $$(':scope > .wh-tl, :scope > .wh-recent',ov).forEach(x=>x.remove()); }
+  /* Dec 2 (Jonna): hide the whole top band if you like; a one-line title keeps your place */
+  if(W&&modes.header==='hide'){ W.hidden=true; W.insertAdjacentHTML('afterend','<div class="fv-mini"><span>'+esc(t.wr)+(t.workgroup?' · '+esc(t.workgroup):'')+'</span><b>'+esc(t.name)+'</b><button type="button" class="btn sm ghost" data-fvcust="1">Show the Top Band</button></div>'); }
   /* Dec 2, 2026 (Jonna): when the next step is the viewer's, the box stands out as what to do: Your Next Step */
   const ab0=lead&&$('.actbar',lead); try{ const w=whoseMove(t); if(ab0&&t.state==='active'&&w&&w.role&&isMine(t)){ ab0.classList.add('fv-mine'); const eb=$('.next .eyebrow',ab0); if(eb) eb.textContent='Your Next Step'; } }catch(e){}
   /* Your Steps, under the next step */
@@ -11301,7 +11311,7 @@ function fvApply(P,t){ const pb=$('.pb',P), ov=pb&&$('[data-wtab="over"]',pb); i
   if(lens) $$('.psec p.muted, .psec p.cr-note, .psec p.cp-staffline, .psec .rl-note',ov).forEach(p=>{ if(p.dataset.fvm||p.closest('.fv-steps')||(p.textContent||'').trim().length<150||p.querySelector('button,input,select,textarea')) return;
     p.dataset.fvm='1'; p.hidden=true; p.insertAdjacentHTML('beforebegin','<button type="button" class="btn sm ghost fv-more" data-fvmore="1" aria-expanded="false">More Info</button>'); });
   /* the foot: what's hidden, and Customize */
-  ov.insertAdjacentHTML('beforeend','<div class="psec full fv-foot"><span>'+(hidden.length?'Hidden on your view: '+esc(hidden.join(', '))+'. ':'')+(saved?'This is your view.':lens?'Some sections start collapsed. Make it yours:':'Choose what this view shows:')+'</span><button type="button" class="btn sm" data-fvcust="1">Customize This View</button></div>');
+  ov.insertAdjacentHTML('beforeend','<div class="psec full fv-foot"><span>'+(hidden.length?'Hidden on your view: '+esc(hidden.join(', '))+'. ':'')+(saved?'This is your view.':lens?'Make it yours:':'Choose what this view shows:')+'</span><button type="button" class="btn sm" data-fvcust="1">Customize This View</button></div>');
   /* reference-only tabs */
   if(lens) ['det','dates','links'].forEach(k=>{ const w=$('[data-wtab="'+k+'"]',pb); if(w&&!$('.fv-ref',w)) w.insertAdjacentHTML('afterbegin','<p class="psec full fv-ref">For reference. You don’t need to fill anything in here: your steps are on the Facilitator View.</p>'); });
 }
@@ -11315,7 +11325,7 @@ async function fvCustomize(){ if(S.viewAs) return toast('This is '+firstName(S.v
   const rows=[...FV_FIXED]; const seen=new Set(rows.map(r=>r[0]));
   if(ov) $$('[data-fv]',ov).forEach(s=>{ const k=s.dataset.fv; if(k&&k!=='1'&&!seen.has(k)){ seen.add(k); rows.push([k,s.dataset.fvt||k]); } });
   Object.keys(modes).forEach(k=>{ if(!seen.has(k)){ seen.add(k); rows.push([k,k.replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase())]); } });
-  const opt=(k,v)=>{ const top=k.startsWith('header-')||k==='facts'; const O=top?[['show','Show'],['hide','Hide']]:[['show','Show'],['collapse','Collapse'],['hide','Hide']];
+  const opt=(k,v)=>{ const top=k.startsWith('header'); const O=top?[['show','Show'],['hide','Hide']]:[['show','Show'],['collapse','Collapse'],['hide','Hide']];
     return '<select name="fv_'+esc(k)+'">'+O.map(([a,b])=>'<option value="'+a+'"'+((v||'show')===a?' selected':'')+'>'+b+'</option>').join('')+'</select>'; };
   const v=await modal({title:'Customize This View',text:'Choose what you see on the '+(fvLens()?'Facilitator View':'Overview')+'. It holds on every work request. Anything you need to do still shows when it’s needed, and every tab stays as it is.',ok:'Save My View',
     body:'<div class="fv-rows">'+rows.map(([k,l])=>'<label class="fv-row"><span>'+esc(l)+'</span>'+opt(k,modes[k])+'</label>').join('')+'</div>'+
