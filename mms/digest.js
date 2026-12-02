@@ -146,8 +146,12 @@
       case 'approved': return { role: 'staff', text: 'Set the start date, size and target' };
       case 'cfp': return sub === 'published' ? { role: 'staff', text: 'Confirm the Call for Participation is out' } : { role: 'media', text: 'Draft and publish the Call for Participation' };
       case 'kickoff': return { role: 'facilitator', text: 'Hold the kickoff meeting (the MMS records it from Meeting Trackers)' };
-      case 'work': return { role: 'facilitator', text: 'Build the work product; submit for AI Review when ready' };
+      case 'work': return { role: 'facilitator', text: 'Build the work product; send it to Erin for editor review when ready' };
       case 'aireview':
+        /* Dec 2, 2026: the editor review is back with Erin (t.ed) */
+        if (t.ed && t.ed.status === 'with-erin') return { role: 'imawg', text: 'Do the editor and readiness review, then send it back (Ready for IM, or Updates Needed)' };
+        if (t.ed && t.ed.status === 'updates') return { role: 'facilitator', text: 'Make the updates Erin asked for, then send it back to Erin or on to IM Review' };
+        if (t.ed && t.ed.status === 'ready') return { role: 'facilitator', text: 'Erin finished the editor review: send it to IM Review' };
         if (sub === 'updates') return { role: 'facilitator', text: 'Make the updates AI Review found, then resubmit' };
         if (sub === 'reviewed') return { role: 'facilitator', text: 'Read the AI Review and send to IM, or make updates' };
         return { role: 'facilitator', text: 'Run the AI Review on the submission' };

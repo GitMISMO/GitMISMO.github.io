@@ -2131,6 +2131,38 @@ p,.sub,.lede{text-wrap:pretty}
 @media (max-width:600px){ .rl-list{grid-template-columns:1fr;gap:2px} .rl-r b{margin-top:6px} }
 .rl-sec h4{flex-wrap:wrap;row-gap:6px}
 @media (max-width:600px){ .rl-sec h4 .sp{flex-basis:100%;order:2;margin:0} .rl-sec h4 .btn{order:3;margin-left:0} }
+
+/* ── Facilitator View (Dec 2, 2026) ── */
+.fv-steps{margin:12px 0 4px;padding:12px 14px;border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:8px;background:var(--surface)}
+.fv-steps h5{margin:0 0 8px;font:700 13.5px var(--display);color:var(--ink)}
+.fv-steps ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.fv-steps li{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--ink-2)}
+.fv-steps li.done .fv-l{color:var(--ink-3);text-decoration:line-through}
+.fv-steps li.now .fv-l{color:var(--ink);font-weight:600}
+.fv-n{flex:0 0 24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 12px var(--display);background:var(--surface-3);color:var(--ink-2)}
+.fv-steps li.now .fv-n{background:var(--accent);color:#fff}
+.fv-steps li.done .fv-n{background:var(--good);color:#fff}
+.fv-l{flex:1}
+.fv-b{flex:0 0 auto}
+.fv-after{margin:8px 0 0 34px;font-size:12.5px;color:var(--ink-3)}
+.fv-tag{display:inline-block;margin-right:8px;padding:1px 6px;border-radius:3px;font:700 10.5px var(--display);letter-spacing:.03em;text-transform:uppercase;background:var(--warn-bg);color:var(--warn);vertical-align:middle}
+.fv-col > :not(h4){display:none !important}
+.fv-col.fv-open > :not(h4){display:revert !important}
+.fv-col > h4{cursor:pointer;margin-bottom:0}
+.fv-col > h4::before{content:'▸';display:inline-block;width:14px;color:var(--ink-3);transition:transform .15s}
+.fv-col.fv-open > h4::before{transform:rotate(90deg)}
+.fv-col.fv-open > h4{margin-bottom:10px}
+.fv-more{margin:4px 0 0;font-size:12px}
+.fv-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-3);padding:10px 14px}
+.fv-ref{margin:0 0 4px;padding:8px 12px;font-size:12.5px;color:var(--ink-3);background:var(--surface-2);border:1px solid var(--border);border-radius:6px}
+.fv-rows{display:flex;flex-direction:column;gap:6px}
+.fv-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.fv-row select{min-width:120px}
+.ss-tab.ss-drop{outline:2px dashed var(--accent);outline-offset:-4px;background:var(--accent-soft)}
+.fv-mem{margin:8px 0 0;border:1px solid var(--border);border-radius:6px;padding:6px 10px}
+.fv-mem summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ink-2)}
+.ss-dragnote{margin-left:8px;font:500 12px var(--display);color:var(--ink-3)}
+.ed-files{margin:0 0 10px;padding:8px 12px;border:1px solid var(--border);border-radius:6px;background:var(--surface-2);font-size:13px}.ed-files ul{margin:4px 0 0 18px;padding:0}
 </style>
 <script src="/assets/session.js"></script>
 <script src="/assets/back.js"></script>
@@ -2205,7 +2237,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-12-02T00:27:41Z',fp:'28f0dc1f'};
+window.__mmsBuild={at:'2026-12-02T18:50:00Z',fp:'a741ac42'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -2313,7 +2345,7 @@ function baseStages(gov){ return [
   /* Nov 28, 2026 (Jonna): Kickoff Approval is no longer a step; a new group's kickoff meeting is, when there is one */
   {key:'kickoff',name:'Kickoff Meeting',owner:'facilitator',color:'#e87ba4',on:true,desc:'The new group’s first meeting, after its Call for Participation. The MMS records it from Meeting Trackers; work in an existing group skips this step.'},
   {key:'work',name:'In Work',owner:'facilitator',color:'#2477b8',on:true,desc:'The workgroup builds the work product, aiming at the Target to Submit to IM date.'},
-  {key:'aireview',name:'AI Review',owner:'facilitator',color:'#1baf7a',on:true,desc:'Editor and readiness review in one: Claude checks the submission and lists anything to fix before IM.'},
+  {key:'aireview',name:'Editor Review',owner:'facilitator',color:'#1baf7a',on:true,desc:'Editor and readiness review: Erin reviews the work product before IM (Dec 2, 2026: back to Erin while the AI Review is worked out).'},
   {key:'im',name:'IM Review',owner:'imawg',color:'#14486e',on:true,desc:'Information Management reviews the submission.'},
   {key:'awg',name:'AWG Review',owner:'imawg',color:'#2f6688',on:true,desc:'Architecture Workgroup reviews the submission.'},
   {key:'designation',name:'License Designation',owner:'director',color:'#eda100',on:true,desc:'The MMS recommends the comment type, classification and license from past designations; the License Designator designates it, and it goes straight to Governance.'},
@@ -2440,7 +2472,7 @@ function whoseMove(t){
     case 'approved': return {role:'staff',label:'MISMO Staff',text:'Set the start date, size and target'};
     case 'cfp': return sub==='published'?{role:'staff',label:'MISMO Staff',text:'Confirm the Call for Participation is out'}:{role:'media',label:'MISMO Media',text:'Draft and publish the Call for Participation'};
     case 'kickoff': return {role:'facilitator',label:'Facilitator',text:'Hold the kickoff meeting (the MMS records it from Meeting Trackers)'};
-    case 'work': return {role:'facilitator',label:'Facilitator',text:'Build the work product; submit for AI Review when ready'};
+    case 'work': return {role:'facilitator',label:'Facilitator',text:'Build the work product; send it to Erin for editor review when ready'};
     case 'aireview':
       if(sub==='updates') return {role:'facilitator',label:'Facilitator',text:'Make the updates AI Review found, then resubmit'};
       if(sub==='reviewed') return {role:'facilitator',label:'Facilitator',text:'Read the AI Review and send to IM, or make updates'};
@@ -3714,8 +3746,12 @@ function wireArch(m){
       case 'approved': return { role: 'staff', text: 'Set the start date, size and target' };
       case 'cfp': return sub === 'published' ? { role: 'staff', text: 'Confirm the Call for Participation is out' } : { role: 'media', text: 'Draft and publish the Call for Participation' };
       case 'kickoff': return { role: 'facilitator', text: 'Hold the kickoff meeting (the MMS records it from Meeting Trackers)' };
-      case 'work': return { role: 'facilitator', text: 'Build the work product; submit for AI Review when ready' };
+      case 'work': return { role: 'facilitator', text: 'Build the work product; send it to Erin for editor review when ready' };
       case 'aireview':
+        /* Dec 2, 2026: the editor review is back with Erin (t.ed) */
+        if (t.ed && t.ed.status === 'with-erin') return { role: 'imawg', text: 'Do the editor and readiness review, then send it back (Ready for IM, or Updates Needed)' };
+        if (t.ed && t.ed.status === 'updates') return { role: 'facilitator', text: 'Make the updates Erin asked for, then send it back to Erin or on to IM Review' };
+        if (t.ed && t.ed.status === 'ready') return { role: 'facilitator', text: 'Erin finished the editor review: send it to IM Review' };
         if (sub === 'updates') return { role: 'facilitator', text: 'Make the updates AI Review found, then resubmit' };
         if (sub === 'reviewed') return { role: 'facilitator', text: 'Read the AI Review and send to IM, or make updates' };
         return { role: 'facilitator', text: 'Run the AI Review on the submission' };
@@ -4205,8 +4241,8 @@ VIEWS.reviews=function(){
   const subs=list=>{ const c={}; list.forEach(t=>{ const x=subChip(t).replace(/<[^>]+>/g,''); if(x) c[x]=(c[x]||0)+1; }); const e=Object.entries(c); return e.length?'<div class="lsub">'+e.map(([k,v])=>'<span>'+v+' '+esc(k.toLowerCase())+'</span>').join('')+'</div>':''; };
   const lane=(key,title,sub,c)=>{ const L=act.filter(t=>t.stage===key).sort((a,b)=>urgency(a)-urgency(b)); return {key,title,n:L.length,c,sub:esc(sub),head:subs(L),items:L.map((t,i)=>card2(t,{next:true,act:true,i})),empty:'Nothing in this review'}; };
   const sd=k=>stageDef(k).color;
-  return '<div class="pagehead slim"><div><h1>Review Desk</h1><div class="sub">AI Review, IM, AWG and License Designation side by side. The oldest and most overdue float to the top.</div></div><div class="acts">'+seg+'</div></div>'+
-    (tab==='trends'?trendsCard():lanesHtml('rev',[lane('aireview','AI Review','Editor and readiness review in one step',sd('aireview')),lane('im','IM Review','Information Management',sd('im')),lane('awg','AWG Review','Architecture Workgroup',sd('awg')),lane('designation','License Designation','Jonna approves the recommendation',sd('designation'))],'var(--lt-rev)'));
+  return '<div class="pagehead slim"><div><h1>Review Desk</h1><div class="sub">Editor Review, IM, AWG and License Designation side by side. The oldest and most overdue float to the top.</div></div><div class="acts">'+seg+'</div></div>'+
+    (tab==='trends'?trendsCard():lanesHtml('rev',[lane('aireview','Editor Review','Erin: editing and readiness',sd('aireview')),lane('im','IM Review','Information Management',sd('im')),lane('awg','AWG Review','Architecture Workgroup',sd('awg')),lane('designation','License Designation','Jonna approves the recommendation',sd('designation'))],'var(--lt-rev)'));
 };
 
 /* ---------------- Governance ---------------- */
@@ -5454,7 +5490,8 @@ async function rvReadDocx(buf){
   const z=await rvUnzip(buf); const doc=await z.get('word/document.xml'); if(!doc) throw new Error('No document text found.');
   const D=rvXml(doc);
   const paraText=p=>rvTags(p,'w:t').map(t=>t.textContent).join('');
-  const paras=rvTags(D,'w:p').map(p=>{ const st=(p.getElementsByTagName('w:pStyle')[0]||{getAttribute:()=>''}).getAttribute('w:val')||''; return {t:paraText(p),style:st}; });
+  let pg=1;   /* Dec 2, 2026: the page each paragraph is on, from Word's own page breaks, so a note can say where it is */
+  const paras=rvTags(D,'w:p').map(p=>{ const st=(p.getElementsByTagName('w:pStyle')[0]||{getAttribute:()=>''}).getAttribute('w:val')||''; const at=pg; pg+=p.getElementsByTagName('w:lastRenderedPageBreak').length+[...p.getElementsByTagName('w:br')].filter(b=>b.getAttribute('w:type')==='page').length; return {t:paraText(p),style:st,page:at}; });
   const hf=[]; for(const n of z.names.filter(n=>/^word\/(header|footer)\d*\.xml$/.test(n))){ const x=await z.get(n); hf.push({kind:/header/.test(n)?'header':'footer',t:rvTags(rvXml(x),'w:p').map(paraText).join(' ').trim(),page:/PAGE/.test(x)}); }
   const com=await z.get('word/comments.xml');
   const fonts={}; (doc.match(/w:ascii="([^"]+)"/g)||[]).forEach(m=>{ const f=m.slice(9,-1); fonts[f]=(fonts[f]||0)+1; });
@@ -5471,16 +5508,20 @@ async function rvReadDocx(buf){
 }
 async function rvReadXlsx(buf){
   const z=await rvUnzip(buf); const ss=[];
-  const sst=await z.get('xl/sharedStrings.xml'); if(sst) rvTags(rvXml(sst),'si').forEach(si=>ss.push(rvTags(si,'t').map(t=>t.textContent).join('')));
+  const sst=await z.get('xl/sharedStrings.xml'), ssStrike=[]; if(sst) rvTags(rvXml(sst),'si').forEach(si=>{ ss.push(rvTags(si,'t').map(t=>t.textContent).join('')); ssStrike.push(rvTags(si,'strike').some(x=>x.getAttribute('val')!=='0'&&x.getAttribute('val')!=='false')); });
   const wb=rvXml(await z.get('xl/workbook.xml')), rels=rvXml(await z.get('xl/_rels/workbook.xml.rels')); const rmap={};
   rvTags(rels,'Relationship').forEach(r=>rmap[r.getAttribute('Id')]=r.getAttribute('Target'));
   const names=rvTags(wb,'definedName').map(d=>({name:d.getAttribute('name'),sheet:d.getAttribute('localSheetId'),v:d.textContent}));
-  const stx=await z.get('xl/styles.xml'); const xfs=stx?rvTags(rvTags(rvXml(stx),'cellXfs')[0]||rvXml(''),'xf').map(x=>{ const a=x.getElementsByTagName('alignment')[0]; return {h:a&&a.getAttribute('horizontal')||'',v:a&&a.getAttribute('vertical')||'bottom',wrap:a&&a.getAttribute('wrapText')==='1'}; }):[];
+  const stx=await z.get('xl/styles.xml'), stX=stx?rvXml(stx):null;
+  /* Dec 2, 2026 (walkthrough): struck-through text (IM's marked-up changes on a resubmission) is counted, so the Reference Model QC can say so */
+  const fontStrike=stX?rvTags(rvTags(stX,'fonts')[0]||rvXml(''),'font').map(fo=>rvTags(fo,'strike').some(x=>x.getAttribute('val')!=='0'&&x.getAttribute('val')!=='false')):[];
+  const xfs=stX?rvTags(rvTags(stX,'cellXfs')[0]||rvXml(''),'xf').map(x=>{ const a=x.getElementsByTagName('alignment')[0]; return {h:a&&a.getAttribute('horizontal')||'',v:a&&a.getAttribute('vertical')||'bottom',wrap:a&&a.getAttribute('wrapText')==='1',strike:!!fontStrike[+(x.getAttribute('fontId')||0)]}; }):[];
   const sheets=[]; let idx=0;
   for(const s of rvTags(wb,'sheet')){ const path='xl/'+String(rmap[s.getAttribute('r:id')]||'').replace(/^\/?xl\//,''); const x=await z.get(path)||''; const d=rvXml(x);
-    const rows=[]; let textCells=0, offAlign=0;
+    const rows=[]; let textCells=0, offAlign=0, struck=0; const struckRows=new Set();
     rvTags(d,'row').forEach(r=>{ const row={}; rvTags(r,'c').forEach(c=>{ const col=c.getAttribute('r').replace(/\d+/g,''); const t=c.getAttribute('t'); const vv=c.getElementsByTagName('v')[0]; let v='';
       if(t==='s') v=vv?ss[+vv.textContent]||'':''; else if(t==='inlineStr') v=rvTags(c,'t').map(x=>x.textContent).join(''); else v=vv?vv.textContent:'';
+      if(v!==''&&((xfs[+(c.getAttribute('s')||0)]||{}).strike||(t==='s'&&vv&&ssStrike[+vv.textContent])||(t==='inlineStr'&&rvTags(c,'strike').length))){ struck++; struckRows.add(+r.getAttribute('r')); }
       if(v!==''){ row[col]=v; if(t==='s'||t==='inlineStr'){ textCells++; const xf=xfs[+(c.getAttribute('s')||0)]||{}; if((xf.h&&xf.h!=='left'&&xf.h!=='general')||xf.v!=='top') offAlign++; } } });
       if(Object.keys(row).length) rows.push({n:+r.getAttribute('r'),c:row}); });
     /* text boxes on the sheet (Nov 29, 2026: the I-Guides carry the license language in a text box on the Read Me tab, which
@@ -5492,7 +5533,7 @@ async function rvReadXlsx(buf){
     const ps=d.getElementsByTagName('pageSetup')[0], hf=d.getElementsByTagName('headerFooter')[0], sv=d.getElementsByTagName('sheetView')[0];
     sheets.push({name:s.getAttribute('name'),state:s.getAttribute('state')||'visible',rows,merged:rvTags(d,'mergeCell').length,
       orientation:ps&&ps.getAttribute('orientation')||'',fit:!!(d.getElementsByTagName('fitToPage')[0]||(ps&&ps.getAttribute('fitToWidth'))),printArea:names.some(n=>/Print_Area/i.test(n.name)&&+n.sheet===idx),
-      header:hf?rvTags(hf,'oddHeader').map(x=>x.textContent).join(' '):'',footer:hf?rvTags(hf,'oddFooter').map(x=>x.textContent).join(' '):'',zoom:sv&&sv.getAttribute('zoomScale')||'100',textCells,offAlign});
+      header:hf?rvTags(hf,'oddHeader').map(x=>x.textContent).join(' '):'',footer:hf?rvTags(hf,'oddFooter').map(x=>x.textContent).join(' '):'',zoom:sv&&sv.getAttribute('zoomScale')||'100',textCells,offAlign,struck,struckRows:struckRows.size});
     idx++; }
   return {kind:'excel',sheets,text:sheets.map(s=>'## '+s.name+'\n'+s.rows.map(r=>Object.values(r.c).join(' | ')).join('\n')).join('\n\n')};
 }
@@ -5528,6 +5569,13 @@ async function rvReadFile(f){
 }
 
 /* ---------- small text helpers ---------- */
+function rvWhereOf(docs,w){ const raw=String(w||'').trim(); if(!raw||!docs||!docs.length||/ · page | · sheet /.test(raw)) return raw; const q=rvNorm(raw.replace(/^["“'‘]+|["”'’]+$/g,'')); if(q.length<4) return raw;
+  const hits=[]; docs.forEach(f=>{ if(f.paras) f.paras.forEach(p=>{ if(rvNorm(p.t).includes(q)) hits.push({f:f.name,page:p.page||0}); });
+    else if(f.sheets) f.sheets.forEach(sh=>(sh.rows||[]).forEach(r=>{ if(Object.values(r.c||{}).some(v=>rvNorm(v).includes(q))) hits.push({f:f.name,sheet:sh.name,row:r.n}); })); });
+  if(!hits.length) return docs.length===1?raw+' · '+docs[0].name:raw;
+  const at=h=>h.sheet?'sheet '+h.sheet+(h.row&&h.row<1e6?', row '+h.row:''):(h.page?'page '+h.page:'');
+  const files=[...new Set(hits.map(h=>h.f))], first=hits[0];
+  return raw+' · '+first.f+(at(first)?', '+at(first):'')+(hits.length>1?' · appears '+hits.length+' times'+(files.length>1?' in '+files.join(', '):'')+(hits.slice(1,6).some(at)?' (also '+hits.slice(1,6).map(at).filter(Boolean).join('; ')+')':''):''); }
 const rvNorm=s=>String(s||'').replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"').replace(/[\u2013\u2014]/g,'-').replace(/\u00a0/g,' ').replace(/\s+/g,' ').trim().toLowerCase();
 const rvWords=s=>rvNorm(s).replace(/[^a-z0-9' ]/g,' ').split(' ').filter(Boolean);
 function rvSim(a,b){ const A=new Set(rvWords(a)), B=new Set(rvWords(b)); if(!A.size||!B.size) return 0; let n=0; A.forEach(w=>{ if(B.has(w)) n++; }); return n/Math.max(A.size,B.size); }
@@ -5799,6 +5847,8 @@ async function rvAiEditor(files,ctx,progress,start){ start=start||0;
     (r.c||[]).forEach(x=>Array.isArray(x)?res.corrections.push({where:x[0],issue:x[1],suggestion:x[2],category:x[3]}):res.corrections.push(x));
     (r.m||[]).forEach(x=>Array.isArray(x)?res.recommendations.push({where:x[0],issue:x[1],suggestion:x[2]}):res.recommendations.push(x));
     (r.q||[]).forEach(q=>res.questions.push(q)); if(r.s) res.summaries.push(r.s); if(r.r) res.readiness.push(r.r==='needs'?'needs-updates':r.r); });
+  /* Dec 2, 2026 (walkthrough): say which file and page a note is in, and every place the text appears */
+  res.corrections.forEach(c=>{ c.where=rvWhereOf(docs,c.where); }); res.recommendations.forEach(c=>{ if(c.where) c.where=rvWhereOf(docs,c.where); });
   const seen=new Set(); res.corrections=res.corrections.filter(c=>{ const k=rvNorm(c.where)+'|'+rvNorm(c.issue).slice(0,30); if(seen.has(k)) return false; seen.add(k); return true; });
   res.summaries=res.summaries.slice(0,3);
   if(errs) res.error=[res.error,errs+' of '+use.length+' parts didn’t come back from Claude; the rest are below.'].filter(Boolean).join(' ');
@@ -6227,7 +6277,7 @@ function rvRun(t,kind){
     (kind==='editor'?fld('Boilerplate It Should Have','<select id="rvbp">'+Object.entries(RV_BP_LABEL).map(([k,l])=>'<option value="'+k+'"'+(k===exp?' selected':'')+'>'+esc(l)+(k===exp?' (this stage)':'')+'</option>').join('')+'</select>','Set from the stage'+(t.designation&&t.designation.license?' and the license designation':'')+'. Change it only if MISMO staff told you otherwise.')+fld('Review Prompt Instructions','<textarea id="rvnote" rows="2" placeholder="What the AI Review should know: what changed, what is intentional (optional)">'+esc((t.ai&&t.ai.note)||'')+'</textarea>','Goes to the AI Review only; no person sees it.'):'')+
     '<div id="rvout"></div></div><footer><button class="btn" data-m="cancel" type="button">Close</button><button class="btn pri" id="rvgo" type="button" disabled>Run '+esc(K.short)+'</button></footer></div></div>';
   const box=$('.modal',root), inp=$('#rvf',box), go=$('#rvgo',box), out=$('#rvout',box), drop=$('#rvdrop',box); let files=[];
-  const setFiles=L=>{ files=[...L].slice(0,K.multiple?8:1); $('#rvfl',box).textContent=files.length?files.map(f=>f.name).join(', '):'or drop them here'; go.disabled=!files.length; drop.classList.toggle('has',!!files.length); };
+  const setFiles=L=>{ delete box.dataset.struckok; go.textContent='Run '+K.short; files=[...L].slice(0,K.multiple?8:1); $('#rvfl',box).textContent=files.length?files.map(f=>f.name).join(', '):'or drop them here'; go.disabled=!files.length; drop.classList.toggle('has',!!files.length); };
   inp.onchange=()=>setFiles(inp.files);
   ['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{ e.preventDefault(); drop.classList.add('over'); }));
   ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{ e.preventDefault(); drop.classList.remove('over'); if(ev==='drop'&&e.dataTransfer) setFiles(e.dataTransfer.files); }));
@@ -6240,7 +6290,11 @@ function rvRun(t,kind){
       const ctx={t,boiler:kind==='editor'?$('#rvbp',box).value:exp,note:kind==='editor'?$('#rvnote',box).value.trim():''};
       let findings, ai; rvFbEnsure();
       if(kind==='editor'){ say('Checking boilerplate, copyright, layout and setup…'); findings=rvEditorChecks(read,ctx); ai=await rvAiEditor(read,ctx,m=>say(esc(m))); }
-      else { const x=read[0]; if(x.kind!=='excel') throw new Error('Choose the IM Submission Form (an Excel file).'); say('Loading the current MISMO Reference Model…'); const R=await rmLoad(); say('Checking the Face Page and '+'Reference Model rows'+(R?' against the '+esc(R.label):'')+'…'); const r=rvImChecks(x,ctx); findings=r.out.concat(rvRmChecks(r.P)); if(typeof rvLinkDedupe==='function') findings=rvLinkDedupe(findings,ctx); ctx.P=r.P; ctx.formStats={rows:r.P.rows.length}; ctx.rm=R?R.label:''; ai=await rvAiIm(r.P,ctx,m=>say(esc(m))); }
+      else { const x=read[0]; if(x.kind!=='excel') throw new Error('Choose the IM Submission Form (an Excel file).');
+        /* Dec 2, 2026 (walkthrough): a resubmission carries IM's marked-up changes (struck-through text), which the check reads as part of the rows */
+        const stk=(x.sheets||[]).filter(sh=>sh.struck&&/reference|change|structure/i.test(sh.name)); if(stk.length&&!box.dataset.struckok){ box.dataset.struckok='1'; go.disabled=false; inp.disabled=false; go.textContent='Run It Anyway';
+          say('<b>This form has struck-through text</b> ('+stk.map(sh=>sh.struckRows+' row'+(sh.struckRows===1?'':'s')+' on '+esc(sh.name)).join(', ')+'), usually IM’s marked-up changes on a resubmission. The Reference Model QC is for new Reference Model changes before IM sees them, and it reads struck-through text as part of the row, so it would flag them. Choose a clean copy (changes accepted, struck-through text removed), or run it anyway.','warn'); return; }
+        say('Loading the current MISMO Reference Model…'); const R=await rmLoad(); say('Checking the Face Page and '+'Reference Model rows'+(R?' against the '+esc(R.label):'')+'…'); const r=rvImChecks(x,ctx); findings=r.out.concat(rvRmChecks(r.P)); if(typeof rvLinkDedupe==='function') findings=rvLinkDedupe(findings,ctx); ctx.P=r.P; ctx.formStats={rows:r.P.rows.length}; ctx.rm=R?R.label:''; ai=await rvAiIm(r.P,ctx,m=>say(esc(m))); }
       findings=rvApplyFeedback(findings);
       const rep=rvBuildReport(kind,t,read,findings,ai,ctx);
       if(kind==='im'&&typeof rvSpRead==='function'){ const sp=rvSpRead(box,t); if(sp) rep.sp=sp; }
@@ -6362,7 +6416,7 @@ renderPanel=function(){ _renderPanelSS(); const P=$('#panel'); if(!S.panel||Stri
 function ssFolderPath(t){ const D=ssFor(t); const f=D&&(D.files||[]).find(x=>x.p&&String(x.p).includes('/')); const name=f?String(f.p).replace(/^\/?(sites\/Facilitators\/Shared Documents\/MMS Smartsheet Files\/)?/,'').split('/')[0]:String(t.wr||'').replace(/\s/g,''); return SS_ROOT+name; }
 function ssFolderUrl(t){ return SP_HOST+'/sites/Facilitators/Shared%20Documents/Forms/AllItems.aspx?id='+encodeURIComponent(ssFolderPath(t)); }
 function rvSpPick(t){ ssEnsure(); const D=ssFor(t); const F=((D&&D.files)||[]).filter(f=>/\.xls[xm]?$/i.test(f.n)).sort((a,b)=>(ssTag(b.n)==='IM Submission')-(ssTag(a.n)==='IM Submission')||String(b.u||'').localeCompare(String(a.u||'')));
-  return fld('The Form in SharePoint','<div class="rv-sp"><select id="rvsp"><option value="">Pick the form from this work request’s folder…</option>'+F.map((f,i)=>'<option value="'+i+'">'+esc(f.n)+(f.u?' · '+esc(fmtS(String(f.u).slice(0,10))):'')+'</option>').join('')+'<option value="link">Another file: paste its SharePoint link</option></select><input type="url" id="rvspu" placeholder="https://mortgagebankersassociation.sharepoint.com/…" hidden></div>','IM reviewers open it, and the work request’s other documents, straight from IM Review. Save the form in the work request’s SharePoint folder first.'); }
+  return fld('The Copy IM Reviewers Open','<div class="rv-sp"><select id="rvsp"><option value="">Pick the form from this work request’s folder…</option>'+F.map((f,i)=>'<option value="'+i+'">'+esc(f.n)+(f.u?' · '+esc(fmtS(String(f.u).slice(0,10))):'')+'</option>').join('')+'<option value="link">Another file: paste its SharePoint link</option></select><input type="url" id="rvspu" placeholder="https://mortgagebankersassociation.sharepoint.com/…" hidden></div>','IM reviewers open this copy of the form from IM Review, so they don’t have to ask you for it. It fills in from the form you tick above.'); }
 function rvSpRead(box,t){ const sel=$('#rvsp',box); if(!sel||!sel.value) return null; if(sel.value==='link'){ const u=($('#rvspu',box).value||'').trim(); return /^https:\/\/[a-z0-9-]+\.sharepoint\.com\//i.test(u)?{n:decodeURIComponent(u.split('?')[0].split('/').pop()||'Submission form'),u}:null; }
   const D=ssFor(t); const F=((D&&D.files)||[]).filter(f=>/\.xls[xm]?$/i.test(f.n)).sort((a,b)=>(ssTag(b.n)==='IM Submission')-(ssTag(a.n)==='IM Submission')||String(b.u||'').localeCompare(String(a.u||''))); const f=F[+sel.value]; return f?{n:f.n,u:ssUrl(f)}:null; }
 document.addEventListener('change',e=>{ if(e.target&&e.target.id==='rvsp'){ const u=document.getElementById('rvspu'); if(u) u.hidden=e.target.value!=='link'; } });
@@ -6374,7 +6428,7 @@ function ssDocs(t,max){ ssEnsure(); const D=ssFor(t); return ((D&&D.files)||[]).
    "MMS Documents - Upload" flow (a copy of the Assessor Portal's), then added to the list ---------- */
 /* the empty Files tab only points to Add Files when that button is there */
 function ssEmpty(t){ return ssAddBtn(t)?'No files yet. Add Files saves them into this work request’s SharePoint folder.':'No files yet. Ask MISMO staff to add them to this work request’s SharePoint folder.'; }
-function ssAddBtn(t){ const u=S.notify&&S.notify.docFlowUrl; if(!u||!S.canWrite||S.viewAs) return ''; return '<label class="btn sm pri ss-add" style="margin-left:10px" title="Saves the files into this work request’s SharePoint folder">Add Files<input type="file" multiple hidden data-ssadd="'+esc(t.id)+'"></label>'; }
+function ssAddBtn(t){ const u=S.notify&&S.notify.docFlowUrl; if(!u||!S.canWrite||S.viewAs) return ''; return '<label class="btn sm pri ss-add" style="margin-left:10px" title="Saves the files into this work request’s SharePoint folder. You can also drag files onto this box.">Add Files<input type="file" multiple hidden data-ssadd="'+esc(t.id)+'"></label><span class="ss-dragnote">or drag files here</span>'; }
 function ssFolderName(t){ return String(ssFolderPath(t)).replace(SS_ROOT,'').replace(/\/+$/,''); }
 async function ssUpload(t,files){ const url=S.notify&&S.notify.docFlowUrl, box=document.getElementById('ssup-'+t.id); const say=(m,cls)=>{ if(box){ box.hidden=false; box.className='ss-up '+(cls||''); box.textContent=m; } };
   const list=[...files]; const big=list.find(f=>f.size>70*1024*1024); if(big){ say(big.name+' is over 70 MB. Save it in SharePoint directly.','bad'); return; }
@@ -6414,6 +6468,14 @@ const _renderPanelSS2=renderPanel;
 renderPanel=function(){ _renderPanelSS2(); if(S.ptab==='files'&&S.panel&&!String(S.panel).startsWith('arch:')){ const t=S.tickets[S.panel]; if(t) ssSyncFolder(t); } };
 
 function ssNote(t,msg){ if(S.panel!==t.id) return; const box=$('#panel [data-wtab="files"]'); if(!box||$('.ss-note',box)) return; const p=document.createElement('p'); p.className='ss-note muted'; p.style.cssText='font-size:12.5px;margin:0 0 8px'; p.textContent=msg; box.prepend(p); }
+
+/* Dec 2, 2026 (walkthrough: "I just tried to drag this, I guess that doesn't work"): drop files on the Files tab to add them,
+   the same as Add Files */
+function ssDropOk(e){ const i=e.target&&e.target.closest&&e.target.closest('.ss-tab'); return i&&i.querySelector('input[data-ssadd]')?i:null; }
+document.addEventListener('dragover',e=>{ const box=ssDropOk(e); if(!box||!e.dataTransfer||![...(e.dataTransfer.types||[])].includes('Files')) return; e.preventDefault(); e.dataTransfer.dropEffect='copy'; box.classList.add('ss-drop'); });
+document.addEventListener('dragleave',e=>{ const box=ssDropOk(e); if(box&&!box.contains(e.relatedTarget)) box.classList.remove('ss-drop'); });
+document.addEventListener('drop',e=>{ const box=ssDropOk(e); if(!box) return; e.preventDefault(); box.classList.remove('ss-drop'); if(S.viewAs) return;
+  const id=box.querySelector('input[data-ssadd]').dataset.ssadd, t=S.tickets[id]; const F=e.dataTransfer&&e.dataTransfer.files; if(t&&F&&F.length) ssUpload(t,F); });
 
 /* =====================================================================
    The Comment Period card: what the website's Open for Comment card says.
@@ -6764,7 +6826,7 @@ move=async function(t,to,o){ if(to==='aireview'&&t&&t.stage!=='aireview'&&archOp
 const _stageActionsAW=stageActions;
 stageActions=function(t){ const A=_stageActionsAW(t); if(t.stage==='work'&&t.state==='active'&&archOpenFor(t).length){ const i=A.findIndex(a=>/^Submit for AI Review/.test(a.label)); if(i>=0){ A[i]=Object.assign({},A[i],{label:'Submit for AI Review (after Architecture Help)',cls:''}); } } return A; };
 const _whoseMoveAW=whoseMove;
-whoseMove=function(t){ const w=_whoseMoveAW(t); if(t.stage==='work'&&t.state==='active'&&w&&w.role==='facilitator'){ const L=archOpenFor(t); if(L.length) return Object.assign({},w,{text:'Waiting on Architecture Help ('+L.map(a=>a.id).join(', ')+'), then submit for AI Review'}); } return w; };
+whoseMove=function(t){ const w=_whoseMoveAW(t); if(t.stage==='work'&&t.state==='active'&&w&&w.role==='facilitator'){ const L=archOpenFor(t); if(L.length) return Object.assign({},w,{text:'Waiting on Architecture Help ('+L.map(a=>a.id).join(', ')+'), then send it to Erin for editor review'}); } return w; };
 
 /* ---------- Reviews and Decisions, step by step ---------- */
 function rdPast(t,key){ const a=stageIndex(key), b=stageIndex(t.stage); return a>=0&&b>a; }
@@ -6773,9 +6835,11 @@ const RD_BEFORE='<span class="chip rd-before" title="This step happened before t
 stagePanel=function(t){ const rows=[], sub=t.sub||'', d=t.dates||{};
   if(t.cfp&&t.cfp.needed) rows.push(rdRow('Call for Participation',d.cfpPublished?'<span class="chip good">Published</span>':'<span class="chip warn">Needed</span>',d.cfpPublished?esc(fmtS(d.cfpPublished)):''));
   const ai=t.ai||{}, rounds=ai.rounds||[];
-  if(rounds.length){ const r=rounds.at(-1); rows.push(rdRow('AI Review','<span class="chip '+(r.verdict==='ready'?'good':'warn')+'">'+(r.verdict==='ready'?'Ready':'Updates Suggested')+'</span>',esc(r.summary||''),rounds.map((x,i)=>'<button class="btn sm" data-aiview="'+i+'" type="button">Round '+(i+1)+' · '+esc(fmtS(atDay(x.at)))+'</button>').join(''))); }
-  else if(t.stage==='aireview') rows.push(rdRow('AI Review',subChip(t)||'<span class="chip warn">Not run yet</span>',''));
-  else if(rdPast(t,'aireview')) rows.push(rdRow('AI Review',RD_BEFORE,''));
+  if(t.ed){ const E=t.ed, nm=typeof edEditorName==='function'?edEditorName():'Erin';   /* Dec 2, 2026: the editor review is back with Erin */
+    rows.push(rdRow('Editor Review',E.status==='with-erin'?'<span class="chip warn">With '+esc(nm)+'</span>':E.status==='updates'?'<span class="chip warn">Updates Needed</span>':'<span class="chip good">Ready for IM</span>',esc([E.round>1?'Round '+E.round:'',E.sentAt?'Sent '+fmtS(atDay(E.sentAt)):'',E.doneAt?'Back '+fmtS(atDay(E.doneAt)):'',E.result||''].filter(Boolean).join(' · ')))); }
+  if(rounds.length&&(!t.ed||(typeof edIsEditor==='function'&&edIsEditor()))){ const r=rounds.at(-1); rows.push(rdRow('AI Review','<span class="chip '+(r.verdict==='ready'?'good':'warn')+'">'+(r.verdict==='ready'?'Ready':'Updates Suggested')+'</span>',esc(r.summary||''),rounds.map((x,i)=>'<button class="btn sm" data-aiview="'+i+'" type="button">Round '+(i+1)+' · '+esc(fmtS(atDay(x.at)))+'</button>').join(''))); }
+  else if(t.stage==='aireview'&&!t.ed) rows.push(rdRow('Editor Review',subChip(t)||'<span class="chip warn">With '+esc(typeof edEditorName==='function'?edEditorName():'Erin')+'</span>',''));
+  else if(!t.ed&&rdPast(t,'aireview')) rows.push(rdRow('Editor Review',RD_BEFORE,''));
   const rv=(k,nm)=>{ const o=t[k]||{}, st=plainCode(o.status), dd=d[k+'Decision'];
     if(t.stage===k) rows.push(rdRow(nm,subChip(t)||'<span class="chip info">In Review</span>',[d[k+'Submitted']?'Submitted '+fmtS(d[k+'Submitted']):'',o.resubs?o.resubs+' resubmission'+(o.resubs===1?'':'s'):''].filter(Boolean).map(esc).join(' · ')));
     else if(st||dd) rows.push(rdRow(nm,'<span class="chip '+(/approv|pass/i.test(st||'Decided')?'good':/return|denied|resub/i.test(st)?'warn':'')+'">'+esc(st||'Decided')+'</span>',[dd?'Decided '+fmtS(dd):'',o.resubs?o.resubs+' resubmission'+(o.resubs===1?'':'s'):''].filter(Boolean).map(esc).join(' · ')));
@@ -7607,8 +7671,8 @@ const HELP_TOPICS={
   start:['The MMS in Two Minutes','*',
     'The MISMO Manufacturing System (MMS) tracks every work request from the day it is approved to the day it is published. It knows whose turn it is, tells them, and hands the work to the next group on its own.',
     ['A work request is approved, set up by MISMO staff, and gets a Call for Participation if it needs new volunteers.',
-     'The workgroup builds the work product (In Work), then the facilitator sends it to AI Review.',
-     'AI Review checks it the way MISMO’s editor would and lists anything to fix before IM.',
+     'The workgroup builds the work product (In Work), then the facilitator sends it to Erin for the editor review.',
+     'Erin reviews it for editing and readiness and sends it back with anything to fix before IM.',
      'IM reviews it. If IM approves, it goes to AWG by itself. If IM sends it back, it returns to the facilitator.',
      'AWG reviews it. If AWG approves, the MMS recommends a license designation and sends it to Jonna to approve.',
      'Governance approves it for comment, it is posted for public comment, then Governance approves it to publish and it is released.'],
@@ -7626,7 +7690,7 @@ const HELP_TOPICS={
   path:['How a Work Request Moves','*',
     'There are five phases and twelve steps. Each step has an owner, and the MMS shows who that is on every card.',
     ['Getting Started: Approved – Set Up (MISMO staff), Call for Participation if one is asked for (MISMO Media), Kickoff Meeting if a new group is forming (facilitator; work in an existing group skips it).',
-     'Building: In Work and AI Review (facilitator).',
+     'Building: In Work and Editor Review.',
      'In Review: IM Review (IM chair and facilitator), AWG Review (AWG chair and facilitator), License Designation (Jonna).',
      'Comment: {gov} Approval to Comment and Publish (Governance: it also approves publishing if the comment period brings no material or significant changes), Comment Period (website), Post-Comment (facilitator).',
      'Publishing: Publish and Release (MISMO Media and the website). With material or significant changes from comment, the work goes back to In Work and comes through Post-Comment again.'],
@@ -7635,7 +7699,7 @@ const HELP_TOPICS={
   queue:['My Queue: What’s Waiting on You','facilitator staff approver media pm website',
     'My Queue lists every work request where it is your turn, oldest and most overdue first.',
     ['Open My Queue from the left rail. The number on it is how many are waiting on you.',
-     'Each card says what to do next, such as Submit for AI Review or Designate the license.',
+     'Each card says what to do next, such as Send to Erin for Editor Review or Designate the license.',
      'Click the button on the card to do it, or click the card to see everything about that work request first.',
      'Drag a card up or down to put your work in the order you want, or pick an order: Most Urgent, My Order, A–Z, WR Number or Workgroup.',
      'Drag a card onto another column, or onto the strip that shows under the columns, to do its next step.'],
@@ -7643,7 +7707,8 @@ const HELP_TOPICS={
     [['Open My Queue','mine']]],
   panel:['Inside a Work Request','*',
     'Click any card to open its panel. The tabs across the top hold everything about it. The panel stays where you scrolled to while you work in it.',
-    ['Overview: where it is, whose move it is, and the next step button. Depending on the step, it also shows Architecture Help, License Designation, the Comment Period Card, and Reviews and Decisions.',
+    ['Overview (called the Facilitator View for facilitators): where it is, whose move it is, and the next step button. Depending on the step, it also shows Your Steps (at the comment period and the final files), Architecture Help, License Designation, the Comment Period Card, and Reviews and Decisions.',
+     'Customize This View (at the bottom of the Overview): show, collapse or hide each section, and the leaders and dates in the top band. Your choice holds on every work request. Anything you need to do still shows when it’s needed, marked Needed now, and moves up under the next step. Every tab stays as it is.',
      'Reviews and Decisions (on the Overview): each review step in order, with its decision and date. A step marked Before the MMS happened in the old process, so there is nothing to do for it now.',
      'Details: workgroup, facilitator, size (the letter box on every card; hover it for the full name), classification and the rest of its record. Parts with Their Own License Designation is here too; see Parts in this Help.',
      'Key Dates: start, Target to Submit to IM, comment period dates and what actually happened when. A box with no date stays blank. Once a resubmission is in, the date box shows Resubmitted to IM Review (or the step it went back to) and counts the days from then, not from the first time.',
@@ -7651,7 +7716,7 @@ const HELP_TOPICS={
      'Architecture: shows only when the work request has Architecture Help. It covers what was asked, who is working on it, the status, the estimated effort and the notes.',
      'Links: anything else worth keeping with it, such as a draft or a Teams thread.',
      'Comments: what came in through the public comment form, during and after its comment period.',
-     'Reviews: the AI Review and Reference Model QC reports, and IM’s past decisions.',
+     'Reviews: the Reference Model QC reports (and AI Review reports, for Erin and MISMO staff), and IM’s past decisions.',
      'History: every move, who made it and when. Type in Add a note to the history and press Enter or click Add Note.',
      'On your own work, change anything in Details, Key Dates or Links, then click Save Changes. Leave without saving and the MMS asks whether to save, discard or keep editing.'],
     ['Every saved change is logged in History, and the Undo on the Saved message puts it back.','Your browser no longer asks “Leave site?” when you close or leave the MMS. The only question you get is the MMS’s own Save, Discard or Keep Editing, and only when you have unsaved changes.'],
@@ -7666,15 +7731,15 @@ const HELP_TOPICS={
      'To delete a file, click the trash can beside it and confirm. It is deleted from the SharePoint folder, comes off the list, and the history says who deleted it. SharePoint keeps it in the site’s Recycle Bin for 93 days, so MISMO staff can put it back.'],
     ['To see an older version, open the file in SharePoint and use Version History.','Upload a new file only when it is a new document, such as an IM resubmission.','You can delete the files you added. MISMO staff can delete any file.','A file can’t be deleted while the work request is out with IM or AWG reviewers (they see these files), or during the comment period if it is the file posted for comment. The trash can is dimmed and says why.'],
     []],
-  aireview:['AI Review: Getting Ready for IM','facilitator staff',
-    'The AI Review reads your work product files the way MISMO’s editor would and lists what to fix and what to consider before IM sees them. It only suggests: you choose what to change, and it never holds the work request back.',
-    ['If the work request has open Architecture Help, finish that first. The button reads Submit for AI Review (after Architecture Help) and shows what is still open.',
-     'When the work product is ready, click Submit for AI Review on the work request.',
-     'On the Reviews tab, click Run AI Review. Add the files (Word, Excel, CSV or PDF, up to 8): choose them, drop them in, or pick them from the work request’s files.',
-     'Check Boilerplate It Should Have (set from the stage; change it only if MISMO staff told you to), add Review Prompt Instructions if you like (what the AI Review should know, such as what changed or what’s intentional; no person sees them), and click Run AI Review. A progress bar shows how far along it is: keep the tab open until the report opens.',
-     'On the report, tick Update, Do Not Update, Unsure or Pass by each note, or use Choose for Every Note (or All in this section) to set them all at once, then click Submit Choices. None are required; blank notes count as Pass.',
-     'Make the updates you chose in your own files, and run the AI Review again if you like.',
-     'Click Send to IM Review. If the submission has Reference Model changes, run Reference Model QC on the Submission Form; if not, click No Reference Model Changes: Send to IM.'],
+  aireview:['Editor Review: Getting Ready for IM','facilitator staff',
+    'Erin reviews your work product files for editing and readiness before IM sees them, and sends them back with anything to change (Dec 2, 2026: the AI Review is being worked out behind the scenes, so the editor review is back with Erin for now). It never holds the work request back.',
+    ['If the work request has open Architecture Help, finish that first. The button shows what is still open.',
+     'Put the latest work product files on the Files tab.',
+     'Click Send to Erin for Editor Review on the work request. Add a note for Erin if it helps (what changed, what’s on purpose). There is no link to paste: Erin opens the files from the Files tab.',
+     'Erin sends it back: Ready for IM, or Updates Needed with what to change. You get an email either way.',
+     'Updates needed? Make them in your files, then click Send Back to Erin for Editor Review, or send it on to IM Review.',
+     'Click Send to IM Review. If the submission has Reference Model changes, run Reference Model QC on the Submission Form; if not, click No Reference Model Changes: Send to IM.',
+     'For Erin and MISMO staff: Ready for IM: Send Back and Updates Needed: Send Back are on the work request. Run AI Review is there too, as a helper for Erin; on its report, Updated, Not Updated, Unsure and Pass say what was done with each note (click a bulk choice again to clear it), each note has its own note box, choices are saved as you go, and Download for Excel and Upload from Excel let you answer it in Excel.'],
     ['Each file gets the review that fits it. Word and PDF documents: the editor’s read for spelling, grammar, terms, acronyms and MISMO voice. Datasets (Excel or CSV data): looked over as a whole, one note per pattern with a count and example rows, never cell by cell. The IM/AWG Submission Form: its Face Page, Reference Model Changes and Proposed Structure tabs. The report says how each file was reviewed.','Every file also gets the software checks: the boilerplate word for word, the copyright and its year, and MISMO’s terms and product names.','Report sections: Must Fix Before Submitting (what IM is likely to send back), Editorial Corrections (clear errors), Recommended (judgment calls) and Questions for the Facilitator.','After you submit your choices the report reads Reviewed with your counts, the history notes them, and Update and Do Not Update teach the review what’s useful.','The AI Review never holds the work request back: Send to IM Review is always there, whatever the review found and whether or not you made choices.','For a big document, Claude reads 30 parts at a time; Read the Rest on the report carries on and adds the notes to the same report (keep the tab open).','Ran a review more than once? Open the report and click Delete This Review, or on the Reviews tab click Keep Only the Latest. A Reference Model QC already sent to IM stays. Deleted reports are kept 60 days, and MISMO staff can put one back.','Download for Word or Download for Excel gives you a copy of the report to share.','Clicked the wrong thing and your work request moved ahead? On the Review Desk, drag your own card back to the earlier review (for example from AWG Review back to IM Review). That review starts over. Moving work forward is still done with its buttons.'],
     [['Open the Review Desk','reviews']]],
   impre:['Reference Model QC: Getting the Submission Ready for IM','facilitator staff',
@@ -8014,7 +8079,7 @@ const RC2_STAGE_HOW={
   cfp:['Write and publish the Call for Participation.','MISMO Media gets the request, with the facts for the press release, on its own. Once MISMO Media publishes it, the MMS records the publish date and the link and moves the work back to In Work on its own; MISMO staff can still record it by hand.'],
   kickoff:['Hold the new group’s kickoff meeting, after its Call for Participation. Work in an existing group skips this step.','When MISMO staff add the new group in Meeting Trackers under the facilitator, the MMS changes the work request’s Workgroup to it on its own (with a line in History). The MMS records the kickoff from the group’s first meeting in Meeting Trackers and moves the work to In Work. The facilitator can also record it by hand.'],
   work:['Build the work product and keep the target date current.','Reminders before the target and when it passes.'],
-  aireview:['Finish any Architecture Help, submit for AI Review, make the fixes, then send it to IM.','Claude reviews it in minutes and lists fixes and suggestions.'],
+  aireview:['Finish any Architecture Help, send it to Erin for the editor review, make any updates she asks for, then send it to IM.','Erin sends it back Ready for IM or Updates Needed, and the facilitator gets an email.'],
   im:['The facilitator runs the Reference Model QC and sends it to IM. On the IM call, Colleen and Erin agree with or correct the draft for each row and record IM’s decision.','Approved goes to AWG on its own; returned goes back to the facilitator.'],
   awg:['AWG reviews and votes on the call.','Approved goes to License Designation with a recommendation.'],
   designation:['Jonna approves the recommended designation (one per part, if it has parts).','The recommendation is drawn from past designations of the same kind.'],
@@ -8408,16 +8473,34 @@ async function rvExcel(rep){
   try{ await needLibs(); }catch(e){ toast('Couldn’t load the Excel tools; try again'); return; }
   const title=rep.kind==='im'?'Reference Model QC':'AI Review';
   const sum=[['Report',title+' Report'],['Work Request',rep.wr],['Name',rep.name],['Date',fmt(atDay(rep.at))],['Run By',rep.by||''],['Files',(rep.files||[]).join(', ')],['Result',(typeof rvShown==='function'?rvShown(rep).l:rep.readinessLabel)||''],['Summary',rep.summary||''],
-    ['Note','This report recommends; it doesn’t change the work product. Marking notes is optional and never holds up the work request.']];
+    ['Note','This report recommends; it doesn’t change the work product. Marking notes is optional and never holds up the work request.'],
+    ['Answer in Excel','On the Notes sheet, fill in '+(rep.kind==='im'?'Right? (Yes, No, Unsure or Pass)':'Your Choice (Updated, Not Updated, Unsure or Pass)')+' and Your Note, save, then click Upload from Excel on the report in the MMS. Leave the Key column as it is.']];
   const ws1=XLSX.utils.aoa_to_sheet(sum); ws1['!cols']=[{wch:16},{wch:100}];
-  const N=rvNotes(rep), head=['#','Section','Area','Where','What’s Wrong','What to Do',rep.kind==='im'?'Right?':'Your Choice','Marked By','Why'];
-  const rows=N.map((n,i)=>{ const fb=n.k?(S.rvfb[rvFbId(rep,n.k)]||{}):{}; return [i+1,n.section,n.area||'',n.where||'',n.issue||'',n.suggestion||'',(fb.choice&&typeof RV_DEC_LABEL!=='undefined'?RV_DEC_LABEL[fb.choice]:RV_FB_LABEL[fb.verdict])||'',fb.verdict?(fb.by||''):'',fb.why||'']; });
-  const ws2=XLSX.utils.aoa_to_sheet([head,...rows]); ws2['!cols']=[5,26,18,28,60,60,9,18,40].map(w=>({wch:w})); ws2['!autofilter']={ref:'A1:I'+(rows.length+1)};
+  const N=rvNotes(rep), head=['#','Section','Area','Where','What’s Wrong','What to Do',rep.kind==='im'?'Right?':'Your Choice','Your Note','Marked By','Why','Key'];
+  const dOf=k=>typeof rvDecOf==='function'&&rep.kind!=='im'?rvDecOf(rep,k):'', nOf=k=>typeof rvDecNoteOf==='function'?rvDecNoteOf(rep,k):'';
+  const rows=N.map((n,i)=>{ const fb=n.k?(S.rvfb[rvFbId(rep,n.k)]||{}):{}; const dc=n.k?dOf(n.k):''; return [i+1,n.section,n.area||'',n.where||'',n.issue||'',n.suggestion||'',((dc||fb.choice)&&typeof RV_DEC_LABEL!=='undefined'?RV_DEC_LABEL[dc||fb.choice]:RV_FB_LABEL[fb.verdict])||'',n.k?(nOf(n.k)||fb.comment||''):'',fb.verdict?(fb.by||''):'',fb.why||'',n.k||'']; });
+  const ws2=XLSX.utils.aoa_to_sheet([head,...rows]); ws2['!cols']=[5,26,18,28,60,60,12,40,18,30,6].map(w=>({wch:w})); ws2['!autofilter']={ref:'A1:K'+(rows.length+1)};
   const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws1,'Summary'); XLSX.utils.book_append_sheet(wb,ws2,'Notes');
   XLSX.writeFile(wb,title+' - '+rep.wr+' - '+atDay(rep.at)+'.xlsx'); }
 const _rvShowX=rvShow;
 rvShow=function(rep){ _rvShowX(rep); const dl=$('#modal-root #rvdl'); if(!dl||$('#modal-root #rvxl')) return;
-  dl.insertAdjacentHTML('afterend','<button class="btn" id="rvxl" type="button">Download for Excel</button>'); $('#modal-root #rvxl').onclick=()=>rvExcel(rep); };
+  dl.insertAdjacentHTML('afterend','<button class="btn" id="rvxl" type="button">Download for Excel</button><label class="btn" id="rvxu" title="Fill in your choices and notes in the downloaded Excel file, then upload it here">Upload from Excel<input type="file" accept=".xlsx,.xlsm" hidden></label>');
+  $('#modal-root #rvxl').onclick=()=>rvExcel(rep);
+  const up=$('#modal-root #rvxu input'); if(up) up.onchange=()=>{ const f=up.files&&up.files[0]; up.value=''; if(f) rvExcelUp(S.reviews[rep.id]||rep,f); }; };
+/* Dec 2, 2026 (walkthrough): answer the report in Excel, then upload it. The Key column matches each row to its note. */
+const RV_UP_DEC=s=>{ s=String(s||'').trim().toLowerCase(); if(!s) return ''; if(/^(not updated|do not update|don.?t update|no)\b/.test(s)) return 'dont'; if(/^(updated|update|yes)\b/.test(s)) return 'update'; if(/^unsure/.test(s)) return 'unsure'; if(/^pass/.test(s)) return 'pass'; return null; };
+async function rvExcelUp(rep,file){ if(S.viewAs) return toast('Viewing as someone else: nothing is saved');
+  try{ await needLibs(); }catch(e){ toast('Couldn’t load the Excel tools; try again'); return; }
+  let rows; try{ const wb=XLSX.read(await file.arrayBuffer(),{type:'array'}); const ws=wb.Sheets.Notes||wb.Sheets[wb.SheetNames[1]]; rows=XLSX.utils.sheet_to_json(ws,{defval:''}); }catch(e){ toast('That file couldn’t be read. Use the file from Download for Excel.'); return; }
+  const keys=new Set(rvNotes(rep).filter(n=>n.k).map(n=>n.k)), chCol=rep.kind==='im'?'Right?':'Your Choice'; let n=0, bad=0, unk=0;
+  if(!rows.length||!('Key' in rows[0])){ toast('That file has no Key column. Download for Excel again and fill in that copy.'); return; }
+  for(const r of rows){ const k=String(r.Key||'').trim(); if(!k) continue; if(!keys.has(k)){ unk++; continue; } const c=RV_UP_DEC(r[chCol]), note=String(r['Your Note']||'').trim().slice(0,300);
+    if(c===null){ bad++; continue; }
+    if(rep.kind==='im'){ const v={update:'right',dont:'wrong',unsure:'unsure',pass:'pass'}[c]; const cur=(S.rvfb[rvFbId(rep,k)]||{});
+      if(v&&cur.verdict!==v) await rvFbSave(rep,k,v); if(note&&(cur.comment||'')!==note){ const id=rvFbId(rep,k); S.rvfb[id]=Object.assign({},S.rvfb[id]||{},{comment:note}); await write('rvfeedback',id,S.rvfb[id]); } if(v||note) n++; }
+    else { if(c) rvDecSet(rep,k,c); if(note) rvDecSetNote(rep,k,note); if(c||note) n++; } }
+  rvShow(rep);
+  toast((n?n+' note'+(n===1?'':'s')+' filled in from Excel'+(rep.kind==='im'?' and saved':'. Check them, then Submit Choices'):'Nothing to fill in from that file')+(bad?'. '+bad+' row'+(bad===1?'':'s')+' had a choice the MMS didn’t recognize':'')+(unk?'. '+unk+' row'+(unk===1?' isn’t':'s aren’t')+' in this report':'')+'.'); }
 /* ---------- AI Review / Reference Model QC: pick files from the work request's Files (Nov 20, 2026) ----------
    Instead of finding the file on your computer and dropping it in, tick it in the list of this work request's
    files (its SharePoint folder, newest first). The MMS gets each ticked file from SharePoint through the
@@ -8432,7 +8515,9 @@ async function rvSrcGet(f){ const url=S.notify&&S.notify.docFlowUrl; if(!url) th
   const name=String(f.p).split('/').pop()||f.n; return new File([u8],name,{type:/\.pdf$/i.test(name)?'application/pdf':'application/octet-stream'}); }
 const _rvRunSrc=rvRun;
 rvRun=function(t,kind){ _rvRunSrc(t,kind); const box=$('#modal-root .modal'), drop=box&&$('#rvdrop',box), inp=box&&$('#rvf',box); if(!drop||!inp) return;
-  const L=rvSrcFiles(t,kind); if(!L.length||!(S.notify&&S.notify.docFlowUrl)) return;
+  if(!(S.notify&&S.notify.docFlowUrl)) return;
+  /* Dec 2, 2026 (walkthrough): the list used to be missing unless the Files tab had been opened first; now it loads here */
+  const attach=L=>{ if(!document.body.contains(box)||$('.rv-src',box)) return;
   drop.insertAdjacentHTML('beforebegin','<div class="rv-src"><div class="rv-src-h">From this work request’s files<span class="muted"> · tick '+(kind==='im'?'the form':'the files to review')+'</span></div><div class="rv-src-l">'+
     L.map((f,i)=>'<label class="rv-src-f"><input type="checkbox" data-rvsrc="'+i+'"><span class="ss-i ss-'+ssKind(f.n)+'">'+ssIc(ssKind(f.n))+'</span><span class="rv-src-n"><b>'+esc(f.n)+'</b><em>'+esc([f.u?fmtS(String(f.u).slice(0,10)):'',ssTag(f.n)||'',f.sz||''].filter(Boolean).join(' · '))+'</em></span><span class="rv-src-s" data-rvsrcs="'+i+'"></span></label>').join('')+
     '</div><div class="rv-src-or muted">or from your computer</div></div>');
@@ -8443,11 +8528,14 @@ rvRun=function(t,kind){ _rvRunSrc(t,kind); const box=$('#modal-root .modal'), dr
     if(kind==='im'&&dt.files.length>1){ const keep=dt.files[dt.files.length-1]; const d1=new DataTransfer(); d1.items.add(keep); mine=true; inp.files=d1.files; } else { mine=true; inp.files=dt.files; }
     inp.dispatchEvent(new Event('change')); mine=false; };
   $$('[data-rvsrc]',box).forEach(c=>c.onchange=async()=>{ const i=+c.dataset.rvsrc, st=$('[data-rvsrcs="'+i+'"]',box);
-    if(kind==='im'&&c.checked) $$('[data-rvsrc]',box).forEach(o=>{ if(o!==c) o.checked=false; });
+    if(kind==='im'&&c.checked){ $$('[data-rvsrc]',box).forEach(o=>{ if(o!==c) o.checked=false; });
+      const sp=$('#rvsp',box); if(sp){ const o=[...sp.options].find(x=>x.value&&x.value!=='link'&&x.textContent.split(' · ')[0]===L[+c.dataset.rvsrc].n); if(o){ sp.value=o.value; sp.dispatchEvent(new Event('change',{bubbles:true})); } } }
     if(c.checked&&!got[i]){ st.textContent='Getting it…'; c.disabled=true;
       try{ got[i]=await rvSrcGet(L[i]); st.textContent='Added'; }catch(e){ st.textContent='Couldn’t get it: '+e.message; c.checked=false; } c.disabled=false; }
     else st.textContent=c.checked?'Added':'';
     apply(); }); };
+  const L0=rvSrcFiles(t,kind); if(L0.length) return attach(L0);
+  try{ if(typeof ssSyncFolder==='function') ssSyncFolder(t); }catch(e){} let n=0; const tm=setInterval(()=>{ n++; if(!document.body.contains(box)||n>24){ clearInterval(tm); return; } const L1=rvSrcFiles(t,kind); if(L1.length){ clearInterval(tm); attach(L1); } },500); };
 /* ---------- Delete a file from the Files tab (Nov 25, 2026) ----------
    Erin asked for it. Each SharePoint file on a work request's Files tab gets a small Delete control.
    The "MMS Documents - Upload" flow deletes it (mode "delete"); SharePoint keeps it in the site's
@@ -8547,8 +8635,22 @@ async function rvReadRest(rep){
    None are required: a note left blank counts as Pass, and the work request can go on to IM Review whether or not
    the choices were submitted. Update and Do Not Update teach the review (as Yes and No did); Unsure and Pass don't.
    The Reference Model QC keeps its own Right? column. */
-const RV_DEC=[['update','Update'],['dont','Do Not Update'],['unsure','Unsure'],['pass','Pass']];
-const RV_DEC_LABEL={update:'Update',dont:'Do Not Update',unsure:'Unsure',pass:'Pass'};
+/* Dec 2, 2026 (walkthrough): the choices say what the person did (Updated, Not Updated), a second click on a bulk choice
+   clears it, each note has its own note box, choices and notes are saved as you go (on this computer, until Submit
+   Choices), and the report can be answered in Excel and uploaded back. */
+const RV_DEC=[['update','Updated'],['dont','Not Updated'],['unsure','Unsure'],['pass','Pass']];
+const RV_DEC_LABEL={update:'Updated',dont:'Not Updated',unsure:'Unsure',pass:'Pass'};
+const RV_DEC_HELP='<b>Updated</b>: you made the change. <b>Not Updated</b>: you didn’t, because the note is wrong or doesn’t apply (this teaches the review). <b>Unsure</b>: you’re not sure. <b>Pass</b>: skip it. Click a choice again to clear it.';
+const rvDecNote={};
+/* saved as you go in the MMS (rvdraft/<report id>), so a timeout, a refresh or another computer picks up where you left off */
+S.rvdraft=S.rvdraft||{}; let rvDraftSub=false; const rvDraftT={};
+function rvDraftEnsure(){ if(rvDraftSub||!(Store.db||Store.mem)) return; rvDraftSub=true; try{ Store.sub('rvdraft',o=>{ S.rvdraft=o||{}; }); }catch(e){} }
+function rvDecDocId(id){ return String(id).replace(/[^A-Za-z0-9_-]/g,'_').slice(0,80); }
+function rvDecStash(rep){ if(S.viewAs) return; const id=rvDecDocId(rep.id), doc={rep:rep.id,c:Object.assign({},rvDecDraft[rep.id]||{}),n:Object.assign({},rvDecNote[rep.id]||{}),by:(S.me&&S.me.name)||'',at:new Date().toISOString()};
+  S.rvdraft[id]=doc; clearTimeout(rvDraftT[id]); rvDraftT[id]=setTimeout(()=>{ write('rvdraft',id,doc).catch(()=>{}); },1200); }
+function rvDecLoad(rep){ rvDraftEnsure(); if(rvDecDraft[rep.id]||rvDecNote[rep.id]) return 0; const j=S.rvdraft[rvDecDocId(rep.id)]; if(!j) return 0; rvDecDraft[rep.id]=Object.assign({},j.c||{}); rvDecNote[rep.id]=Object.assign({},j.n||{}); return Object.keys(j.c||{}).length+Object.keys(j.n||{}).length; }
+function rvDecForget(rep){ const id=rvDecDocId(rep.id); clearTimeout(rvDraftT[id]); delete S.rvdraft[id]; delete rvDecNote[rep.id]; try{ Store.del('rvdraft',id); }catch(e){} }
+function rvDecNoteOf(rep,k){ const d=(rvDecNote[rep.id]||{})[k]; if(d!==undefined) return d; const f=(S.rvfb||{})[rvFbId(rep,k)]; return (f&&f.comment)||''; }
 const RV_DEC_TEACH={update:'right',dont:'wrong',unsure:'unsure',pass:'pass'};
 const rvDecDraft={};
 function rvDecOf(rep,k){ const d=(rvDecDraft[rep.id]||{})[k]; if(d!==undefined) return d; const f=(S.rvfb||{})[rvFbId(rep,k)]; return (f&&f.choice)||''; }
@@ -8556,38 +8658,47 @@ function rvDecKeys(rep){ return (typeof rvNotes==='function'?rvNotes(rep):[]).fi
 function rvDecSummary(c){ c=c||{}; return RV_DEC.filter(([v])=>c[v]).map(([v,l])=>c[v]+' '+l).join(', ')||'no notes'; }
 function rvDecHead(){ return '<th class="rv-dech">Your Choice<div class="rv-decsec">All in this section: '+RV_DEC.map(([v,l])=>'<button type="button" data-decsec="'+v+'">'+l+'</button>').join('')+'</div></th>'; }
 function rvDecCell(rep,k){ const v=rvDecOf(rep,k);
-  return '<span class="rv-dec" data-deck="'+esc(k)+'">'+RV_DEC.map(([val,lab])=>'<label class="rv-decb rv-decb-'+val+(v===val?' on':'')+'"><input type="checkbox" data-decv="'+val+'"'+(v===val?' checked':'')+'>'+lab+'</label>').join('')+'</span>'; }
+  return '<span class="rv-dec" data-deck="'+esc(k)+'">'+RV_DEC.map(([val,lab])=>'<label class="rv-decb rv-decb-'+val+(v===val?' on':'')+'"><input type="checkbox" data-decv="'+val+'"'+(v===val?' checked':'')+'>'+lab+'</label>').join('')+'</span>'+
+    '<input type="text" class="rv-decn" data-decn="'+esc(k)+'" value="'+esc(rvDecNoteOf(rep,k))+'" placeholder="Your note or the right fix (optional)" maxlength="300">'; }
 function rvDecBar(rep){ const n=rvDecKeys(rep).length;
-  return '<div class="rv-decbar" id="rvdecbar"><div class="rv-dectx"><b>Your choices</b> For each note, tick Update, Do Not Update, Unsure or Pass. None are required: notes left blank count as Pass, and you can send the work on to IM Review either way.</div>'+
+  return '<div class="rv-decbar" id="rvdecbar"><div class="rv-dectx"><b>Your choices</b> For each note, tick one and add a note if it helps. '+RV_DEC_HELP+' None are required: notes left blank count as Pass, and nothing waits on them. Your choices and notes are saved as you go, so you can stop and come back.</div>'+
     '<div class="rv-decrow"><span class="rv-declab">Choose for every note:</span>'+RV_DEC.map(([v,l])=>'<button type="button" class="btn sm" data-decall="'+v+'">'+l+'</button>').join('')+
     '<span class="rv-deccount" id="rvdeccount"></span><button type="button" class="btn pri sm" id="rvdecgo"'+(n?'':' disabled')+'>Submit Choices</button></div></div>'; }
 function rvDecCount(rep,box){ const K=rvDecKeys(rep), chosen=K.filter(k=>rvDecOf(rep,k)).length, el=$('#rvdeccount',box); if(el) el.textContent=chosen+' of '+K.length+' chosen'; }
 function rvDecPaint(rep,box,k){ const v=rvDecOf(rep,k); $$('[data-deck="'+k+'"] .rv-decb',box).forEach(l=>{ const on=l.querySelector('input').dataset.decv===v; l.classList.toggle('on',on); l.querySelector('input').checked=on; }); }
-function rvDecSet(rep,k,v){ (rvDecDraft[rep.id]=rvDecDraft[rep.id]||{})[k]=v; }
+function rvDecSet(rep,k,v){ (rvDecDraft[rep.id]=rvDecDraft[rep.id]||{})[k]=v; rvDecStash(rep); }
+function rvDecSetNote(rep,k,v){ (rvDecNote[rep.id]=rvDecNote[rep.id]||{})[k]=v; rvDecStash(rep); }
 async function rvDecSubmit(rep,box){
   if(S.viewAs){ toast('Viewing as someone else: choices aren’t saved'); return; }
   const K=rvDecKeys(rep), counts={update:0,dont:0,unsure:0,pass:0}, at=new Date().toISOString(), saves=[];
-  K.forEach(k=>{ const c=rvDecOf(rep,k)||'pass'; counts[c]++; const id=rvFbId(rep,k), cur=S.rvfb[id]||{}; if(cur.choice===c) return; const it=rvFbItem(rep,k);
-    S.rvfb[id]=Object.assign({},cur,{rep:rep.id,kind:rep.kind,wr:rep.wr,key:k,src:it.src||'',rule:it.rule||'',area:it.area||'',text:rvTrim(it.issue||it.note||'',220),verdict:(S.tickets[rep.ticket]&&S.tickets[rep.ticket].practice)?'pass':RV_DEC_TEACH[c],choice:c,by:S.me.name||'',at});
+  K.forEach(k=>{ const c=rvDecOf(rep,k)||'pass', note=String(rvDecNoteOf(rep,k)||'').trim().slice(0,300); counts[c]++; const id=rvFbId(rep,k), cur=S.rvfb[id]||{}; if(cur.choice===c&&(cur.comment||'')===note) return; const it=rvFbItem(rep,k);
+    S.rvfb[id]=Object.assign({},cur,{rep:rep.id,kind:rep.kind,wr:rep.wr,key:k,src:it.src||'',rule:it.rule||'',area:it.area||'',text:rvTrim(it.issue||it.note||'',220),verdict:(S.tickets[rep.ticket]&&S.tickets[rep.ticket].practice)?'pass':RV_DEC_TEACH[c],choice:c,comment:note,by:S.me.name||'',at});
     saves.push(write('rvfeedback',id,S.rvfb[id])); });
   const go=$('#rvdecgo',box); if(go) go.disabled=true;
   const r=Object.assign({},S.reviews[rep.id]||rep,{decided:{at,by:S.me.name||'',counts}}); const t=S.tickets[rep.ticket];
   if(t) saves.push(rvSave(t,r)); else S.reviews[r.id]=r;
-  await Promise.all(saves); delete rvDecDraft[rep.id];
+  await Promise.all(saves); delete rvDecDraft[rep.id]; rvDecForget(rep);
   if(t){ const x=clone(S.tickets[t.id]||t), line='AI Review choices submitted: '+rvDecSummary(counts);
     if(x.stage==='aireview'&&x.state==='active') await setSub(x,'reviewed',line); else { hist(x,line); await saveTicket(x,'Choices saved'); } }
   $('#modal-root').innerHTML=''; toast('Choices saved: '+rvDecSummary(counts)+'. Send it on to IM Review whenever you’re ready.');
+  /* Dec 2, 2026 (walkthrough): the next step showed only after a refresh; draw everything again now */
+  try{ renderAll(); }catch(e){}
   if(t&&typeof openPanel==='function') openPanel(t.id);
 }
 const _rvShowDec=rvShow;
 rvShow=function(rep){ _rvShowDec(rep); if(!rep||rep.kind==='im') return; const box=$('#modal-root .modal'); if(!box||$('#rvdecbar',box)||!rvDecKeys(rep).length) return;
+  const back=rvDecLoad(rep); if(back){ $$('[data-deck]',box).forEach(s=>rvDecPaint(rep,box,s.dataset.deck)); $$('[data-decn]',box).forEach(i=>{ i.value=rvDecNoteOf(rep,i.dataset.decn); }); }
   const first=$('.rvr h3',box); if(first) first.insertAdjacentHTML('beforebegin',rvDecBar(rep)); else return; rvDecCount(rep,box);
+  if(back) toast('Picked up where you left off: your choices and notes are back.');
+  box.addEventListener('input',e=>{ const i=e.target.closest&&e.target.closest('[data-decn]'); if(i) rvDecSetNote(rep,i.dataset.decn,i.value); });
   if(S.viewAs) $$('#rvdecbar button,.rv-dec input,.rv-decsec button',box).forEach(b=>b.disabled=true);
   box.addEventListener('change',e=>{ const i=e.target.closest('[data-decv]'); if(!i) return; const k=i.closest('[data-deck]').dataset.deck; rvDecSet(rep,k,i.checked?i.dataset.decv:''); rvDecPaint(rep,box,k); rvDecCount(rep,box); });
   box.addEventListener('click',e=>{ const a=e.target.closest('[data-decall],[data-decsec]'); if(a){ e.preventDefault(); const v=a.dataset.decall||a.dataset.decsec;
-      const scope=a.dataset.decsec?a.closest('table'):box; $$('[data-deck]',scope).forEach(s=>{ rvDecSet(rep,s.dataset.deck,v); rvDecPaint(rep,box,s.dataset.deck); }); rvDecCount(rep,box); return; }
+      const scope=a.dataset.decsec?a.closest('table'):box, all=$$('[data-deck]',scope), undo=all.length&&all.every(s=>rvDecOf(rep,s.dataset.deck)===v);   /* clicked again: clears them */
+      all.forEach(s=>{ rvDecSet(rep,s.dataset.deck,undo?'':v); rvDecPaint(rep,box,s.dataset.deck); }); rvDecCount(rep,box); return; }
     if(e.target.closest('#rvdecgo')){ e.preventDefault(); rvDecSubmit(S.reviews[rep.id]||rep,box); } });
 };
+(function(){ const st=setInterval(()=>{ if(!S.ready) return; clearInterval(st); rvDraftEnsure(); },1000); })();
 /* ---------- The comment-period file, and the Resource Library notice (Nov 20, 2026) ----------
    On the Comment Period Card, the facilitator (or staff) ticks the file that goes out for comment from the work
    request's Files. The MMS posts it on resources.mismo.org (work-products/comment/<WR>/<file>, through the MMS Robot,
@@ -10406,7 +10517,7 @@ async function cpSuggest(t){
   const list=pre=>'<div class="rv-src-l '+(pre==='cps_'?'cps-l':'cpm-l')+'">'+L.map((f,i)=>'<label class="rv-src-f"><input type="checkbox" name="'+pre+i+'"'+((pre==='cps_'?was:wasM).has(f.p)?' checked':'')+'> <span>'+esc(f.n)+'</span><em class="muted">'+esc(cpfMB(cpfBytes(f)))+'</em></label>').join('')+'</div>';
   const v=await modal({title:'Pick the Files for Comment',text:esc(t.wr)+' · MISMO staff check them and post them',ok:'Save for MISMO Staff',body:
     '<p class="muted" style="margin:0 0 8px;font-size:12.5px">Put the Comment Period (IPR) language in the files first. MISMO staff check that the files are attached and the wording looks right, post them, ask for the Resource Library entry and open the comment period.</p>'+
-    fld('Files for Comment (non-members)',list('cps_'))+fld('Member Package (if members get more)',list('cpm_'),'Leave blank if members get the same files.')+
+    fld('Files for Comment: Everyone (members and non-members)',list('cps_'),'Most work products: everyone gets these same files.')+'<details class="fv-mem"'+(wasM.size?' open':'')+'><summary>Do members get more than this? Add a member package</summary>'+fld('Member Package (members only)',list('cpm_'),'Only if members get extra files, like members-only YAML. Leave blank if members get the same files.')+'</details>'+
     (typeof WP_CATS!=='undefined'?fld('Find a Work Product Category',sel('cat',WP_CATS.map(c=>c[0]),(typeof wpCatOk==='function'&&wpCatOk(D.category)?D.category:(typeof wpCatOf==='function'&&wpCatOf(t))||(typeof wpCatGuess==='function'?wpCatGuess(t):''))),'The website lists it under this category, and its Resource Library entry goes in this folder (CN-109).'):fld('Resource Library Category',inp('cat',D.category||'','Reference Models, Guides, …'),'Where the entry should go in the Resource Library.'))+fld('Note for MISMO Staff',ta('note',D.note||''))});
   if(!v) return; const pick=pre=>L.filter((f,i)=>v[pre+i]===true).map(f=>({n:f.n,p:f.p,sz:f.sz||''}));
   const list1=pick('cps_'), mem=pick('cpm_'); if(!list1.length) return toast('Tick at least one file for comment');
@@ -10951,6 +11062,240 @@ document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==
     close:()=>{ const m=$('#modal-root .modal'); if(!m) return; const c=$('[data-m=cancel],[data-m=keep]',m); if(c) c.click(); else $('#modal-root').innerHTML=''; }
   });
 })();
+/* ---------- Check a combined Reference Model change list (Dec 2, 2026: walkthrough) ----------
+   Erin combines the Reference Model changes from several work requests into one clean list before it goes to Chris.
+   On the Review Desk, Erin and MISMO staff can upload that list (an Excel file on the IM Submission Form's Reference
+   Model Changes layout) and run the Reference Model QC on it. The report shows the same way, with Download for Excel
+   and Upload from Excel; it isn't attached to any work request and nothing is sent to IM. */
+function rmcCan(){ const w=(typeof viewer==='function'&&viewer())||S.me; return !!(S.canWrite&&!S.viewAs&&(S.isStaff||isRole('imawg',w))); }
+function rmcRun(){ if(!rmcCan()) return; const root=$('#modal-root');
+  root.innerHTML='<div class="modal"><div class="box rv-box"><header><div class="rv-kick">Review Desk</div><h3>Check a Combined Reference Model Change List</h3><p>For the clean, combined list of Reference Model changes before it goes to IM: one Excel file laid out like the IM Submission Form’s Reference Model Changes tab (tracked changes accepted, struck-through text removed). It runs the same Reference Model QC as on a work request. It isn’t attached to a work request, and nothing is sent to IM.</p></header><div class="bd">'+
+    '<label class="rv-drop" id="rvdrop"><input type="file" id="rvf" accept=".xlsx,.xlsm"><span class="rv-di">'+whIc('box')+'</span><b>Choose the combined list</b><span id="rvfl">or drop it here</span></label><div id="rvout"></div></div>'+
+    '<footer><button class="btn" data-m="cancel" type="button">Close</button><button class="btn pri" id="rvgo" type="button" disabled>Run Reference Model QC</button></footer></div></div>';
+  const box=$('.modal',root), inp=$('#rvf',box), go=$('#rvgo',box), out=$('#rvout',box), drop=$('#rvdrop',box); let file=null;
+  const setF=L=>{ file=L&&L[0]||null; delete box.dataset.struckok; go.textContent='Run Reference Model QC'; $('#rvfl',box).textContent=file?file.name:'or drop it here'; go.disabled=!file; drop.classList.toggle('has',!!file); };
+  inp.onchange=()=>setF(inp.files);
+  ['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{ e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{ e.preventDefault(); drop.classList.remove('over'); if(ev==='drop'&&e.dataTransfer) setF(e.dataTransfer.files); }));
+  $('[data-m=cancel]',box).onclick=()=>root.innerHTML='';
+  const prog=rvProgNew(); const say=(m,cls)=>{ if(cls){ rvProgStop(prog); out.innerHTML='<div class="banner '+cls+'">'+m+'</div>'; } else rvProgSay(out,prog,m); };
+  go.onclick=async()=>{ if(!file) return; go.disabled=true; inp.disabled=true;
+    try{ say('Reading '+esc(file.name)+'…'); const x=await rvReadFile(file); if(x.kind!=='excel') throw new Error('Choose an Excel file.');
+      const stk=(x.sheets||[]).filter(sh=>sh.struck); if(stk.length&&!box.dataset.struckok){ box.dataset.struckok='1'; go.disabled=false; inp.disabled=false; go.textContent='Run It Anyway';
+        say('<b>This list has struck-through text</b> ('+stk.map(sh=>sh.struckRows+' row'+(sh.struckRows===1?'':'s')+' on '+esc(sh.name)).join(', ')+'). The check reads it as part of the row. Remove it first, or run it anyway.','warn'); return; }
+      const t={id:'combined',uid:'combined',wr:'Combined List',name:file.name.replace(/\.[^.]+$/,''),stage:'im',workgroup:'',dates:{},links:{}};
+      const ctx={t,boiler:'',note:''}; rvFbEnsure();
+      say('Loading the current MISMO Reference Model…'); const R=await rmLoad();
+      say('Checking the Reference Model rows'+(R?' against the '+esc(R.label):'')+'…'); const r=rvImChecks(x,ctx); let findings=r.out.concat(rvRmChecks(r.P)); if(typeof rvLinkDedupe==='function') findings=rvLinkDedupe(findings,ctx);
+      ctx.P=r.P; ctx.formStats={rows:r.P.rows.length}; ctx.rm=R?R.label:''; const ai=await rvAiIm(r.P,ctx,m=>say(esc(m)));
+      findings=rvApplyFeedback(findings); const rep=rvBuildReport('im',t,[x],findings,ai,ctx); rep.combined=true; rvProgStop(prog);
+      S.reviews=S.reviews||{}; S.reviews[rep.id]=rep; root.innerHTML=''; rvShow(rep);
+    }catch(e){ say(esc((e&&e.message)||'The check didn’t finish. Try again.'),'bad'); go.disabled=false; inp.disabled=false; } }; }
+const _wireMainRMC=wireMain;
+wireMain=function(m){ _wireMainRMC(m); if(S.view!=='reviews'||!rmcCan()) return; const acts=$('.pagehead .acts',m); if(!acts||$('[data-rmc]',acts)) return;
+  acts.insertAdjacentHTML('afterbegin','<button type="button" class="btn sm" data-rmc="1" title="Run the Reference Model QC on a combined list of Reference Model changes before it goes to IM">Check a Combined Reference Model List</button>'); };
+document.addEventListener('click',e=>{ const b=e.target&&e.target.closest&&e.target.closest('[data-rmc]'); if(!b) return; e.preventDefault(); rmcRun(); });
+/* ---------- Editor Review goes back to Erin (Dec 2, 2026: MMS walkthrough) ----------
+   The AI Review was meant to replace the editor's pass, but it reviews too much and it isn't ready to be required, so
+   for now facilitators send the work to Erin for the editor and readiness review, the way it worked before:
+   - Build the Work Product: "Send to Erin for Editor Review" (no file link to paste: Erin reads the files on the Files
+     tab; an optional note to Erin). The stage is called Editor Review.
+   - Erin (the IM/AWG facilitator) or MISMO staff: "Ready for IM: Send Back" or "Updates Needed: Send Back" (with what to
+     change). The facilitator is emailed either way.
+   - The facilitator then sends it to IM Review (never held back), or makes the updates and sends it back to Erin.
+   - The AI Review stays behind the scenes: only Erin and MISMO staff see Run AI Review, while Erin and Jonna work out
+     what it should check. Facilitators no longer see it. The Reference Model QC is unchanged.
+   Data: t.ed {status:'with-erin'|'updates'|'ready', round, sentAt, sentBy, note, doneAt, doneBy, result}. */
+function edIsEditor(){ const w=(typeof viewer==='function'&&viewer())||S.me; return !!(S.isStaff||isRole('imawg',w)); }
+function edEditors(){ return (typeof peopleFor==='function'?peopleFor('imawg'):[]).filter(p=>p&&p.name); }
+function edEditorName(){ const E=edEditors(); return E.length?firstName(E[0].name):'Erin'; }
+function edLink(t){ return 'https://resources.mismo.org/mms/#wr='+encodeURIComponent(t.id); }
+
+/* the facilitator sends it */
+async function edSend(t0){ const t=S.tickets[t0.id]||t0, nm=edEditorName(), again=t.stage==='aireview';
+  const files=(typeof ssFor==='function'?((ssFor(t)||{}).files||[]):[]).filter(f=>f&&!f.gone).slice().sort((a,b)=>String(b.u||'').localeCompare(String(a.u||''))).slice(0,8);
+  const v=await modal({title:(again?'Send Back to ':'Send to ')+nm+' for Editor Review',text:esc(t.wr+' '+t.name),ok:'Send to '+nm,
+    body:'<p style="margin:0 0 8px;font-size:13.5px">'+esc(nm)+' reviews the work product files on the Files tab for editing and readiness, then sends it back to you with anything to change. Make sure the latest files are on the Files tab first.</p>'+
+      (files.length?'<div class="ed-files"><b>On the Files tab now</b><ul>'+files.map(f=>'<li>'+esc(f.n)+'</li>').join('')+'</ul></div>':'<p class="banner warn" style="margin:0 0 8px">There are no files on the Files tab yet. Add them there first so '+esc(nm)+' can review them.</p>')+
+      fld('Note for '+nm,ta('note','',again?'What you changed (optional)':'Anything '+nm+' should know (optional)'),'Goes to '+esc(nm)+' with the request.')});
+  if(!v) return; const now=new Date().toISOString(), by=(S.me&&S.me.name)||'';
+  const ed={status:'with-erin',round:((t.ed&&t.ed.round)||0)+1,sentAt:now,sentBy:by,note:(v.note||'').trim()};
+  let nt;
+  if(again){ nt=await setSub(t,'',(ed.round>1?'Sent back to ':'Sent to ')+nm+' for editor review',{ed},ed.note); }
+  else { const x=clone(t); x.ed=ed; nt=await move(x,'aireview',{text:'Sent to '+nm+' for editor and readiness review',note:ed.note}); }
+  if(!nt) return;
+  const to=edEditors().map(p=>emailOf(p.name)).filter(Boolean);
+  if(to.length&&!edEditors().some(p=>sameName(p.name,by))) queueMail({to,subject:t.wr+' '+t.name+': ready for editor review',
+    body:by+' sent '+t.name+' ('+t.wr+(t.workgroup?', '+t.workgroup:'')+') for the editor and readiness review'+(ed.round>1?' again (round '+ed.round+')':'')+'.'+(ed.note?'\n\nTheir note: '+ed.note:'')+'\n\nThe files are on the Files tab. When you’re done, press Ready for IM or Updates Needed on the work request:\n'+edLink(t),
+    ticket:t.id,kind:'stage',key:t.id+'-ed-'+ed.round});
+  toast('Sent to '+nm+'. You’ll get an email when '+nm+' sends it back.'); }
+
+/* Erin sends it back */
+async function edBack(t0,result){ const t=S.tickets[t0.id]||t0; if(!edIsEditor()) return; const up=result==='updates';
+  const v=await modal({title:up?'Updates Needed':'Ready for IM',text:esc(t.wr+' '+t.name)+' · back to '+esc(t.facilitator||'the facilitator'),ok:'Send Back',
+    body:up?fld('What Needs Updating',ta('note','','What to change. If you marked up the files, say where they are (for example, on the Files tab).'),'The facilitator gets this by email.')
+      :fld('Note to the Facilitator',ta('note','','Optional'),'They can send it on to IM Review.'),
+    validate:x=>up&&!String(x.note||'').trim()?'Say what needs updating':''});
+  if(!v) return; const now=new Date().toISOString(), by=(S.me&&S.me.name)||'', note=(v.note||'').trim();
+  const ed=Object.assign({},t.ed||{round:1},{status:up?'updates':'ready',doneAt:now,doneBy:by,result:note});
+  const ai=Object.assign({},t.ai,{status:up?'Updates Needed':'Passed'});
+  await setSub(t,up?'updates':'reviewed',up?'Editor review: updates needed':'Editor review done: ready for IM',{ed,ai},note);
+  const fe=emailOf(t.facilitator);
+  if(fe&&!sameName(t.facilitator,by)) queueMail({to:[fe],subject:t.wr+' '+t.name+': '+(up?'updates needed from the editor review':'editor review done, ready for IM'),
+    body:(up?by+' reviewed '+t.name+' and asked for updates:\n\n'+note+'\n\nMake the updates, then send it back to '+firstName(by)+' or on to IM Review from the work request.':by+' finished the editor and readiness review of '+t.name+'. It’s ready to send to IM Review.'+(note?'\n\n'+note:''))+'\n\n'+edLink(t),
+    ticket:t.id,kind:'stage',key:t.id+'-ed-'+(ed.round||1)+'-'+ed.status});
+  toast(up?'Sent back for updates':'Sent back: ready for IM'); }
+
+/* who it's waiting on */
+const _whoseMoveED=whoseMove;
+whoseMove=function(t){ if(t&&t.stage==='aireview'&&t.state==='active'&&t.ed){ const E=t.ed, nm=edEditorName();
+    if(E.status==='with-erin') return {role:'imawg',label:'Editor Review',text:nm+': do the editor and readiness review, then send it back (Ready for IM, or Updates Needed)'};
+    if(E.status==='updates') return {role:'facilitator',label:'Facilitator',text:'Make the updates '+nm+' asked for, then send it back to '+nm+' or on to IM Review'};
+    if(E.status==='ready') return {role:'facilitator',label:'Facilitator',text:nm+' finished the editor review: send it to IM Review'}; }
+  const w=_whoseMoveED(t);
+  if(w&&t&&t.stage==='work'&&w.text) return Object.assign({},w,{text:w.text.replace(/submit for AI Review/i,'send it to '+edEditorName()+' for editor review')});
+  return w; };
+
+/* the buttons */
+const _stageActionsED=stageActions;
+stageActions=function(t){ let A=_stageActionsED(t); if(!t||t.state!=='active') return A; const ed=edIsEditor(), nm=edEditorName();
+  if(t.stage==='work') A=A.map(a=>/^Submit for AI Review/.test(a.label||'')?Object.assign({},a,{label:a.label.replace(/^Submit for AI Review/,'Send to '+nm+' for Editor Review'),fn:()=>edSend(t)}):a);
+  if(t.stage==='aireview'){ const E=t.ed||{};
+    A=A.filter(a=>!/^(Run AI Review|Make Updates First|Resubmit for AI Review)/.test(a.label||''));
+    A=A.map(a=>/^Send to IM Review/.test(a.label||'')?Object.assign({},a,{cls:E.status==='ready'||!t.ed?'pri':''}):a);
+    const lead=[];
+    if(ed&&E.status==='with-erin') lead.push({label:'Ready for IM: Send Back →',fn:()=>edBack(t,'ready'),cls:'pri'},{label:'Updates Needed: Send Back',fn:()=>edBack(t,'updates')});
+    if(E.status==='updates'||!t.ed) lead.push({label:'Send '+(t.ed?'Back ':'')+'to '+nm+' for Editor Review',fn:()=>edSend(t),cls:E.status==='updates'?'pri':''});
+    if(lead.length) A=lead.concat(A.map(a=>lead.some(l=>l.cls==='pri')&&a.cls==='pri'?Object.assign({},a,{cls:''}):a));
+    if(ed) A.push({label:'Run AI Review ('+(S.isStaff&&!isRole('imawg',S.me)?'staff':'for you')+')',fn:()=>rvRun(t,'editor'),cls:'ghost'}); }
+  return A; };
+
+/* Erin running the AI Review for herself doesn't send the work back to the facilitator */
+const _setSubED=setSub;
+setSub=async function(t0,sub,text,patch,note){ const cur=S.tickets[t0&&t0.id]||t0;
+  if(cur&&cur.stage==='aireview'&&cur.ed&&cur.ed.status==='with-erin'&&sub==='reviewed'&&/^AI Review/.test(text||'')&&!(patch&&patch.ed)){ const x=clone(t0); hist(x,text); return saveTicket(x,text,clone(cur)); }
+  return _setSubED(t0,sub,text,patch,note); };
+
+/* the Reviews tab and the Overview: facilitators don't see Run AI Review any more */
+const _renderPanelED=renderPanel;
+renderPanel=function(){ _renderPanelED(); if(edIsEditor()||!S.panel||String(S.panel).startsWith('arch:')) return; const P=$('#panel'); if(!P) return;
+  $$('[data-rvrun="editor"]',P).forEach(b=>{ if(b.classList.contains('rv-none')) b.remove(); else b.remove(); });
+  $$('.rv-card.rv-none',P).forEach(c=>{ if(/AI Review/.test(c.textContent||'')) c.remove(); });
+  const why=$('.rv-tab .rv-why',P); if(why) why.innerHTML='<b>Editor Review</b>: '+esc(edEditorName())+' reviews your work product files for editing and readiness before IM. Send it from the work request. <b>Reference Model QC</b> is only for submissions with Reference Model changes: it reads the Reference Model Changes on the IM Submission Form the way IM does and sends it to IM. No Reference Model changes? Click <b>No Reference Model Changes: Send to IM</b>.';
+  $$('.rv-latest',P).forEach(s=>{ if(!$('.rv-card',s)) s.remove(); }); };
+/* ---------- Facilitator View (Dec 2, 2026: MMS walkthrough with the facilitators) ----------
+   "There's so much to read that I don't know what I'm supposed to focus on." The Overview becomes the Facilitator View
+   for facilitators, and each person decides what it shows:
+   - Customize This View: every section on the Overview (and the leaders and dates in the top band) can be shown,
+     collapsed to its heading, or hidden. Saved with the person (prefs/<email>, view.secs), so it holds on every work
+     request and every computer.
+   - What's needed now always shows: a section with something to do (a button, a box to tick) is shown open and moved up
+     under the next step, even if the person hid it, with a "Needed now" mark. Nothing is ever removed from the MMS:
+     every tab and every section is still there for staff and for anyone who opens it.
+   - Your Steps: at the comment period and at the final files, the facilitator's steps in order, each ticked off as it's
+     done, with its button.
+   - Long explanations sit behind More Info, and the reference tabs (Details, Key Dates, Links) say they're reference only.
+   Facilitators who haven't customized start with Progress over Time and Latest Activity collapsed and the Links box
+   hidden (it repeats the Links tab), the closest thing to their old Smartsheet view. Staff see the Overview as before
+   unless they customize it themselves. */
+const FV_DEF_FAC={'progress-over-time':'collapse','latest-activity':'collapse','links':'hide'};
+const FV_FIXED=[['header-leaders','Chairs and Leaders (top band)'],['header-dates','Key Date and Next Meeting (top band)'],['facts','Work Request Facts (workgroup, dates, size)']];
+const fvSlug=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,50);
+S.fvOpen=S.fvOpen||{};
+function fvLens(){ return typeof soLens==='function'?!soLens():!S.isStaff; }
+function fvWho(){ const v=(typeof viewer==='function'&&viewer())||S.me||{}; return v; }
+function fvEmail(){ const v=fvWho(); return String(v.email||(!S.viewAs&&S.me&&S.me.email)||'').toLowerCase(); }
+function fvSaved(){ try{ if(typeof prefEnsure==='function') prefEnsure(); }catch(e){} const em=fvEmail(); const p=em&&S.prefs&&S.prefs[prefKey(em)]; return p&&p.view&&p.view.secs?p.view.secs:null; }
+function fvModes(){ return fvSaved()||(fvLens()?FV_DEF_FAC:{}); }
+function fvTitle(sec){ const h=sec.querySelector(':scope > h4'); if(!h) return ''; let s='';
+  h.childNodes.forEach(n=>{ if(n.nodeType===3) s+=n.textContent; else if(n.nodeType===1&&!n.classList.contains('sp')&&!n.classList.contains('fv-tag')&&n.tagName!=='BUTTON'&&n.tagName!=='LABEL') s+=n.textContent; });
+  return s.replace(/\s+/g,' ').trim(); }
+/* something to do in it: a button that isn't just a link to another tab, or a box to tick */
+function fvNeeded(sec){ if(sec.classList.contains('need')) return true;
+  return !!sec.querySelector('button.btn:not(.ghost):not([disabled]):not([data-ptab]):not([data-fvmore]), input[type=checkbox]:not([disabled]), .need'); }
+
+/* ---------- Your Steps ---------- */
+function fvSteps(t){ if(!t||t.state!=='active'||!fvLens()) return ''; const who=fvWho(); if(!sameName(t.facilitator,who&&who.name)) return '';
+  const id=esc(t.id); let st=null;
+  const files=(typeof cpfFiles==='function'?cpfFiles(t):[]).length;
+  if(t.stage==='gc-comment'||(t.stage==='comment'&&t.sub==='setup'&&!(t.cpFile&&t.cpFile.url))){
+    const picked=typeof cpSuggested==='function'&&!!cpSuggested(t), card=!!String((((t.cpDraft||{}).card)||{}).text||'').trim()||!!String((t.cpCard||{}).text||'').trim();
+    st={title:'Your Steps for the Comment Period',items:[
+      ['Put the Comment Period (IPR) language in your work product files',files>0||picked,''],
+      ['Add them on the Files tab',files>0||picked,'<button type="button" class="btn sm" data-fvfiles="1">Open Files</button>'],
+      ['Pick the files for comment',picked,'<button type="button" class="btn sm" data-cpsuggest="'+id+'">'+(picked?'Change the Files':'Pick the Files')+'</button>'],
+      ['Draft the card: the AI writes two or three sentences, and you keep them or edit them',card,'<button type="button" class="btn sm" data-cpedit="'+id+'">'+(card?'Edit the Card':'Draft the Card')+'</button>']],
+      after:'Then MISMO staff check the files and the card, post them and open the comment period.'};
+  } else if(typeof CR_STAGES!=='undefined'&&CR_STAGES.includes(t.stage)&&!t.finalFiles&&!(t.dates&&t.dates.published)){
+    const lab=typeof crLabel==='function'?crLabel(t):'the license';
+    st={title:'Your Steps for the Final Files',items:[
+      ['Put the '+lab+' license language in the work product files, in place of the Comment Period language',false,''],
+      ['Add them on the Files tab',false,'<button type="button" class="btn sm" data-fvfiles="1">Open Files</button>'],
+      ['Choose the Final Files',false,'<button type="button" class="btn sm" data-crfile="'+id+'">Choose the Final Files</button>']],
+      after:'The MMS checks each file for the license language, and MISMO staff publish them.'};
+  }
+  if(!st) return '';
+  const first=st.items.findIndex(x=>!x[1]); if(first<0) return '';
+  st.short=/Final/.test(st.title)?'Get the final files ready':'Get the files and the card ready for comment';
+  return '<div class="fv-steps" data-short="'+esc(st.short)+'"><h5>'+esc(st.title)+'</h5><ol>'+st.items.map(([l,done,btn],i)=>'<li class="'+(done?'done':i===first?'now':'')+'"><span class="fv-n">'+(done?'✓':i+1)+'</span><span class="fv-l">'+esc(l)+'</span>'+(!done&&btn?'<span class="fv-b">'+btn.replace(/class="btn sm"/,'class="btn sm'+(i===first?' pri':'')+'"')+'</span>':'')+'</li>').join('')+'</ol><p class="fv-after">'+esc(st.after)+'</p></div>'; }
+
+/* ---------- putting it on the work request ---------- */
+function fvApply(P,t){ const pb=$('.pb',P), ov=pb&&$('[data-wtab="over"]',pb); if(!ov||ov.dataset.fv) return; ov.dataset.fv='1';
+  const lens=fvLens(), modes=fvModes(), saved=!!fvSaved();
+  const tab=$('.wh-tabs [data-ptab="over"] span',pb); if(tab&&lens) tab.textContent='Facilitator View';
+  /* the top band */
+  const W=$('.wh',pb);
+  if(W){ if(modes['header-leaders']==='hide') $$('.wh-people > :not(.wh-fac)',W).forEach(x=>x.hidden=true); if(modes['header-dates']==='hide'){ const d=$('.wh-dates',W); if(d) d.hidden=true; } }
+  const lead=$('.wh-lead-in',ov);
+  const facts=lead&&$('.wh-facts',lead); if(facts&&modes.facts&&modes.facts!=='show') facts.hidden=true;
+  /* Your Steps, under the next step */
+  const steps=fvSteps(t); if(steps&&lead){ const nb=$('.actbar .next > b',lead); const sh=(/data-short="([^"]*)"/.exec(steps)||[])[1]; if(nb&&sh) nb.textContent=sh.replace(/&amp;/g,'&')+': your steps are below, in order'; const ab=$('.actbar',lead); const w=document.createElement('div'); w.innerHTML=steps; ab&&ab.nextSibling?lead.insertBefore(w.firstChild,ab.nextSibling):lead.appendChild(w.firstChild); }
+  /* the sections */
+  const secs=[...ov.children].filter(el=>el.classList&&el.classList.contains('psec')&&!el.classList.contains('wh-lead-in'));
+  const hidden=[], needed=[];
+  secs.forEach(sec=>{ const title=fvTitle(sec), key=fvSlug(title); if(!key) return; sec.dataset.fv=key; sec.dataset.fvt=title;
+    const want=modes[key]||'show', need=fvNeeded(sec);
+    if(need&&lens) needed.push(sec);
+    if(need&&want!=='show'){ const h=$(':scope > h4',sec); if(h) h.insertAdjacentHTML('afterbegin','<span class="fv-tag">Needed now</span>'); return; }
+    if(want==='hide'){ sec.hidden=true; hidden.push(title); return; }
+    if(want==='collapse'){ sec.classList.add('fv-col'); if(S.fvOpen[key]) sec.classList.add('fv-open'); const h=$(':scope > h4',sec); if(h){ h.setAttribute('role','button'); h.tabIndex=0; h.title='Show or hide this section'; } } });
+  /* what's needed now goes right under the next step, in the order it's done */
+  if(needed.length&&lead){ let at=lead; needed.forEach(s=>{ at.after(s); at=s; }); }
+  /* long explanations behind More Info (facilitators) */
+  if(lens) $$('.psec p.muted, .psec p.cr-note, .psec p.cp-staffline, .psec .rl-note',ov).forEach(p=>{ if(p.dataset.fvm||p.closest('.fv-steps')||(p.textContent||'').trim().length<150||p.querySelector('button,input,select,textarea')) return;
+    p.dataset.fvm='1'; p.hidden=true; p.insertAdjacentHTML('beforebegin','<button type="button" class="btn sm ghost fv-more" data-fvmore="1" aria-expanded="false">More Info</button>'); });
+  /* the foot: what's hidden, and Customize */
+  ov.insertAdjacentHTML('beforeend','<div class="psec full fv-foot"><span>'+(hidden.length?'Hidden on your view: '+esc(hidden.join(', '))+'. ':'')+(saved?'This is your view.':lens?'Some sections start collapsed. Make it yours:':'Choose what this view shows:')+'</span><button type="button" class="btn sm" data-fvcust="1">Customize This View</button></div>');
+  /* reference-only tabs */
+  if(lens) ['det','dates','links'].forEach(k=>{ const w=$('[data-wtab="'+k+'"]',pb); if(w&&!$('.fv-ref',w)) w.insertAdjacentHTML('afterbegin','<p class="psec full fv-ref">For reference. You don’t need to fill anything in here: your steps are on the Facilitator View.</p>'); });
+}
+const _renderPanelFV=renderPanel;
+renderPanel=function(){ _renderPanelFV(); if(!S.panel||String(S.panel).startsWith('arch:')) return; const t=S.tickets[S.panel]; const P=$('#panel'); if(t&&P) try{ fvApply(P,t); }catch(e){ console.warn('facilitator view',e); } };
+
+/* ---------- Customize This View ---------- */
+async function fvCustomize(){ if(S.viewAs) return toast('This is '+firstName(S.viewAs)+'’s view. Open as Myself to customize your own.');
+  const em=fvEmail(); if(!em) return toast('Your email isn’t on file, so your view can’t be saved');
+  const P=$('#panel'), ov=P&&$('[data-wtab="over"]',P); const modes=fvModes();
+  const rows=[...FV_FIXED]; const seen=new Set(rows.map(r=>r[0]));
+  if(ov) $$('[data-fv]',ov).forEach(s=>{ const k=s.dataset.fv; if(k&&k!=='1'&&!seen.has(k)){ seen.add(k); rows.push([k,s.dataset.fvt||k]); } });
+  Object.keys(modes).forEach(k=>{ if(!seen.has(k)){ seen.add(k); rows.push([k,k.replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase())]); } });
+  const opt=(k,v)=>{ const top=k.startsWith('header-')||k==='facts'; const O=top?[['show','Show'],['hide','Hide']]:[['show','Show'],['collapse','Collapse'],['hide','Hide']];
+    return '<select name="fv_'+esc(k)+'">'+O.map(([a,b])=>'<option value="'+a+'"'+((v||'show')===a?' selected':'')+'>'+b+'</option>').join('')+'</select>'; };
+  const v=await modal({title:'Customize This View',text:'Choose what you see on the '+(fvLens()?'Facilitator View':'Overview')+'. It holds on every work request. Anything you need to do still shows when it’s needed, and every tab stays as it is.',ok:'Save My View',
+    body:'<div class="fv-rows">'+rows.map(([k,l])=>'<label class="fv-row"><span>'+esc(l)+'</span>'+opt(k,modes[k])+'</label>').join('')+'</div>'+
+      '<p class="muted" style="margin:10px 0 0;font-size:12.5px">Collapse keeps the heading, and a click opens it. Sections that only appear at certain steps keep your choice when they come back.</p>'});
+  if(!v) return; const secs={}; rows.forEach(([k])=>{ const m=v['fv_'+k]; if(m&&m!=='show') secs[k]=m; });
+  rows.forEach(([k])=>{ if(!(k in secs)&&FV_DEF_FAC[k]) secs[k]='show'; });   /* a default they switched back on stays on */
+  const key=prefKey(em), cur=clone((S.prefs&&S.prefs[key])||{email:em,name:S.me.name||''});
+  const doc=Object.assign(cur,{view:{secs,at:new Date().toISOString()}}); S.prefs[key]=doc; await write('prefs',key,doc);
+  toast('Saved. This is your view on every work request.'); renderPanel(); }
+
+document.addEventListener('click',e=>{ const el=e.target; if(!el||!el.closest) return;
+  const c=el.closest('[data-fvcust]'); if(c){ e.preventDefault(); fvCustomize(); return; }
+  const m=el.closest('[data-fvmore]'); if(m){ e.preventDefault(); const p=m.nextElementSibling; if(p){ p.hidden=!p.hidden; m.setAttribute('aria-expanded',String(!p.hidden)); m.textContent=p.hidden?'More Info':'Less Info'; } return; }
+  const f=el.closest('[data-fvfiles]'); if(f){ e.preventDefault(); const b=$('#panel .wh-tabs [data-ptab="files"]'); if(b) b.click(); return; }
+  const h=el.closest('.fv-col > h4'); if(h&&!el.closest('button,a,input,select,label')){ const s=h.parentElement, k=s.dataset.fv; s.classList.toggle('fv-open'); S.fvOpen[k]=s.classList.contains('fv-open'); } });
+document.addEventListener('keydown',e=>{ if(e.key!=='Enter'&&e.key!==' ') return; const h=e.target&&e.target.closest&&e.target.closest('.fv-col > h4'); if(!h||e.target!==h) return; e.preventDefault(); h.click(); });
 /* ---------- Tour mode: what the Work Request Journey drives (Nov 27, 2026) ----------
    resources.mismo.org/mms/journey/ frames this MMS with made-up practice data (mms-door.js opens no door to the relay,
    so nothing real is read, saved or sent). The journey page loads each step's data and person here, moves to the view,
@@ -11211,7 +11556,7 @@ async function boot(){
   const startAuto=()=>{ if(S.autoOn||S.partial||!S.ready||S.tour) return;   /* the tour shows practice data: nothing runs on its own */ S.autoOn=true; runAutomations(); setInterval(runAutomations,5*60000); hubSync(); setInterval(hubSync,5*60000); electionsSync(); };
   const timer=setTimeout(()=>{ if(!S.ready){ S.partial=!S.loaded.tickets; S.loaded.tickets=S.loaded.config=true; done(); partialBanner(); } },12000);
   Store.sub('tickets',o=>{ noteVersions(o); S.tickets=tidyImported(o); S.loaded.tickets=true; clearTimeout(timer); if(S.partial){ S.partial=false; partialBanner(); } done(); startAuto(); });
-  Store.sub('config',o=>{ if(o.process&&o.process.presets){ S.process=o.process; Object.values(o.process.presets).forEach(pr=>(pr.stages||[]).forEach(s=>{ if(/^(gc-comment|gc-publish)$/.test(s.key)&&/^\S+ Approval to (Comment|Publish)$/.test(s.name||'')) s.name=s.name.replace(/^\S+ /,'Governance '); })); } if(o.people&&o.people.roles) S.people=o.people; if(o.notify) S.notify=Object.assign(clone(DEFAULT_NOTIFY),o.notify); if(o.leaders&&o.leaders.list&&(!S.leaderSnap||(o.leaders.at||'')>=(S.leaderSnap.at||''))) S.leaderSnap=o.leaders; if(o.digest) S.digestCfg=o.digest; if(o.digestLog) S.digestLog=o.digestLog; if(o.feed) S.feedState=o.feed; S.cfgDocs=o; S.loaded.config=true; done(); });
+  Store.sub('config',o=>{ if(o.process&&o.process.presets){ S.process=o.process; Object.values(o.process.presets).forEach(pr=>(pr.stages||[]).forEach(s=>{ if(/^(gc-comment|gc-publish)$/.test(s.key)&&/^\S+ Approval to (Comment|Publish)$/.test(s.name||'')) s.name=s.name.replace(/^\S+ /,'Governance '); if(s.key==='aireview'&&/^AI Review$/i.test(s.name||'')) s.name='Editor Review';   /* Dec 2, 2026 */ })); } if(o.people&&o.people.roles) S.people=o.people; if(o.notify) S.notify=Object.assign(clone(DEFAULT_NOTIFY),o.notify); if(o.leaders&&o.leaders.list&&(!S.leaderSnap||(o.leaders.at||'')>=(S.leaderSnap.at||''))) S.leaderSnap=o.leaders; if(o.digest) S.digestCfg=o.digest; if(o.digestLog) S.digestLog=o.digestLog; if(o.feed) S.feedState=o.feed; S.cfgDocs=o; S.loaded.config=true; done(); });
   Store.sub('cstatus',o=>{ S.cstat=o||{}; if(S.ready&&(S.view==='comment'||S.panel)) renderAll(); });
   Store.sub('outbox',o=>{ S.outbox=o; if(S.ready) counts(); if(S.ready&&S.view==='outbox') renderAll(); });
   Store.sub('arch',o=>{ S.arch=o; if(S.ready){ counts(); if(['arch','mine','home'].includes(S.view)) renderAll(); } });
