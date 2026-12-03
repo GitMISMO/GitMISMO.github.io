@@ -2247,7 +2247,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-12-02T23:31:44Z',fp:'0eb5be29'};
+window.__mmsBuild={at:'2026-12-03T20:28:59Z',fp:'7ca73470'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -7692,6 +7692,7 @@ const HELP_TOPICS={
      'The workgroup builds the work product (In Work), then the facilitator sends it to Erin for the editor review.',
      'Erin reviews it for editing and readiness and sends it back with anything to fix before IM.',
      'IM reviews it. If IM approves, it goes to AWG by itself. If IM sends it back, it returns to the facilitator.',
+     'Found a correction while IM is reviewing? Press Resubmit to IM, say what changed, then send the updated version the usual way. IM sees it as a resubmission.',
      'AWG reviews it. If AWG approves, the MMS recommends a license designation and sends it to Jonna to approve.',
      'Governance approves it for comment, it is posted for public comment, then Governance approves it to publish and it is released.'],
     ['Everyone can see everything. Your role decides which buttons you get.','If something is waiting on you, it is in My Queue and in your daily digest email.'],
@@ -11203,6 +11204,8 @@ whoseMove=function(t){ if(t&&t.stage==='aireview'&&t.state==='active'&&t.ed){ co
     if(E.status==='with-erin') return {role:'imawg',label:'Editor Review',text:nm+': do the editor and readiness review, then send it back (Ready for IM, or Updates Needed)'};
     if(E.status==='updates') return {role:'facilitator',label:'Facilitator',text:'Make the updates '+nm+' asked for, then send it back to '+nm+' or on to IM Review'};
     if(E.status==='ready') return {role:'facilitator',label:'Facilitator',text:nm+' finished the editor review: send it to IM Review'}; }
+  /* work that reached this step before the editor review came back (or a practice one): no AI Review wording */
+  if(t&&t.stage==='aireview'&&t.state==='active'&&!t.ed) return {role:'facilitator',label:'Facilitator',text:'Send it to '+edEditorName()+' for editor review, or on to IM Review'};
   const w=_whoseMoveED(t);
   if(w&&t&&t.stage==='work'&&w.text) return Object.assign({},w,{text:w.text.replace(/submit for AI Review/i,'send it to '+edEditorName()+' for editor review')});
   return w; };
@@ -11234,6 +11237,56 @@ renderPanel=function(){ _renderPanelED(); if(edIsEditor()||!S.panel||String(S.pa
   $$('.rv-card.rv-none',P).forEach(c=>{ if(/AI Review/.test(c.textContent||'')) c.remove(); });
   const why=$('.rv-tab .rv-why',P); if(why) why.innerHTML='<b>Editor Review</b>: '+esc(edEditorName())+' reviews your work product files for editing and readiness before IM. Send it from the work request. <b>Reference Model QC</b> is only for submissions with Reference Model changes: it reads the Reference Model Changes on the IM Submission Form the way IM does and sends it to IM. No Reference Model changes? Click <b>No Reference Model Changes: Send to IM</b>.';
   $$('.rv-latest',P).forEach(s=>{ if(!$('.rv-card',s)) s.remove(); }); };
+/* ---------- Resubmit to IM while IM is reviewing (Dec 3, 2026: facilitators asked for it, like Resubmit to AWG) ----------
+   Resubmit to IM used to show only after IM sent the work back (Updates Needed). Now the facilitator (or Erin or MISMO
+   staff) can also resubmit while the copy is still with the IM reviewers, for example after finding a correction:
+   - they say what changed (required) and make sure the updated form and files are on the Files tab;
+   - the copy in IM Review comes off the reviewers' list. Its notes and any rows already decided stay on the old copy,
+     and both lists mark it withdrawn, the way a submission moved on by hand is (pqsweep.js);
+   - the work request is marked Resubmitted to IM, and they send the new version the usual way (Run Reference Model QC,
+     or No Reference Model Changes: Send to IM). The new copy reaches IM as a resubmission that names what changed.
+   - Erin and the IM reviewers get an email that the copy they had was replaced. */
+function imResubCan(t){ return !!(t&&t.state==='active'&&t.stage==='im'&&!t.split&&!t.rides&&!S.viewAs&&S.canWrite&&(S.isStaff||isRole('imawg',S.me)||sameName(t.facilitator,((typeof viewer==='function'&&viewer())||S.me||{}).name))); }
+
+async function imResubmit(t0,io){ const IU=(io&&io.imrUpdate)||imrUpdate; const t=S.tickets[t0.id]||t0, pq=typeof portalItemFor==='function'?portalItemFor(t,'im'):null; if(!pq||!imResubCan(t)) return;
+  const done=+pq.done||0, rows=+pq.rows||0;
+  const files=(typeof ssFor==='function'?((ssFor(t)||{}).files||[]):[]).filter(f=>f&&!f.gone).slice().sort((a,b)=>String(b.u||'').localeCompare(String(a.u||''))).slice(0,6);
+  const v=await modal({title:'Resubmit to IM',text:esc(t.wr+' '+t.name),ok:'Resubmit to IM',
+    body:'<p style="margin:0 0 8px;font-size:13.5px">The copy the IM reviewers have now comes off their list'+(done?' ('+done+' of '+rows+' rows already decided; those decisions stay on the old copy for reference)':'')+'. Then you send the updated version the usual way, and IM sees it as a resubmission with your note.</p>'+
+      (files.length?'<div class="ed-files"><b>Newest on the Files tab</b><ul>'+files.map(f=>'<li>'+esc(f.n)+(f.u?' · '+esc(fmtS(String(f.u).slice(0,10))):'')+'</li>').join('')+'</ul></div>':'')+
+      '<p class="banner warn" style="margin:0 0 8px">Put the updated IM/AWG Submission Form and files on the Files tab first.</p>'+
+      fld('What Changed',ta('why','','For example: corrected the definitions on rows 12 and 14'),'IM sees this on the resubmission.'),
+    validate:x=>!String(x.why||'').trim()?'Say what changed':''});
+  if(!v) return; const why=String(v.why||'').trim(), by=(S.me&&S.me.name)||'', now=new Date().toISOString(), rep=pq.rep;
+  /* 1) take the old copy off the reviewers' list; the review itself and its notes stay */
+  try{ await IU('queue',cur=>{ const o=cur||{items:{}}; o.items=o.items||{}; const it=o.items[rep]; if(it&&it.status!=='decided'){ Object.assign(it,{status:'withdrawn',hist:true,withdrawnAt:now,withdrawnBy:by,withdrawnWhy:'Resubmitted: '+why}); } return o; });
+    await IU('rev-'+imrSafe(rep),cur=>cur&&cur.status!=='decided'?Object.assign({},cur,{status:'withdrawn',withdrawnAt:now,withdrawnBy:by,withdrawnWhy:'Resubmitted: '+why}):cur);
+  }catch(e){ toast('IM Review couldn’t be reached, so nothing changed. Try again in a minute.'); return; }
+  if(S.imPortalQ&&S.imPortalQ[rep]) S.imPortalQ[rep]=Object.assign({},S.imPortalQ[rep],{status:'withdrawn',hist:true});
+  const q=Object.assign({},(S.imq||{})[rep]||pq,{status:'withdrawn',withdrawnAt:now,withdrawnBy:by,withdrawnWhy:'Resubmitted: '+why}); if(S.imq) S.imq[rep]=q; try{ await write('imqueue',rep,q); }catch(e){}
+  const doc=S.imr&&S.imr[rep]; if(doc&&doc.status!=='decided'){ try{ await imSaveDoc(Object.assign({},doc,{status:'withdrawn'})); }catch(e){} }
+  /* 2) the work request: Resubmitted to IM, ready to send the new version */
+  const x=clone(t.im||{}); x.resubs=(x.resubs||0)+1; x.replaced=(x.replaced||[]).concat([{rep,at:now,by,why}]);
+  await setSub(t,'resubmitted','Resubmitted to IM while IM was reviewing: '+why+'. The copy IM had is off their list; send the updated version to IM.',{im:x,dates:Object.assign({},t.dates,{imResubmitted:today()})},why);
+  /* 3) tell Erin and the IM reviewers their copy was replaced */
+  const to=[...new Set(peopleFor('imawg').concat(peopleFor('imreview')).map(p=>p&&(p.email||emailOf(p.name))).filter(Boolean))];
+  if(to.length) queueMail({to,subject:'Resubmitted to IM: '+t.wr+' '+t.name,body:by+' is resubmitting '+t.wr+' '+t.name+' to IM. The copy in IM Review is off the list'+(done?' ('+done+' of '+rows+' rows had been decided; they stay on the old copy)':'')+'.\n\nWhat changed: '+why+'\n\nThe updated version comes to IM Review as a resubmission once it’s sent.',ticket:t.id,kind:'stage',key:t.id+'-imresub-'+rep});
+  toast('The old copy is off IM’s list. Now send the updated version to IM.'); }
+
+/* the button: next to Open in IM Review */
+const _stageActionsIMR=stageActions;
+stageActions=function(t){ const A=_stageActionsIMR(t); if(!imResubCan(t)) return A; const pq=typeof portalItemFor==='function'?portalItemFor(t,'im'):null;
+  if(pq&&pq.status!=='decided'&&!A.some(a=>/^Resubmit to IM/.test(a.label||''))){ const i=A.findIndex(a=>/^Open in IM Review/.test(a.label||'')); A.splice(i<0?A.length:i+1,0,{label:'Resubmit to IM',fn:()=>imResubmit(t)}); }
+  return A; };
+
+/* the new copy goes to IM as a resubmission that links to the copy it replaces */
+const _imPushIMR=imPush;
+imPush=async function(rep){ const q=S.imq&&S.imq[rep], t=q&&S.tickets[q.ticket]; const R=t&&t.im&&t.im.replaced; const last=R&&R.length?R[R.length-1]:null;
+  const ok=await _imPushIMR(rep); if(!ok||!last||last.rep===rep) return ok;
+  try{ await imrUpdate('rev-'+imrSafe(rep),cur=>{ if(!cur||cur.status==='decided'||(cur.rows||[]).some(r=>r.final)) return cur; const rs=Object.assign({first:atDay((t.dates&&t.dates.imSubmitted)||''),n:''},cur.resub||{},{date:today(),replaces:last.rep});
+      rs.why=[rs.why,'Resubmitted while IM was reviewing: '+last.why].filter(Boolean).join(' · '); return Object.assign({},cur,{resub:rs}); });
+    await imrUpdate('queue',cur=>{ const o=cur||{items:{}}; o.items=o.items||{}; const it=o.items[rep]; if(it&&it.status!=='decided'){ it.resub=true; it.replaces=last.rep; } return o; }); }catch(e){}
+  return ok; };
 /* ---------- Facilitator View (Dec 2, 2026: MMS walkthrough with the facilitators) ----------
    "There's so much to read that I don't know what I'm supposed to focus on." The Overview becomes the Facilitator View
    for facilitators, and each person decides what it shows:
