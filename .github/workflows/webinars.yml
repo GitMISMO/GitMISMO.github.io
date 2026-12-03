@@ -6,7 +6,11 @@ name: MISMO Webinar Feed (Education page)
 
 on:
   schedule:
-    - cron: '23 10 * * *'   # daily, about 6:23 AM ET
+    # Three times a day, so a run GitHub drops or delays is picked up by the next one (Dec 3, 2026).
+    # Times are UTC; Eastern is 5 hours behind in winter, 4 in summer. The feed only commits when the MBA.org list changed.
+    - cron: '23 10 * * *'   # about 5:23 AM ET (6:23 in summer)
+    - cron: '23 17 * * *'   # about 12:23 PM ET (1:23 in summer)
+    - cron: '23 22 * * *'   # about 5:23 PM ET (6:23 in summer)
   workflow_dispatch:
 
 permissions:
