@@ -59,13 +59,23 @@ async function main() {
 
   // 2) Keep upcoming MISMO webinars, read date/time from each event page
   const today = new Date().toISOString().slice(0, 10);
-  const wanted = [...events.values()].filter((e) => e.ymd >= today && /\bMISMO\b/i.test(e.title));
+  // Upcoming events whose title says MISMO, plus MISMO-run webinars whose title doesn't (e.g. the AI Governance
+  // webinars): those are kept only when the description on their own event page names MISMO (checked below). (Dec 3, 2026)
+  // MBA's "AI in Residential Lending / Servicing" series also names MISMO, but it has its own pop-up on the Education
+  // page (#ai-series, kept by hand), so it is left out here.
+  const wanted = [...events.values()].filter((e) => e.ymd >= today && !/^AI in Residential\b/i.test(e.title));
   const out = { updated: new Date().toISOString(), source: LIST, mismo: [] };
   for (const e of wanted) {
     const html = await get(e.url);
+    if (!html) continue;
     const h1 = (html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || [])[1];
     const title = h1 ? decode(h1) : e.title;
     const text = decode(html);
+    if (!/\bMISMO\b/i.test(e.title)) {
+      // MBA's menus mention MISMO on every page, so only the event's own description counts.
+      const desc = ((text.match(/Non-Member Price\s*\$[\d.,]+\s*([\s\S]+?)\s*(?:Similar Events|$)/i) || [])[1] || '').slice(0, 3000);
+      if (!/\bMISMO\b/.test(desc)) { await sleep(300); continue; }
+    }
     const re = new RegExp(`(${MONTHS.join('|')}) (\\d{1,2}), (\\d{4})\\s+(\\d{1,2}:\\d\\d\\s*[AP]M)\\s*[-–]\\s*(\\d{1,2}:\\d\\d\\s*[AP]M)`, 'i');
     const t = text.match(re);
     // Short description for the webinar's own pop-up on the Education page (#webinar-<id>)
