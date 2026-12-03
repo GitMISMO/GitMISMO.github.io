@@ -4,6 +4,10 @@ What changed in this repository's own pages (the home page, `assets/`, `forms/`,
 tools with their own folder here (Membership Desk, Accounting Desk, Connected Systems, MMS, IM Review, AWG Review)
 keep their own changelogs.
 
+## Dec 3, 2026
+
+- **Santa flies once a day, with all his reindeer** (assets/holiday.js, Jonna, Dec 3). He brings Dasher, Dancer, Prancer, Vixen, Comet, Cupid, Donner and Blitzen in four pairs, with Rudolph out front (it showed four). He no longer flies again within his two minutes on a page that couldn't remember he'd been (a page shown inside another, or one whose browser storage is blocked): only the page itself shows him, once.
+
 ## Dec 1, 2026
 
 - **MISMO FRAME for Regulators takes requests** (forms/frame-regulators/, Jonna, Dec 1). Requests now go to MISMO Media's FRAME Regulators list (CN-133 done); someone is added to MISMO Matters only if they tick the box.

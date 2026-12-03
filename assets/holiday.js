@@ -344,7 +344,7 @@
   /* ------------------------------------------------------------------------------------------
      Santa's flight (Jonna, Nov 26, 2026). Once a day in December, on a business day, at a
      different time each day between 9:30 AM and 4:30 PM Eastern, Santa flies across the screen
-     on his sleigh behind his reindeer, Rudolph's nose glowing in front, a trail of gold and sky
+     on his sleigh behind his eight reindeer, Rudolph's nose glowing in front, a trail of gold and sky
      sparkles behind. If you're watching (you've used the page in the last minute, or your
      pointer comes near him) he turns and waves. The time is the same for everyone at MISMO, so
      the whole team sees him go by together. A special easter egg (Jonna, Nov 26, 2026): only
@@ -407,7 +407,7 @@
     return pts.map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (p[2] || r) + '"/>'; }).join('');
   }
   function sleighSvg() {
-    return '<svg class="ms-flight" viewBox="-10 -40 740 280" aria-hidden="true" focusable="false" xmlns="' + NS + '"><defs>' +
+    return '<svg class="ms-flight" viewBox="-10 -40 1050 280" aria-hidden="true" focusable="false" xmlns="' + NS + '"><defs>' +
       '<linearGradient id="ms-fur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8754d"/><stop offset=".55" stop-color="#7d4f30"/><stop offset="1" stop-color="#5a3720"/></linearGradient>' +
       '<linearGradient id="ms-fur-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#83573a"/><stop offset="1" stop-color="#4a2d1b"/></linearGradient>' +
       '<linearGradient id="ms-antler" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#b48a58"/><stop offset="1" stop-color="#f1dcb5"/></linearGradient>' +
@@ -427,20 +427,21 @@
       '<radialGradient id="ms-aura"><stop offset="0" stop-color="#bfe3f7" stop-opacity=".4"/><stop offset=".6" stop-color="#74bfeb" stop-opacity=".1"/><stop offset="1" stop-color="#74bfeb" stop-opacity="0"/></radialGradient>' +
       '</defs>' +
       /* a soft magical glow around the whole team */
-      '<ellipse cx="360" cy="120" rx="380" ry="120" fill="url(#ms-aura)" class="ms-aura"/>' +
+      '<ellipse cx="515" cy="120" rx="535" ry="120" fill="url(#ms-aura)" class="ms-aura"/>' +
       /* wind streaks: they race past as he flies */
       '<g class="ms-streaks" stroke="url(#ms-streak)" stroke-linecap="round" fill="none">' +
       '<path d="M-60,96 L40,96" stroke-width="2.2"/><path d="M-90,150 L10,150" stroke-width="1.6"/><path d="M-40,206 L60,206" stroke-width="2"/>' +
       '<path d="M200,22 L290,22" stroke-width="1.4"/><path d="M380,128 L460,128" stroke-width="1.4"/><path d="M520,6 L600,6" stroke-width="1.2"/></g>' +
       /* Rudolph lights the way */
-      '<path d="M696,47 L770,30 L770,64 Z" fill="url(#ms-beam)" opacity=".7"/>' +
+      '<path d="M956,47 L1030,30 L1030,64 Z" fill="url(#ms-beam)" opacity=".7"/>' +
       /* reins */
-      '<path d="M226,114 C280,92 300,70 330,64 M226,114 C300,98 350,80 450,64 M226,114 C330,104 420,88 470,72 M226,114 C380,104 520,80 590,64" fill="none" stroke="#f3c75a" stroke-width="1.6" stroke-linecap="round" opacity=".9"/>' +
-      '<ellipse cx="140" cy="214" rx="124" ry="10" fill="url(#ms-shadow)"/><ellipse cx="460" cy="128" rx="214" ry="9" fill="url(#ms-shadow)"/>' +
-      /* the team: two pairs, then Rudolph out front */
-      '<g opacity=".82">' + deer(318, 34, 1, false, true) + deer(448, 30, 3, false, true) + '</g>' +
-      deer(300, 52, 0, false, false) + deer(430, 48, 2, false, false) +
-      deer(566, 34, 4, true, false) +
+      '<path d="M226,114 C280,92 300,70 330,64 M226,114 C300,98 380,80 460,62 M226,114 C340,100 480,82 590,64 M226,114 C380,100 600,80 720,62 M226,114 C420,102 700,76 850,64" fill="none" stroke="#f3c75a" stroke-width="1.6" stroke-linecap="round" opacity=".9"/>' +
+      '<ellipse cx="140" cy="214" rx="124" ry="10" fill="url(#ms-shadow)"/><ellipse cx="590" cy="128" rx="344" ry="9" fill="url(#ms-shadow)"/>' +
+      /* the team: Santa's eight in four pairs (Dasher and Dancer, Prancer and Vixen, Comet and Cupid, Donner and
+         Blitzen), then Rudolph out front (Jonna, Dec 3, 2026: it showed only four) */
+      '<g opacity=".82">' + deer(318, 34, 1, false, true) + deer(448, 30, 3, false, true) + deer(578, 34, 5, false, true) + deer(708, 30, 7, false, true) + '</g>' +
+      deer(300, 52, 0, false, false) + deer(430, 48, 2, false, false) + deer(560, 52, 4, false, false) + deer(690, 48, 6, false, false) +
+      deer(826, 34, 8, true, false) +
       /* the sack of presents, one wrapped in MISMO navy */
       '<g><path d="M30,146 C14,118 22,82 52,72 C76,64 96,78 100,100 C104,122 96,142 86,152 Z" fill="url(#ms-sack)"/>' +
       '<path d="M40,86 C36,104 36,124 44,142 M62,80 C58,100 60,124 66,146" fill="none" stroke="#2f1d13" stroke-opacity=".35" stroke-width="2"/>' +
@@ -584,7 +585,7 @@
     flying = true;
     sleighCss();
     var W = window.innerWidth, H = window.innerHeight;
-    var w = Math.max(300, Math.min(760, W * 0.5)), h = w * 280 / 740;
+    var w = Math.max(400, Math.min(1080, W * 0.7)), h = w * 280 / 1050;
     var sky = document.createElement('div');
     sky.className = 'ms-sky'; sky.setAttribute('aria-hidden', 'true');
     var box = document.createElement('div');
@@ -649,7 +650,7 @@
       ], { duration: 2000, easing: 'ease-out' });
     }
     var watch = setInterval(function () {
-      var r = at(), cx = r.left + r.width * 0.25, cy = r.top + r.height * 0.35;
+      var r = at(), cx = r.left + r.width * 0.16, cy = r.top + r.height * 0.35;
       var mid = cx > W * 0.3 && cx < W * 0.62;
       var watching = Date.now() - lastActive < 60000;
       var near = pointer && Math.abs(pointer.x - cx) < w * 0.45 && Math.abs(pointer.y - cy) < h * 0.9;
@@ -680,6 +681,11 @@
   }
   function sleighWatch() {
     if (/[?&]holiday=sleigh\b/.test(location.search)) { setTimeout(fly, 1500); return; }
+    /* Only the page itself, never a page shown inside another (Jonna, Dec 3, 2026: he flew more than once in his two
+       minutes). A page inside a frame, or one whose browser storage is blocked, couldn't remember he'd already been, so
+       every 15-second check sent him again. Now: top-level pages only, and this page remembers too, storage or not. */
+    try { if (window.top !== window.self) return; } catch (x) { return; }
+    var flownOn = '';
     var check = function () {
       var e = eastern();
       if (!e || e.month !== 12 || e.date >= 25 || e.wd === 'Sat' || e.wd === 'Sun') return;
@@ -688,7 +694,8 @@
       if (document.visibilityState !== 'visible') return;
       var seen = null;
       try { seen = localStorage.getItem('mismo.sleigh'); } catch (x) {}
-      if (seen === e.day) return;
+      if (seen === e.day || flownOn === e.day) return;
+      flownOn = e.day;
       try { localStorage.setItem('mismo.sleigh', e.day); } catch (x) {}   /* once a day, in one tab only */
       fly();
     };
