@@ -103,6 +103,25 @@ answers to its acronym. A search of two letters alone is treated as an acronym a
 out; the glossary has its own search.
 
 
+## The "I'm not a robot" check on the public forms (CN-160, Dec 3, 2026)
+
+Submit an Idea (`submit-an-idea/`) and the MISMO Matters forms (`forms/subscribe/`, `forms/unsubscribe/`) show
+Cloudflare Turnstile just above their button (approved by Jonna Dec 3, 2026; site key from Marlon Dyer, MBA IT, Nov 30,
+public and limited to resources.mismo.org). Each page loads `https://challenges.cloudflare.com/turnstile/v0/api.js`
+itself. None of these pages has a page safety list (Content-Security-Policy); one added later must allow
+`challenges.cloudflare.com` in `script-src` and `frame-src`.
+
+- **Submit an Idea** sends the token in an `X-Turnstile-Token` header to `/hub-requests/ideas/submit` (details in
+  `submit-an-idea/_build/README.md`).
+- **The sign-ups** still go to the Power Automate flow, which can't read a token, so the token stays on the page. The
+  moment a form's `FLOW_ENDPOINT` is the relay's `/marketing-hq/signups/submit`, the same code sends it in the header.
+- **Every form** resets the widget after any send that didn't go (a token works once and lasts 5 minutes), and says the
+  relay's answers in plain words: `CHECK_NEEDED`, `CHECK_FAILED`, `CHECK_UNAVAILABLE`. If Cloudflare's script can't
+  load, the form still sends; the relay decides. The relay ignores the token until the check is switched on for that
+  project (CN-163).
+- **Checks:** `python3 submit-an-idea/_build/check.py` and `python3 _internal/check-signup-forms.py` (both stand in for
+  Cloudflare and send nothing).
+
 ## Read-only keys one system gives another (Nov 23, 2026)
 
 Some relay keys in `_internal/projects.json` exist only so one system can read a folder of another

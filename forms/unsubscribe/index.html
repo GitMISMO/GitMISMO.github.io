@@ -276,6 +276,7 @@ input.t[aria-invalid="true"]{border-color:var(--f-bad);background:var(--f-bad-so
 .go:hover{background:linear-gradient(180deg,#45a9f0 0%,#2e9dee 100%)}
 .go:disabled{opacity:.6;cursor:wait}
 .go:focus-visible{outline:2px solid #0f314c;outline-offset:3px}
+.check{margin-top:22px;min-height:65px} .check + .go{margin-top:16px}
 .msg{margin-top:16px;padding:12px 14px;border-radius:8px;font-size:14px;background:var(--f-bad-soft);color:var(--f-bad)}
 .msg ul{margin:6px 0 0;padding-left:18px}
 .fine{margin:18px 0 0;font-size:12.5px;color:var(--f-ink3)}
@@ -434,6 +435,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
           <div class="chips" id="why" role="group" aria-labelledby="why-l"></div></div>
       </div>
       <div class="vh" aria-hidden="true"><label for="website">Website</label><input id="website" tabindex="-1" autocomplete="off"></div>
+      <div class="check" id="check"></div>
       <button class="go" type="submit" id="go">Unsubscribe&nbsp;→</button>
       <div class="msg" id="msg" role="alert" hidden></div>
       <p class="fine">This stops MISMO Matters only. It doesn’t change other emails you get from MISMO or MBA.</p>
@@ -466,6 +468,31 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
   var FLOW_ENDPOINT = "https://default867e5d11bde4499fb45e61572f9f33.7c.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/22/workflows/079f28100f45415abc3b901e4de228b8/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=lTOTIX-ERFzdl0GX0LvXYSQRaRmu9cb9dRW-8l3sQjY";
   var WHY = ["Too many emails", "Not relevant to my work", "I changed jobs", "I didn’t sign up", "Something else"];
   var $ = function (id) { return document.getElementById(id); };
+  /* Cloudflare Turnstile, the "I'm not a robot" check (CN-160, Jonna, Dec 3, 2026), just above the button. Today this
+     form sends to the Power Automate flow, which can't read the check, so its token stays on the page. Once the form
+     sends through the relay (/marketing-hq/signups/submit, relay request 13), the token goes with it in an
+     X-Turnstile-Token header, and the relay checks it once the check is switched on for sign-ups (CN-163). A token works
+     once and lasts 5 minutes, so the check is reset after any send that didn't go. The site key is public; MBA IT
+     limited it to resources.mismo.org. If Cloudflare's script can't load, the form still sends. */
+  var CHECK = (function () {
+    var KEY = "0x4AAAAAAGZ04dm-MXsV7nnC", SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit", id = null;
+    function render() { if (id === null && window.turnstile && $("check")) id = window.turnstile.render($("check"), { sitekey: KEY, theme: "light", action: "unsubscribe", "refresh-expired": "auto", "response-field": false, "error-callback": function () { return true; } }); }
+    var s = document.createElement("script"); s.src = SRC; s.async = true; s.defer = true;
+    s.addEventListener("load", function () { try { render(); } catch (e) {} }); document.head.appendChild(s);
+    return {
+      token: function () { try { return id !== null && window.turnstile ? window.turnstile.getResponse(id) || "" : ""; } catch (e) { return ""; } },
+      reset: function () { try { if (id !== null && window.turnstile) window.turnstile.reset(id); } catch (e) {} }
+    };
+  })();
+  var VIA_RELAY = /\/signups\/submit$/.test(FLOW_ENDPOINT.split("?")[0]);
+  function headers() { var h = { "Content-Type": "text/plain;charset=UTF-8" }, t = VIA_RELAY ? CHECK.token() : ""; if (t) h["X-Turnstile-Token"] = t; return h; }
+  /* The relay's answers about the check, in plain words (CN-160). */
+  var CHECKS = {
+    CHECK_NEEDED: "Please finish the \u201cI\u2019m not a robot\u201d check just above the button, then try again.",
+    CHECK_FAILED: "The \u201cI\u2019m not a robot\u201d check didn\u2019t go through. Please do the check again, then try again.",
+    CHECK_UNAVAILABLE: "We couldn\u2019t check the form just now, so nothing was sent. Please try again in a minute."
+  };
+  function failed(r) { return r.json().catch(function () { return {}; }).then(function (j) { var e = new Error("status " + r.status); e.check = CHECKS[j && j.error]; throw e; }); }
   var startedAt = Date.now(), chosen = {}, busy = false;
   function chips() { $("why").innerHTML = WHY.map(function (t) { return '<button type="button" class="chip" data-t="' + t + '" aria-pressed="' + !!chosen[t] + '">' + t + '</button>'; }).join(""); }
   $("why").addEventListener("click", function (e) { var b = e.target.closest("[data-t]"); if (!b) return; var t = b.dataset.t; chosen[t] = !chosen[t]; chips(); var again = $("why").querySelector('[data-t="' + t + '"]'); if (again) again.focus(); });
@@ -488,9 +515,9 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
       source: "unsubscribe page", page: document.referrer || "", submittedAt: new Date().toISOString(), startedAt: startedAt, website: $("website").value };
     if (body.website || Date.now() - startedAt < 1500) { done(body); return; }   /* a robot: thank it and send nothing */
     busy = true; $("go").disabled = true; $("go").textContent = "Unsubscribing…"; $("msg").hidden = true;
-    fetch(FLOW_ENDPOINT, { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify(body) })
-      .then(function (r) { if (!r.ok) throw new Error("status " + r.status); done(body); })
-      .catch(function () { say("We couldn’t reach MISMO just now. Check your connection and try again, or email <b>info@mismo.org</b> and we’ll take you off the list."); })
+    fetch(FLOW_ENDPOINT, { method: "POST", headers: headers(), body: JSON.stringify(body) })
+      .then(function (r) { if (!r.ok) return failed(r); done(body); })
+      .catch(function (e) { CHECK.reset(); if (e && e.check) return say(esc(e.check)); say("We couldn’t reach MISMO just now. Check your connection and try again, or email <b>info@mismo.org</b> and we’ll take you off the list."); })
       .then(function () { busy = false; var g = $("go"); if (g) { g.disabled = false; g.innerHTML = "Unsubscribe&nbsp;→"; } });
   });
 })();

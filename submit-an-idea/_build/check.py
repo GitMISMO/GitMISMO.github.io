@@ -51,6 +51,13 @@ PROPS = ['font-family', 'font-size', 'color', 'background-color', 'margin-top', 
          'text-align', 'text-transform', 'border-top-width', 'height', 'z-index', 'position', 'display', 'box-sizing']
 STYLES_JS = """([els, props]) => els.map(s => { const e = document.querySelector(s); if(!e) return null; const c = getComputedStyle(e); return props.map(p => s === 'body' && p === 'height' ? '' : c.getPropertyValue(p)); })"""
 PDF = b'%PDF-1.4\n' + b'A' * 2000
+# Cloudflare Turnstile, stood in (CN-160): the real widget works only on resources.mismo.org and draws itself live, so the
+# check gives the page a still one. Each reset makes a new token (tok-1, tok-2, ...), as the real one does after a send.
+TURNSTILE = '''window.turnstile = (function(){ var n = 0, w = {}, k = 0, log = window.__ts = {renders: 0, resets: 0, opts: null};
+  return { render: function(el, o){ var id = 'w' + (++k); log.renders++; log.opts = {sitekey: o.sitekey, responseField: o['response-field']};
+      var d = document.createElement('div'); d.style.cssText = 'width:300px;height:65px;background:#fafafa;border:1px solid #e0e0e0;box-sizing:border-box';
+      el.appendChild(d); w[id] = 'tok-' + (++n); return id; },
+    getResponse: function(id){ return w[id]; }, reset: function(id){ log.resets++; w[id] = 'tok-' + (++n); } }; })();'''
 
 with sync_playwright() as p:
     br = p.chromium.launch()
@@ -60,10 +67,11 @@ with sync_playwright() as p:
         pg.on('console', lambda m: pg.errs.append(m.text) if m.type == 'error' else None)
         pg.on('request', lambda r: pg.reqs.append(r.url))
         def relay(r):
-            pg.sent.append({'url': r.request.url, 'origin': r.request.headers.get('origin')})
+            pg.sent.append({'url': r.request.url, 'origin': r.request.headers.get('origin'), 'token': r.request.headers.get('x-turnstile-token')})
             body = {'ok': True, 'reference': 'IDEA-0042', 'replyBy': '2026-11-17', 'attach': 'a.b.c'} if r.request.url.endswith('/ideas/submit') else {'ok': True}
             r.fulfill(status=200, content_type='application/json', headers={'Access-Control-Allow-Origin': r.request.headers.get('origin') or '*'}, body=json.dumps(body))
         pg.route(RELAY + '**', relay)
+        pg.route('https://challenges.cloudflare.com/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body=TURNSTILE))
         return pg
     def ready(pg, url):
         pg.goto(url); pg.wait_for_selector('#si-who [data-who]', timeout=15000); pg.wait_for_timeout(300)
@@ -84,7 +92,10 @@ with sync_playwright() as p:
     keys0 = set(bare.evaluate('Object.keys(window)')); site0 = bare.evaluate(STYLES_JS, [SITE_ELS, PROPS])
     kids0 = bare.evaluate("() => [...document.body.children].map(e => e.id || e.tagName).join(',')"); bare.close()
     pg = page(); ready(pg, SITE + '/?from=menu')
-    ck(set(pg.evaluate('Object.keys(window)')) - keys0 <= {'MISMO_SUBMIT_IDEA'}, 'no new global name but MISMO_SUBMIT_IDEA', sorted(set(pg.evaluate('Object.keys(window)')) - keys0))
+    ck(set(pg.evaluate('Object.keys(window)')) - keys0 - {'__ts'} <= {'MISMO_SUBMIT_IDEA', 'turnstile'}, 'no new global name but MISMO_SUBMIT_IDEA (and Cloudflare\u2019s own turnstile, from its check script)', sorted(set(pg.evaluate('Object.keys(window)')) - keys0))
+    ts = pg.evaluate("[window.__ts, [...document.querySelectorAll('script[src]')].map(s => s.src).filter(u => u.indexOf('challenges.cloudflare.com') >= 0), document.querySelector('#si-check').compareDocumentPosition(document.querySelector('#si-go')) & 4]")
+    ck(ts[0] and ts[0]['renders'] == 1 and ts[0]['opts'] == {'sitekey': '0x4AAAAAAGZ04dm-MXsV7nnC', 'responseField': False} and ts[1] == ['https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'] and ts[2],
+       'the \u201cI\u2019m not a robot\u201d check is drawn once, just above Submit, from Cloudflare\u2019s script with MISMO\u2019s site key', ts)
     ck(pg.evaluate("$() === 'the website\u2019s jQuery' && $.fn.jquery === '3.6.0'"), 'the website\u2019s $ is untouched')
     ck(pg.evaluate(STYLES_JS, [SITE_ELS, PROPS]) == site0, 'the website\u2019s header, menu, footer, Ask MISMO and page keep exactly the styles they had without the form')
     bad = pg.evaluate("() => [...document.querySelectorAll('#mm-submit-idea [id]')].map(e => e.id).filter(i => !i.startsWith('si-'))")
@@ -140,6 +151,7 @@ with sync_playwright() as p:
     pg.set_input_files('#si-files', files=[{'name': 'note.pdf', 'mimeType': 'application/pdf', 'buffer': PDF}]); pg.wait_for_timeout(200)
     pg.click('#si-go'); pg.wait_for_timeout(1500)
     urls = [s['url'].rsplit('/', 2)[-2] + '/' + s['url'].rsplit('/', 1)[-1] for s in pg.sent]
+    ck([s['token'] for s in pg.sent] == ['tok-1', None], 'the idea carries the check\u2019s token in X-Turnstile-Token; its attachment needs none', pg.sent)
     ck(urls == ['ideas/submit', 'ideas/attach'] and all(s['origin'] == SITE for s in pg.sent),
        'it sends the idea and then its file to the same relay addresses as today, from the website\u2019s own address (what relay request 11 allows)', pg.sent)
     ck('IDEA-0042' in pg.evaluate("document.getElementById('si-sum').textContent") and pg.evaluate("!document.getElementById('si-done').hidden && document.getElementById('si-form').hidden")
@@ -156,6 +168,38 @@ with sync_playwright() as p:
     hit = pg.evaluate("() => { const r = document.querySelector('#site-menu li:last-child a').getBoundingClientRect(); const e = document.elementFromPoint(r.left + 20, r.top + r.height / 2); return e && e.closest('#site-menu') ? 'menu' : (e && (e.id || e.className)); }")
     ck(hit == 'menu', 'the website\u2019s menu opens over the form', hit)
     ck(not pg.errs, 'no errors in the browser console', pg.errs[:3]); pg.close()
+
+    # ---------- the check's answers (CN-160): plain words, the answers kept, and a fresh token for the next try
+    pg = page(); answers = ['CHECK_NEEDED', 'CHECK_FAILED', 'CHECK_UNAVAILABLE']; got = []
+    def checking(r):
+        got.append(r.request.headers.get('x-turnstile-token')); hd = {'Access-Control-Allow-Origin': r.request.headers.get('origin') or '*'}
+        if len(got) <= 3: return r.fulfill(status=503 if got and len(got) == 3 else 403, content_type='application/json', headers=hd, body=json.dumps({'error': answers[len(got) - 1], 'message': 'relay words'}))
+        r.fulfill(status=200, content_type='application/json', headers=hd, body=json.dumps({'ok': True, 'reference': 'IDEA-0044'}))
+    pg.unroute(RELAY + '**'); pg.route(RELAY + '**', checking); ready(pg, SITE + '/')
+    pg.fill('#si-title', 'Flood and climate risk data'); pg.fill('#si-idea', 'A shared set of MISMO data points for flood and climate risk, carried with the loan file.')
+    pg.fill('#si-why', 'Investors have begun asking for it at delivery.'); pg.fill('#si-name', 'Dana Whitfield'); pg.fill('#si-company', 'Northbridge Mortgage'); pg.fill('#si-email', 'dana@northbridge.example')
+    said = []
+    for _ in answers:
+        pg.click('#si-go'); pg.wait_for_timeout(600); said.append(pg.inner_text('#si-msg'))
+    ck('finish the \u201cI\u2019m not a robot\u201d check' in said[0] and 'do the check again' in said[1] and 'try again in a minute' in said[2] and 'nothing was sent' in said[2]
+       and all('still here' in t and 'relay' not in t for t in said) and pg.input_value('#si-title') == 'Flood and climate risk data' and pg.is_visible('#si-form'),
+       'CHECK_NEEDED, CHECK_FAILED and CHECK_UNAVAILABLE each say what to do in plain words, and the answers stay', said)
+    pg.click('#si-go'); pg.wait_for_timeout(800)
+    ck(got == ['tok-1', 'tok-2', 'tok-3', 'tok-4'] and pg.evaluate('__ts.resets') == 4 and pg.is_visible('#si-done'),
+       'after every send that didn\u2019t go the check is reset, so each try carries a new token (and once more after it goes)', [got, pg.evaluate('__ts.resets')])
+    pg.close()
+    # ---------- until the live relay allows the header (relay request 12), the browser refuses a send that carries it
+    pg = page(); tries = []
+    def old_relay(r):
+        tries.append(r.request.headers.get('x-turnstile-token'))
+        if r.request.headers.get('x-turnstile-token'): return r.abort('failed')   # as the browser does when the preflight doesn't allow the header
+        r.fulfill(status=200, content_type='application/json', headers={'Access-Control-Allow-Origin': r.request.headers.get('origin') or '*'}, body=json.dumps({'ok': True, 'reference': 'IDEA-0045'}))
+    pg.unroute(RELAY + '**'); pg.route(RELAY + '**', old_relay); ready(pg, SITE + '/')
+    pg.fill('#si-title', 'Flood and climate risk data'); pg.fill('#si-idea', 'A shared set of MISMO data points for flood and climate risk, carried with the loan file.')
+    pg.fill('#si-why', 'Investors have begun asking for it at delivery.'); pg.fill('#si-name', 'Dana Whitfield'); pg.fill('#si-company', 'Northbridge Mortgage'); pg.fill('#si-email', 'dana@northbridge.example')
+    pg.click('#si-go'); pg.wait_for_timeout(800)
+    ck(tries == ['tok-1', None] and pg.is_visible('#si-done') and 'IDEA-0045' in pg.inner_text('#si-sum'), 'a relay that doesn\u2019t allow the header yet gets the idea again without it, so the form works as today', tries)
+    pg.close()
 
     # ---------- phone
     pg = page(390, 844); ready(pg, SITE + '/')

@@ -38,13 +38,33 @@ the same thing is sent again after 5 minutes, or at the reset time the answer gi
 relay, so there is nothing to slow down. The line never names GitHub, the relay or its limit (CN-120, Nov 30, 2026): it says the idea, or the
 file, is taking a little longer and will send on its own at about a given time. The check forces a 429 on the idea and on an attachment and checks both go.
 
+## The "I'm Not a Robot" Check (CN-160, Dec 3, 2026)
+
+Cloudflare Turnstile sits just above Submit (Jonna approved it Dec 3, 2026; the site key from Marlon Dyer, MBA IT, Nov 30).
+The form loads `https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit` itself and draws the widget with
+site key `0x4AAAAAAGZ04dm-MXsV7nnC` (public). IT limited the key to resources.mismo.org, so on any other site (the
+www.mismo.org embed included) the widget shows an error and the form sends without a token.
+
+- **The token** goes with the idea in an `X-Turnstile-Token` header; attachments need none (they carry the idea's ticket).
+- **One use, 5 minutes:** after any send that didn't go (a refusal, a 429, no connection) the widget is reset, so the
+  next try, by hand or on its own after a 429, carries a new token.
+- **The relay's answers** in plain words: `CHECK_NEEDED` (finish the check), `CHECK_FAILED` (do the check again) and
+  `CHECK_UNAVAILABLE` (nothing was sent; try again in a minute).
+- **Until the relay checks it:** the relay ignores the token until `"turnstile": true` is set on hub-requests (CN-163).
+  The relay live on Dec 3 (request 11) doesn't yet allow the header in its preflight (request 12 does), so a send the
+  browser refuses because of the header goes again once without it, and the form works as before.
+- **No safety list here:** the form adds none to the website, and the standalone page has none. A page that adds one
+  must allow `challenges.cloudflare.com` in `script-src` and `frame-src`.
+- **Globals:** Cloudflare's script makes one of its own, `window.turnstile`; the check allows that one besides
+  `MISMO_SUBMIT_IDEA`. The check stands in for Cloudflare's script, so it runs anywhere.
+
 ## Changing the Form
 
 resources.mismo.org publishes this repository as it stands, with no build step, so the built files are committed:
 
 1. Edit `_src/idea.js` or `_src/idea.css`.
 2. Run `python3 submit-an-idea/_build/build.py`.
-3. Run `python3 submit-an-idea/_build/check.py` (32 checks, on the stand-in website in `_build/test-page.html`). The
+3. Run `python3 submit-an-idea/_build/check.py` (37 checks, on the stand-in website in `_build/test-page.html`). The
    picture checks need IBM Plex Sans installed (the form uses the website's font and loads none of its own).
 4. Commit the built files with the change.
 

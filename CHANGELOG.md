@@ -6,6 +6,7 @@ keep their own changelogs.
 
 ## Dec 3, 2026
 
+- **"I'm not a robot" check on Submit an Idea and the MISMO Matters forms** (CN-160, approved by Jonna Dec 3). Cloudflare Turnstile now sits just above the button on Submit an Idea, Subscribe and Unsubscribe. Submit an Idea sends its token to the relay, which will check it once switched on (CN-163); until then it works as before. The sign-ups still go to the Power Automate flow, so their token stays on the page until they send through the relay. Anyone the relay turns away is told in plain words to finish the check, do it again, or try again in a minute. Checks: `submit-an-idea/_build/check.py` and the new `_internal/check-signup-forms.py`.
 - **Santa flies once a day, with all his reindeer** (assets/holiday.js, Jonna, Dec 3). He brings Dasher, Dancer, Prancer, Vixen, Comet, Cupid, Donner and Blitzen in four pairs, with Rudolph out front (it showed four). He no longer flies again within his two minutes on a page that couldn't remember he'd been (a page shown inside another, or one whose browser storage is blocked): only the page itself shows him, once.
 
 ## Dec 1, 2026

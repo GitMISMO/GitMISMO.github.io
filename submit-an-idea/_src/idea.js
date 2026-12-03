@@ -60,6 +60,7 @@ var PAGE = `<main>
             <fieldset class="fld"><legend>Is Your Company a MISMO Member? <span class="opt">(optional)</span></legend>
               <div class="radio"><label><input type="radio" name="member" value="yes">Yes</label><label><input type="radio" name="member" value="no">No</label><label><input type="radio" name="member" value="unsure">Not sure</label></div></fieldset></div>
           <div class="hp" aria-hidden="true"><label for="si-website">Leave this empty</label><input type="text" id="si-website" tabindex="-1" autocomplete="off"></div>
+          <div class="check" id="si-check"></div>
           <div class="send"><button type="submit" class="bp" id="si-go">Submit Your Idea &rarr;</button><span class="fine">No account needed. We use your details only to follow up on this idea.</span></div>
         </form>
         <section class="done" id="si-done" hidden aria-live="polite">
@@ -187,6 +188,40 @@ function main(ROOT, OPT){
     function fallback() { var t = document.createElement('textarea'); t.value = 'pwilliams@mismo.org'; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0'; dlg.appendChild(t); t.select();
       try { document.execCommand('copy'); done(); } catch (e) { copy.textContent = 'pwilliams@mismo.org'; } t.remove(); } });
 })();
+/* Cloudflare Turnstile, the "I'm not a robot" check (CN-160, Jonna, Dec 3, 2026). The widget sits just above Submit. Its
+   token goes with the idea in an X-Turnstile-Token header; the relay checks it once the check is switched on for
+   hub-requests (CN-163) and ignores it until then. A token works once and lasts 5 minutes, so the widget is reset after
+   any send that didn't go. The site key is public; MBA IT limited it to resources.mismo.org. Cloudflare's script makes
+   one global of its own, window.turnstile. If the script can't load, the form still sends, without a token: the relay
+   decides. Until the live relay allows the header (relay request 12), a send the browser refuses because of the header
+   goes again once without it, so the form keeps working as today. */
+var CHECK = (function () {
+  var KEY = '0x4AAAAAAGZ04dm-MXsV7nnC', SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+  var box = null, id = null, ready = null;
+  function load() {
+    if (ready) return ready;
+    return ready = new Promise(function (ok, no) {
+      if (window.turnstile && window.turnstile.render) return ok(window.turnstile);
+      var s = document.querySelector('script[src^="https://challenges.cloudflare.com/turnstile/v0/api.js"]');
+      if (!s) { s = document.createElement('script'); s.src = SRC; s.async = true; s.defer = true; document.head.appendChild(s); }
+      s.addEventListener('load', function () { window.turnstile ? ok(window.turnstile) : no(new Error('no turnstile')); });
+      s.addEventListener('error', function () { no(new Error('the check could not load')); });
+    });
+  }
+  return {
+    mount: function (el) {
+      box = el;
+      load().then(function (t) {
+        if (!box || !box.isConnected || id !== null) return;
+        id = t.render(box, { sitekey: KEY, theme: 'light', action: 'submit-idea', 'refresh-expired': 'auto', 'response-field': false,
+          'error-callback': function () { return true; } });   /* Cloudflare's widget shows its own words; nothing to add */
+      }).catch(function () { ready = null; });
+    },
+    token: function () { try { return id !== null && window.turnstile ? window.turnstile.getResponse(id) || '' : ''; } catch (e) { return ''; } },
+    reset: function () { try { if (id !== null && window.turnstile) window.turnstile.reset(id); } catch (e) {} },
+    el: function () { return box; }
+  };
+})();
 (function () {
   var SUBMIT = 'https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws/hub-requests/ideas/submit';
   var WHO = ['Lenders', 'Servicers', 'Investors and GSEs', 'Technology providers', 'Settlement and title', 'Appraisal and valuation', 'Government agencies', 'Consumers'];
@@ -201,6 +236,7 @@ function main(ROOT, OPT){
     if (w) chosen[w] = !chosen[w]; else { other = !other; if (other) setTimeout(function () { $('whoOther').focus(); }, 0); }
     chips(); var again = $('who').querySelector('[data-who="' + w + '"]'); if (again && w) again.focus(); });
   chips();
+  CHECK.mount($('check'));
   function val(id) { return ($(id).value || '').trim(); }
   function oneLine(s) { return s.replace(/\s+/g, ' ').trim(); }
   function member() { var r = ROOT.querySelector('input[name=member]:checked'); return r ? r.value : ''; }
@@ -254,14 +290,30 @@ function main(ROOT, OPT){
   function clock(at) { return new Date(at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); }
   function quiet(text) { var m = $('msg'); m.textContent = text; m.hidden = false; }
   function later(at) { return new Promise(function (ok) { setTimeout(ok, Math.max(0, at - Date.now()) + 500); }); }
-  /* POSTs to the relay; on a rate-limit answer, waits it out (saying so) and sends the same thing again. */
-  function post(url, json, waiting) {
-    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store', body: json })
-      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) {
-        if (!rateLimited(r, j)) return { r: r, j: j };
-        var at = waitUntil(r, j); waiting(at); return later(at).then(function () { return post(url, json, waiting); });
-      }); });
+  /* POSTs to the relay; on a rate-limit answer, waits it out (saying so) and sends the same thing again. With checked
+     set (the idea itself, not its attachments) it carries the check's token, read fresh for every try, and resets the
+     check after any try that didn't go (CN-160). */
+  /* A send the browser refuses outright with the header (the live relay's preflight doesn't allow it yet) goes again
+     once without it. Decided per send, so a moment without a connection never stops the token going later. */
+  function send(url, json, token) {
+    var go = function (hd) { return fetch(url, { method: 'POST', headers: hd, cache: 'no-store', body: json }); };
+    if (!token) return go({ 'Content-Type': 'application/json' });
+    return go({ 'Content-Type': 'application/json', 'X-Turnstile-Token': token }).catch(function () { return go({ 'Content-Type': 'application/json' }); });
   }
+  function post(url, json, waiting, checked) {
+    return send(url, json, checked ? CHECK.token() : '')
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) {
+        if (checked && !(r.ok && j.ok)) CHECK.reset();
+        if (!rateLimited(r, j)) return { r: r, j: j };
+        var at = waitUntil(r, j); waiting(at); return later(at).then(function () { return post(url, json, waiting, checked); });
+      }); }, function (e) { if (checked) CHECK.reset(); throw e; });
+  }
+  /* The relay's answers about the check, in plain words (CN-160). */
+  var CHECKS = {
+    CHECK_NEEDED: 'Please finish the “I’m not a robot” check just above Submit, then send your idea again. Your answers are still here.',
+    CHECK_FAILED: 'The “I’m not a robot” check didn’t go through. Please do the check again, then send your idea again. Your answers are still here.',
+    CHECK_UNAVAILABLE: 'Your idea couldn’t be checked just now, so nothing was sent. Please try again in a minute; your answers are still here.'
+  };
   function sendFiles(j) {
     var res = { sent: [], failed: [] }; if (!j.attach || !j.reference || !files.length) return Promise.resolve(res);
     return files.reduce(function (p, f, i) { return p.then(function () {
@@ -285,11 +337,12 @@ function main(ROOT, OPT){
     post(SUBMIT, JSON.stringify(body), function (at) {
         $('go').textContent = 'Waiting to send\u2026';
         quiet('Your idea is taking a little longer to send and will go on its own at about ' + clock(at) + '. Your answers are kept; keep this page open, there\u2019s nothing else to do.');
-      })
+      }, true)
       .then(function (x) {
         $('msg').hidden = true;
         if (x.r.ok && x.j.ok) return sendFiles(x.j).then(function (res) { thanks(body, x.j, res); });
         if (x.r.status === 400 && x.j.problems) return say('<b>A few things to finish:</b><ul>' + x.j.problems.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>');
+        if (CHECKS[x.j.error]) { say(esc(CHECKS[x.j.error])); if (x.j.error !== 'CHECK_UNAVAILABLE') show($('check'), true); return; }
         if (x.r.status === 404) return say('The idea form isn\u2019t switched on yet. Please try again in a few days, or email your idea to <a href="mailto:pwilliams@mismo.org">pwilliams@mismo.org</a>. Your answers are still here.');
         say(esc(x.j.message || 'Your idea couldn\u2019t be sent just now (' + x.r.status + '). Your answers are still here: please try again in a minute.'));
       }, function () { say('MISMO couldn\u2019t be reached just now. Check your connection and try again; your answers are still here.'); })
@@ -305,7 +358,7 @@ function main(ROOT, OPT){
     $('sum').innerHTML = (j.reference ? '<dt>Reference</dt><dd>' + esc(j.reference) + '</dd>' : '') + '<dt>Your idea</dt><dd>' + esc(b.title) + '</dd>' + (who ? '<dt>Who&rsquo;s involved</dt><dd>' + esc(who) + '</dd>' : '');
     if (res.sent.length) $('sum').innerHTML += '<dt>Attachments</dt><dd>' + res.sent.map(esc).join('<br>') + '</dd>';
     if (res.failed.length) $('sum').insertAdjacentHTML('afterend', '<div class="msg" id="si-notattached"><b>Not attached:</b><ul>' + res.failed.map(function (f) { return '<li>' + esc(f[0]) + ': ' + esc(f[1]) + '</li>'; }).join('') + '</ul>Email ' + (res.failed.length === 1 ? 'it' : 'them') + ' to <a href="mailto:pwilliams@mismo.org?subject=' + encodeURIComponent('Attachments for ' + (j.reference || 'my idea')) + '">pwilliams@mismo.org</a>' + (j.reference ? ', mentioning ' + esc(j.reference) : '') + '.</div>');
-    $('form').hidden = true; $('done').hidden = false; focusShow($('thanks'));
+    CHECK.reset(); $('form').hidden = true; $('done').hidden = false; focusShow($('thanks'));
   }
   $('again').addEventListener('click', function () {
     ['title', 'idea', 'why', 'whoOther'].forEach(function (id) { $(id).value = ''; $(id).removeAttribute('aria-invalid'); });   /* the sender's own details stay */
