@@ -1,0 +1,312 @@
+/* AI Governance Certification, version 2: Actualize's design (Nina Fiore, Dec 3, 2026: Workflow and Requirements,
+   Portal Questionnaire Spec v6, Accordion prototype v3), built in MISMO's portal look so it can be compared with the
+   current version. The company picks an A-D practice description for each of the 10 control areas and answers the
+   question groups the use case's characteristics switch on; the assessor reviews one control area at a time (applicant
+   responses, evidence, recommendation, decision, criterion detail), then the use-case summary and the product decision.
+   Rules from the Workflow and Requirements document: a use case is Pending until every applicable area is Reviewed, then
+   takes its lowest area; the product is Eligible only when every use case is at least Foundational. */
+(function(){
+"use strict";
+var D = window.AIG2_DATA, A = window.AIG2 = window.AIG2 || {};
+var AREAS = [
+  { code: "UD", mat: "MAT-DOC", name: "Use-Case Documentation", crit: "Use-case documentation" },
+  { code: "OA", mat: "MAT-GOV", name: "Ownership and Accountability", crit: "Ownership and accountability" },
+  { code: "RA", mat: "MAT-RISK", name: "Risk Assessment", crit: "Risk assessment" },
+  { code: "DG", mat: "MAT-DATA", name: "Data Governance", crit: "Data governance" },
+  { code: "TE", mat: "MAT-TEST", name: "Testing", crit: "Testing" },
+  { code: "HO", mat: "MAT-HUM", name: "Human Oversight", crit: "Human oversight" },
+  { code: "TP", mat: "MAT-TP", name: "Third-Party Oversight", crit: "Third-party oversight" },
+  { code: "MO", mat: "MAT-MON", name: "Monitoring", crit: "Monitoring" },
+  { code: "CM", mat: "MAT-CHG", name: "Change Management", crit: "Change management" },
+  { code: "ER", mat: "MAT-REC", name: "Records and Evidence", crit: "Governance recordkeeping & evidence retention" }
+];
+var LV = { X: "Below Foundational", F: "Foundational", M: "Managed", V: "Validated" }, ORD = ["X", "F", "M", "V"];
+var STAGE_LV = { "Below Foundational": "X", "Foundational": "F", "Managed": "M", "Validated": "V" };
+var CHAR = D.characteristics, Q = D.questions, QBY = {};
+Q.forEach(function(q){ QBY[q.id] = q; });
+/* Which characteristics a question's display rule names (the rule text is the spec's own wording). */
+var FLAGWORDS = [["consumer", /consumer facing/i], ["consequential", /consequential/i], ["automation", /automated action/i], ["sensitive", /sensitive/i], ["genai", /generative/i],
+  ["customer", /customer action/i], ["human", /human review/i], ["thirdparty", /third party/i], ["incident", /incident/i], ["change", /material change/i]];
+function whenFlags(q){ if (!q.when || /^always$/i.test(q.when)) return null; return FLAGWORDS.filter(function(f){ return f[1].test(q.when); }).map(function(f){ return f[0]; }); }
+/* Each question belongs to the control area whose practice question sits in the same section. */
+var SEC_AREA = {};
+Q.forEach(function(q){ AREAS.forEach(function(a){ if (q.id === a.mat && !SEC_AREA[q.section]) SEC_AREA[q.section] = a.code; }); });
+function areaOfQ(q){ if (/^MAT-/.test(q.id)) return AREAS.filter(function(a){ return a.mat === q.id; })[0].code; return SEC_AREA[q.section] || null; }
+function areaQs(code){ return Q.filter(function(q){ return areaOfQ(q) === code; }).sort(function(a, b){ return (/^MAT-/.test(a.id) ? 0 : 1) - (/^MAT-/.test(b.id) ? 0 : 1); }); }
+var UCQ = Q.filter(function(q){ return /^2\./.test(q.section); });
+function shared(q){ return /^product/i.test(q.scope || ""); }
+
+/* ---------- state ---------- */
+var S = null, O = {}, me = { name: "You" };
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+function toast(m){ var t = $("toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function(){ t.hidden = true; }, 2600); }
+function fmtDay(iso){ if (!iso) return ""; var d = new Date(String(iso).length <= 10 ? iso + "T12:00:00" : iso); return isNaN(d) ? String(iso) : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }); }
+function uc(){ return S.ucs[S.ucSel] || S.ucs[0]; }
+function flags(u){ return (u && u.char) || []; }
+function qVisible(q, u){ var f = whenFlags(q); if (!f) return true; var have = flags(u); return f.some(function(k){ return have.indexOf(k) >= 0; }); }
+function areaApplies(code, u){ return code !== "TP" || flags(u).indexOf("thirdparty") >= 0; }
+function crits(code, u){ var a = AREAS.filter(function(x){ return x.code === code; })[0], have = flags(u);
+  return D.criteria.filter(function(c){ return c.area === a.crit && (!c.triggers.length || c.triggers.some(function(t){ return have.indexOf(t) >= 0; })); }); }
+/* answers live on each use case; questions the spec marks shared show it (the company can answer them the same way) */
+function box(q, u){ return u || {}; }
+function pick(q, u){ var b = box(q, u); return (b.picks && b.picks[q.id]) || []; }
+function note(q, u){ var b = box(q, u); return (b.notes && b.notes[q.id]) || ""; }
+function prof(q, u){ var b = box(q, u); return (b.profile && b.profile[q.id]) || ""; }
+function srcOf(q, u){ var b = box(q, u); return (b.src && b.src[q.id]) || ""; }
+function answered(q, u){
+  if (/^MAT-/.test(q.id)) return !!prof(q, u);
+  if (q.id === "UC-BASIC") return !!(u.f && u.f.name && u.f.purpose) && pick(q, u).length > 0;
+  if (q.id === "UC-USE") return !!(u.f && u.f.intended);
+  if (q.id === "UC-CHAR") return (u.char && u.char.length) || u.charNone;
+  return pick(q, u).length > 0 || !!note(q, u);
+}
+function save(){ if (O.save) O.save(S); }
+
+/* ---------- reference: the review stages ---------- */
+function rateOf(u, code){ return ((S.rate || {})[u.id] || {})["area:" + code] || {}; }
+function aiOf(u, code){ return ((S.ai || {})[u.id] || {})[code] || null; }
+function ucResult(u){
+  var areas = AREAS.filter(function(a){ return areaApplies(a.code, u); });
+  var done = areas.filter(function(a){ var r = rateOf(u, a.code); return r.status === "reviewed" && r.lv; });
+  if (done.length < areas.length) return { lv: null, done: done.length, of: areas.length };
+  var low = done.reduce(function(m, a){ var l = rateOf(u, a.code).lv; return ORD.indexOf(l) < ORD.indexOf(m) ? l : m; }, "V");
+  return { lv: low, done: done.length, of: areas.length };
+}
+function productChecks(){
+  var p = S.prodReview || {};
+  var all = S.ucs.map(function(u){ return ucResult(u); });
+  return [
+    { ok: p.status === "reviewed", t: "Product and shared evidence marked Reviewed" + (p.by ? " by " + p.by : "") },
+    { ok: all.every(function(r){ return r.lv; }), t: "Every applicable control area reviewed for every use case (" + all.reduce(function(n, r){ return n + r.done; }, 0) + " of " + all.reduce(function(n, r){ return n + r.of; }, 0) + ")" },
+    { ok: S.ucs.every(function(u){ return (S.signoff || {})[u.id]; }), t: "Each use-case summary confirmed by the assessor" },
+    { ok: !S.ucs.some(function(u){ return AREAS.some(function(a){ return rateOf(u, a.code).status === "clarify"; }); }) && (S.prodReview || {}).status !== "clarify", t: "No clarification requests open" }
+  ];
+}
+function productResult(){
+  var ch = productChecks();
+  if (!ch.every(function(c){ return c.ok; })) return { v: "Pending Review", cls: "pend" };
+  return S.ucs.some(function(u){ return ucResult(u).lv === "X"; }) ? { v: "Not Eligible", cls: "no" } : { v: "Eligible for Certification", cls: "ok" };
+}
+
+/* ---------- hero and steps ---------- */
+var CO_STEPS = [["Application and Product", "who you are and what is certified"], ["Use Cases", "each AI use case and its characteristics"], ["Control Areas", "practice, follow-ups and evidence"], ["Review and Submit", "check and attest"]];
+var AS_STEPS = [["Product and Shared Evidence", "completeness, shared files"], ["Control Reviews", "one area at a time"], ["Use-Case Summary", "lowest reviewed area"], ["Product Decision", "eligibility"]];
+function paintHero(){
+  var p = S.prod || {}, asr = S.view === "assessor", r = productResult();
+  var counts = S.ucs.map(function(u){ var a = AREAS.filter(function(x){ return areaApplies(x.code, u); }); return a.filter(function(x){ return prof(QBY[x.mat], u); }).length + "/" + a.length; });
+  $("hero").innerHTML = '<div class="wrap"><div style="min-width:0"><div class="kicker">' + (asr ? "Assessor View · Version 2" : "AI Governance Certification · Version 2") + '</div>' +
+    "<h1>" + (asr ? "Assess <span>" : esc(p.org || "Your company") + ": <span>") + esc(p.product || "the product") + "</span></h1>" +
+    '<p class="sub">' + (asr ? "Review one control area at a time: what the company said, the evidence, the recommendation and your decision. A use case takes its lowest reviewed area; the product is eligible only if every use case is at least Foundational."
+      : "Pick the description that best matches your current practice in each of the 10 control areas, answer the follow-ups your use case's characteristics switch on, and add the evidence. MISMO decides the level; your answers do not award it.") + "</p>" +
+    '<div class="meta"><span>Version <b>' + esc(p.version || "—") + "</b></span><span>Use cases <b>" + S.ucs.length + "</b></span>" + (asr ? "<span>Product <b>" + esc(r.v) + "</b></span>" : "<span>Practices chosen <b>" + counts.join(" · ") + "</b></span>") + "</div></div></div>";
+}
+function paintSteps(){
+  var list = S.view === "assessor" ? AS_STEPS : CO_STEPS, cur = S.view === "assessor" ? S.astep : S.step;
+  $("steps").innerHTML = list.map(function(s, i){ return '<button type="button" class="stepbtn" data-step="' + (i + 1) + '"' + (cur === i + 1 ? ' aria-current="step"' : "") + '><span class="n">' + (i + 1) + '</span><span><span class="t">' + esc(s[0]) + '</span><span class="s">' + esc(s[1]) + "</span></span></button>"; }).join("");
+}
+
+/* ---------- company side ---------- */
+function fld(key, label, val, o){ o = o || {}; var dis = O.readOnly ? " disabled" : "";
+  var inp = o.area ? '<textarea class="in" rows="' + (o.rows || 3) + '" data-f="' + key + '"' + dis + ">" + esc(val) + "</textarea>"
+    : o.opts ? '<select class="in" data-f="' + key + '"' + dis + '><option value=""></option>' + o.opts.map(function(x){ return "<option" + (x === val ? " selected" : "") + ">" + esc(x) + "</option>"; }).join("") + "</select>"
+    : '<input class="in" data-f="' + key + '" value="' + esc(val) + '"' + (o.ph ? ' placeholder="' + esc(o.ph) + '"' : "") + dis + ">";
+  return '<div class="fld' + (o.wide ? " wide" : "") + '"><label>' + esc(label) + (o.req ? '<span class="req">*</span>' : "") + "</label>" + inp + (o.help ? '<div class="help">' + esc(o.help) + "</div>" : "") + "</div>";
+}
+function qShell(q, body, u){ var s = srcOf(q, u), c = whenFlags(q);
+  return '<div class="q2' + (c ? " cond" : "") + '"><div class="qh"><span class="qid">' + esc(q.id) + '</span><span class="qt">' + esc(q.title) + "</span>" +
+    (q.isShared ? '<span class="tag trig">Shared evidence reuse</span>' : "") + (c ? '<span class="tag trig">Because: ' + esc(c.map(function(k){ return CHAR.filter(function(x){ return x.key === k; })[0].label; }).join(" or ")) + "</span>" : "") + "</div>" +
+    '<p class="qp">' + esc(q.prompt) + "</p>" + body + (s ? '<div class="src' + (/^Their /.test(s) ? " co" : "") + '">' + esc(s) + "</div>" : "") + (q.help ? '<div class="qhelp">' + esc(q.help) + "</div>" : "") + "</div>"; }
+function qBody(q, u){
+  var dis = O.readOnly ? " disabled" : "";
+  if (/^MAT-/.test(q.id)){
+    var cur = prof(q, u), opts = D.profiles[q.id] || [];
+    return '<div class="prof">' + opts.map(function(o){ var on = cur === o.key;
+      return '<label class="' + (on ? "on" : "") + '"><input type="radio" name="p' + q.id + '" data-prof="' + q.id + '" value="' + o.key + '"' + (on ? " checked" : "") + dis + '><div><b>' + esc(o.label) + "</b><span>" + esc(o.description) + "</span>" + (on && o.evidence ? '<div class="ev">Evidence to add: ' + esc(o.evidence) + "</div>" : "") + "</div></label>"; }).join("") + "</div>";
+  }
+  var h = "";
+  if (q.options && q.options.length){
+    var sel = q.id === "UC-CHAR" ? (u.charNone ? ["None of the above"] : (u.char || []).map(function(k){ var i = CHAR.map(function(c){ return c.key; }).indexOf(k); return q.options[i]; })) : pick(q, u);
+    h += '<div class="multi">' + q.options.map(function(o){ return '<label><input type="checkbox" data-pick="' + q.id + '" value="' + esc(o) + '"' + (sel.indexOf(o) >= 0 ? " checked" : "") + dis + "><span>" + esc(o) + "</span></label>"; }).join("") + "</div>";
+  }
+  if (/explanation|results|short|brief/i.test(q.type)) h += '<textarea class="in" rows="2" style="margin-top:10px" data-note="' + q.id + '" placeholder="Explain"' + dis + ">" + esc(note(q, u)) + "</textarea>";
+  if (/upload/i.test(q.type) || q.evidence) h += '<div class="qhelp">Evidence: ' + esc(q.evidence || "Upload the records that show this.") + "</div>";
+  return h;
+}
+function stepProduct(){
+  var p = S.prod || {}, c = S.contacts || {};
+  return '<section class="panel"><div class="pb"><h2>1. Application and Product</h2><p class="v2note">APP-01 to APP-04 of the questionnaire spec.</p>' +
+    qShell(QBY["APP-01"], '<div class="fgrid" style="--cols:2">' + fld("prod.org", "Organization", p.org, { req: 1 }) + fld("c.cert", "Certification contact (name, title, email, phone)", c.cert) + fld("c.tech", "Product / technical contact", c.tech) + fld("c.gov", "AI governance / risk contact", c.gov) + "</div>", null) +
+    qShell(QBY["APP-02"], '<div class="fgrid" style="--cols:2">' + fld("prod.product", "Product", p.product, { req: 1 }) + fld("prod.version", "Version or release", p.version, { req: 1 }) + fld("prod.deploy", "Deployment model", p.deploy, { opts: ["Vendor-hosted SaaS", "Customer-hosted", "Hybrid", "Other"] }) + fld("prod.ga", "Production / GA date (MM/YY)", p.ga, { ph: "MM/YY" }) + fld("prod.desc", "Product description", p.desc, { area: 1, wide: 1 }) + "</div>", null) +
+    qShell(QBY["APP-03"], '<div class="fgrid" style="--cols:3">' + fld("prod.count", "Number of AI use cases", p.count || String(S.ucs.length)) + "</div>", null) +
+    qShell(QBY["APP-04"], '<label class="opt"><input type="checkbox" data-att="scope"' + (S.attScope ? " checked" : "") + (O.readOnly ? " disabled" : "") + '><span>The product, version and use cases above are complete and accurate.</span></label>', null) +
+    '<div class="foot-actions"><span></span><button class="btn" type="button" data-step="2">Next: Use Cases</button></div></div></section>';
+}
+function ucTabs(){ return '<div class="ucpick">' + S.ucs.map(function(u, i){ return '<button type="button" data-uc="' + i + '" aria-pressed="' + (i === S.ucSel) + '"><b>' + esc(u.id + " · " + ((u.f && u.f.name) || "Use case")) + "</b><span>" + esc(flags(u).length + " characteristics") + "</span></button>"; }).join("") + "</div>"; }
+function stepUseCases(){
+  var u = uc(), f = u.f || {};
+  var h = '<section class="panel"><div class="pb"><h2>2. Use Cases</h2><p class="v2note">The characteristics you tick decide which follow-up questions and requirements apply. They come from facts about the use case, not from a risk level.</p>' + ucTabs();
+  h += qShell(QBY["UC-BASIC"], '<div class="fgrid" style="--cols:2">' + fld("uf.name", "Use-case name", f.name, { req: 1 }) + fld("uf.capability", "AI capability / feature", f.capability) + fld("uf.purpose", "Business purpose", f.purpose, { area: 1, wide: 1, req: 1 }) + fld("uf.owner", "Accountable owner", f.owner) + fld("uf.context", "Operating context", f.context) + fld("uf.resp", "Responsibility model", f.resp, { opts: ["Applicant-controlled", "Customer-controlled", "Shared"] }) + '</div><div style="margin-top:10px"><div class="qhelp" style="margin:0 0 6px">Intended users</div>' + qBody(QBY["UC-BASIC"], u) + "</div>", u);
+  UCQ.forEach(function(q){ if (q.id === "UC-BASIC" || q.id === "UC-USE") return; h += qShell(q, qBody(q, u), u); });
+  h += qShell(QBY["UC-USE"], '<div class="fgrid" style="--cols:1">' + fld("uf.intended", "Intended use", f.intended, { area: 1 }) + fld("uf.unsupported", "Unsupported or prohibited uses", f.unsupported, { area: 1 }) + fld("uf.limits", "Known material limitations", f.limits, { area: 1 }) + "</div>", u);
+  return h + '<div class="foot-actions"><button class="btn ghost" type="button" data-step="1">Back</button><button class="btn" type="button" data-step="3">Next: Control Areas</button></div></div></section>';
+}
+function areaTabs(u, mode){
+  return '<div class="tabs" role="group" aria-label="Control areas">' + AREAS.map(function(a){
+    var ap = areaApplies(a.code, u), dot = !ap ? "na" : mode === "a" ? (rateOf(u, a.code).status === "reviewed" ? "ok" : rateOf(u, a.code).status === "clarify" ? "wait" : "") : (prof(QBY[a.mat], u) ? "ok" : "");
+    return '<button type="button" data-area="' + a.code + '" aria-pressed="' + (S.areaSel === a.code) + '"' + (ap ? "" : ' title="Not triggered for this use case"') + '><span class="dot ' + dot + '"></span>' + esc(a.name) + "</button>"; }).join("") + "</div>";
+}
+function stepAreas(){
+  var u = uc(), a = AREAS.filter(function(x){ return x.code === S.areaSel; })[0];
+  var h = '<section class="panel"><div class="pb"><h2>3. Control Areas</h2><p class="v2note">For each area, choose the description that best fits your current practice, then answer the follow-ups and add evidence. Evidence marked shared can be reused across use cases.</p>' + ucTabs() + areaTabs(u, "c");
+  if (!areaApplies(a.code, u)) h += '<div class="callout"><div class="grow"><h4>Not triggered for this use case</h4><p>Third-Party Oversight applies only when the use case materially relies on a third party (Use Cases step).</p></div></div>';
+  else areaQs(a.code).forEach(function(q){ if (qVisible(q, u)) h += qShell(q, qBody(q, u), u); });
+  var docs = (S.docs || []).filter(function(d){ return d.area === a.code && (!d.uc || d.uc === u.id); });
+  h += '<div class="q2"><div class="qh"><span class="qt">Evidence for ' + esc(a.name) + "</span></div>" + (docs.length ? docs.map(docLine).join("") : '<p class="qp">Nothing added for this area yet.</p>') + "</div>";
+  return h + '<div class="foot-actions"><button class="btn ghost" type="button" data-step="2">Back</button><button class="btn" type="button" data-step="4">Next: Review and Submit</button></div></div></section>';
+}
+function docLine(d){ return '<div class="evd"><div class="n">' + esc(d.name) + "</div><div class=\"m\">" + esc([d.category, d.updated ? "updated " + fmtDay(d.updated) : "", d.uc ? "this use case" : "shared", d.received === false ? "listed, not received" : ""].filter(Boolean).join(" · ")) + "</div></div>"; }
+function completeness(){
+  var out = [];
+  var p = S.prod || {};
+  out.push({ ok: !!(p.org && p.product && p.version), t: "Product, version and contacts" });
+  out.push({ ok: S.ucs.every(function(u){ return UCQ.every(function(q){ return answered(q, u); }); }), t: "Every use-case profile complete" });
+  S.ucs.forEach(function(u){
+    var miss = [];
+    AREAS.forEach(function(a){ if (!areaApplies(a.code, u)) return; areaQs(a.code).forEach(function(q){ if (qVisible(q, u) && !answered(q, u)) miss.push(q.id); }); });
+    out.push({ ok: !miss.length, t: u.id + ": every applicable question answered" + (miss.length ? " (open: " + miss.slice(0, 6).join(", ") + (miss.length > 6 ? " +" + (miss.length - 6) : "") + ")" : "") });
+  });
+  out.push({ ok: (S.docs || []).some(function(d){ return d.received !== false; }), t: "Evidence added" });
+  out.push({ ok: !!S.attScope, t: "Scope attestation (APP-04)" });
+  return out;
+}
+function stepSubmit(){
+  var c = completeness();
+  return '<section class="panel"><div class="pb"><h2>4. Review and Submit</h2>' + qShell(QBY["SUB-01"], '<ul class="checks">' + c.map(function(x){ return '<li><span class="ic' + (x.ok ? " ok" : "") + '">' + (x.ok ? "&#10003;" : "!") + "</span><span>" + esc(x.t) + "</span></li>"; }).join("") + "</ul>", null) +
+    qShell(QBY["SUB-02"], '<label class="opt"><input type="checkbox" data-att="submit"' + (S.attest ? " checked" : "") + (O.readOnly ? " disabled" : "") + "><span>The responses and evidence are complete and accurate to the best of our knowledge.</span></label>", null) +
+    (S.submittedAt ? '<div class="callout"><div class="grow"><h4>Submitted ' + esc(fmtDay(S.submittedAt)) + "</h4><p>" + esc(S.submittedNote || "") + "</p></div></div>" : (O.readOnly ? "" : '<div class="foot-actions"><button class="btn ghost" type="button" data-step="3">Back</button><button class="btn good" type="button" id="submit2"' + (c.every(function(x){ return x.ok; }) && S.attest ? "" : " disabled") + ">Send to MISMO</button></div>")) + "</div></section>";
+}
+
+/* ---------- assessor side ---------- */
+function canDecide(){ return !O.readOnlyAssessor; }
+function aStage1(){
+  var p = S.prod || {}, pr = S.prodReview || {}, c = completeness();
+  var shared = (S.docs || []).filter(function(d){ return !d.uc; });
+  return '<section class="panel"><div class="pb"><h2>1. Product and Shared Evidence</h2><p class="v2note">Checked once for the product. Approved shared evidence carries into each use case’s control reviews.</p>' +
+    '<div class="q2"><div class="qh"><span class="qt">Completeness</span></div><ul class="checks" style="margin-top:8px">' + c.map(function(x){ return '<li><span class="ic' + (x.ok ? " ok" : "") + '">' + (x.ok ? "&#10003;" : "!") + "</span><span>" + esc(x.t) + "</span></li>"; }).join("") + "</ul></div>" +
+    '<div class="q2"><div class="qh"><span class="qt">Applicant and product</span></div><dl class="kv" style="margin-top:8px"><dt>Organization</dt><dd>' + esc(p.org) + "</dd><dt>Product and version</dt><dd>" + esc((p.product || "") + " " + (p.version || "")) + "</dd><dt>Deployment</dt><dd>" + esc(p.deploy || "—") + "</dd><dt>Use cases</dt><dd>" + S.ucs.map(function(u){ return esc(u.id + " " + ((u.f && u.f.name) || "")); }).join("<br>") + "</dd><dt>Description</dt><dd>" + esc(p.desc || "—") + "</dd></dl></div>" +
+    '<div class="q2"><div class="qh"><span class="qt">Shared evidence (' + shared.length + ")</span></div>" + (shared.map(docLine).join("") || '<p class="qp">None.</p>') + "</div>" +
+    '<div class="callout' + (pr.status === "reviewed" ? "" : " next") + '"><div class="grow"><h4>' + (pr.status === "reviewed" ? "Reviewed by " + esc(pr.by) + " on " + esc(fmtDay(pr.at)) : pr.status === "clarify" ? "Clarification requested" : "Not reviewed yet") + "</h4><p>Mark the product reviewed once the scope and shared evidence are right, or ask the company to clarify.</p></div>" +
+    (canDecide() ? '<button class="btn ghost sm" type="button" data-pr="clarify">Request Clarification</button><button class="btn sm" type="button" data-pr="reviewed">Mark Reviewed</button>' : "") + "</div></div></section>";
+}
+function respSummary(u, a){
+  var h = "";
+  areaQs(a.code).forEach(function(q){ if (!qVisible(q, u)) return;
+    var v;
+    if (/^MAT-/.test(q.id)){ var k = prof(q, u), o = (D.profiles[q.id] || []).filter(function(x){ return x.key === k; })[0]; v = o ? "<b>" + esc(o.label) + "</b><br>" + esc(o.description) : '<span class="muted">Not answered</span>'; if (note(q, u)) v += "<br><i>" + esc(note(q, u)) + "</i>"; }
+    else { var p = pick(q, u), n = note(q, u); v = (p.length ? esc(p.join("; ")) : "") + (n ? (p.length ? "<br>" : "") + "<i>" + esc(n) + "</i>" : "") || '<span class="muted">Not answered</span>'; }
+    var s = srcOf(q, u);
+    h += "<dt>" + esc(q.id + " " + q.title) + (whenFlags(q) ? " (conditional)" : "") + "</dt><dd>" + v + (s ? '<div class="src" style="font-size:12px;color:var(--warn)">' + esc(s) + "</div>" : "") + "</dd>";
+  });
+  return '<dl class="kv">' + h + "</dl>";
+}
+function aStage2(){
+  var u = uc(), a = AREAS.filter(function(x){ return x.code === S.areaSel; })[0], ai = aiOf(u, a.code), r = rateOf(u, a.code);
+  var h = '<section class="panel"><div class="pb"><h2>2. Control Reviews</h2>' + ucTabs() + areaTabs(u, "a");
+  if (!areaApplies(a.code, u)) return h + '<div class="callout"><div class="grow"><h4>Not triggered</h4><p>This use case does not rely materially on a third party, so Third-Party Oversight is not part of its result.</p></div></div></div></section>';
+  var docs = (S.docs || []).filter(function(d){ return (!d.uc || d.uc === u.id) && (d.area === a.code || (ai && (ai.src || []).indexOf(d.id) >= 0)); });
+  var cs = crits(a.code, u);
+  h += '<details class="acc" open><summary><span class="L">A</span>Applicant Responses<span class="s">' + areaQs(a.code).filter(function(q){ return qVisible(q, u); }).length + " questions</span></summary><div class=\"ab\">" + respSummary(u, a) + "</div></details>";
+  h += '<details class="acc" open><summary><span class="L">B</span>Evidence<span class="s">' + docs.length + " files</span></summary><div class=\"ab\">" + (docs.map(function(d){ return '<div class="evd"><div class="n">' + esc(d.name) + '</div><div class="m">' + esc([d.category, d.uc ? "use case" : "shared", d.received === false ? "listed, not received" : ""].filter(Boolean).join(" · ")) + "</div>" + (d.text ? "<details><summary class=\"m\" style=\"cursor:pointer\">Show the text</summary><pre>" + esc(d.text) + "</pre></details>" : d.note ? '<div class="m" style="margin-top:4px">' + esc(d.note) + "</div>" : "") + (O.openDoc && d.received !== false && !d.text ? '<button class="linkbtn" type="button" data-open="' + esc(d.id) + '">Open</button>' : "") + "</div>"; }).join("") || '<p class="qp">No evidence linked to this area.</p>') + "</div></details>";
+  h += '<details class="acc" open><summary><span class="L">C</span>Recommendation<span class="s">' + (ai ? (ai.illustrative ? "illustrative sample" : esc(ai.basis || "from the documents")) : "none yet") + "</span></summary><div class=\"ab ins\">" +
+    (ai ? (ai.illustrative ? '<p style="margin-bottom:8px"><span class="ill">Illustrative</span> Sample text, not a reading of real documents.</p>' : "") +
+      "<h5>1. What the evidence shows</h5><p>" + esc(ai.summary) + "</p><h5>2. Rubric assessment</h5><p>Recommended <span class=\"lvc " + ai.lv + '">' + esc(LV[ai.lv]) + "</span> — the highest stage where every applicable requirement is shown (" + cs.length + " applicable criteria in this area).</p><h5>3. What it takes to reach the next level</h5><p>" + esc(ai.gap || "—") + "</p>"
+      : "<p>No recommendation for this area yet. In production it is written from the company’s answers and the evidence text, against the applicable criteria.</p>") + "</div></details>";
+  var over = r.lv && ai && ORD.indexOf(r.lv) > ORD.indexOf(ai.lv);
+  h += '<details class="acc" open><summary><span class="L">D</span>Assessor Decision<span class="s">' + (r.status === "reviewed" ? "Reviewed" + (r.by ? " by " + esc(r.by) : "") : r.status === "clarify" ? "Clarification requested" : "Open") + "</span></summary><div class=\"ab\"><div class=\"dec\"><div><div class=\"qhelp\" style=\"margin:0 0 6px\">Final area maturity</div><div class=\"lvset\">" +
+    ORD.map(function(l){ return '<button type="button" class="' + l + '" data-lv="' + l + '" aria-pressed="' + (r.lv === l) + '"' + (canDecide() ? "" : " disabled") + ">" + esc(LV[l]) + (ai && ai.lv === l ? '<span class="rec">REC</span>' : "") + "</button>"; }).join("") + "</div>" +
+    (ai && canDecide() ? '<p style="margin:10px 0 0"><button class="linkbtn" type="button" data-accept="1">Accept the recommendation (' + esc(LV[ai.lv]) + ")</button></p>" : "") + "</div><div>" +
+    '<div class="qhelp" style="margin:0 0 6px">Comments</div><textarea class="in" rows="3" data-rnote="1"' + (canDecide() ? "" : " disabled") + ">" + esc(r.note || "") + "</textarea>" +
+    (over ? '<div class="qhelp" style="margin:8px 0 6px;color:var(--bad)">Higher than the recommendation: say why (required)</div><textarea class="in" rows="2" data-rwhy="1"' + (canDecide() ? "" : " disabled") + ">" + esc(r.why || "") + "</textarea>" : "") + "</div></div>" +
+    (canDecide() ? '<div class="foot-actions" style="margin-top:12px"><button class="btn ghost sm" type="button" data-rst="clarify">Request Clarification</button><button class="btn sm" type="button" data-rst="reviewed"' + (r.lv ? "" : " disabled") + ">Mark Reviewed</button></div>" : "") + "</div></details>";
+  h += '<details class="acc"><summary><span class="L">E</span>Detailed Criteria<span class="s">' + cs.length + " applicable</span></summary><div class=\"ab\"><table class=\"crit\"><thead><tr><th>ID</th><th>Stage</th><th>Requirement</th><th>Assessor verifies</th></tr></thead><tbody>" +
+    cs.map(function(c){ return '<tr><td class="id">' + esc(c.id) + "</td><td>" + esc(c.stage) + (c.triggers.length ? "<br><span class=\"muted\" style=\"font-size:11.5px\">conditional</span>" : "") + "</td><td>" + esc(c.requirement) + "</td><td>" + esc(c.verify) + "</td></tr>"; }).join("") + "</tbody></table></div></details>";
+  return h + "</div></section>";
+}
+function aStage3(){
+  var u = uc(), res = ucResult(u), so = (S.signoff || {})[u.id];
+  var head = "<tr><th>Use case</th>" + AREAS.map(function(a){ return '<th title="' + esc(a.name) + '">' + a.code + "</th>"; }).join("") + "<th>Result</th></tr>";
+  var rows = S.ucs.map(function(x){ var rr = ucResult(x); return '<tr><td class="uc">' + esc(x.id + " " + ((x.f && x.f.name) || "")) + "</td>" + AREAS.map(function(a){ if (!areaApplies(a.code, x)) return '<td><span class="lvc NA">n/a</span></td>'; var r = rateOf(x, a.code); return "<td>" + (r.status === "reviewed" && r.lv ? '<span class="lvc ' + r.lv + '">' + r.lv + "</span>" : r.status === "clarify" ? '<span class="lvc P">Clarify</span>' : '<span class="lvc P">Open</span>') + "</td>"; }).join("") + "<td>" + (rr.lv ? '<span class="lvc ' + rr.lv + '">' + esc(LV[rr.lv]) + "</span>" : '<span class="lvc P">Pending (' + rr.done + "/" + rr.of + ")</span>") + "</td></tr>"; }).join("");
+  return '<section class="panel"><div class="pb"><h2>3. Use-Case Summary</h2><p class="v2note">X = Below Foundational, F = Foundational, M = Managed, V = Validated. A use case stays Pending until every applicable area is Reviewed, then takes its lowest area. No averaging.</p><div class="tblwrap"><table class="mtx2">' + head + rows + "</table></div>" +
+    '<div style="margin-top:14px">' + ucTabs() + "</div>" + '<div class="callout' + (so ? "" : " next") + '"><div class="grow"><h4>' + esc(u.id) + ": " + (res.lv ? esc(LV[res.lv]) : "Pending") + "</h4><p>" + (so ? "Confirmed by " + esc(so.by) + " on " + esc(fmtDay(so.at)) + "." : res.lv ? "Confirm this use case’s result." : "Review the remaining areas first (" + res.done + " of " + res.of + ").") + "</p></div>" +
+    (canDecide() && res.lv ? '<button class="btn sm" type="button" data-signoff="' + esc(u.id) + '">' + (so ? "Undo Confirmation" : "Confirm Result") + "</button>" : "") + "</div></div></section>";
+}
+function aStage4(){
+  var ch = productChecks(), r = productResult(), oc = S.outcome || {};
+  return '<section class="panel"><div class="pb"><h2>4. Product Decision</h2><ul class="checks">' + ch.map(function(x){ return '<li><span class="ic' + (x.ok ? " ok" : "") + '">' + (x.ok ? "&#10003;" : "!") + "</span><span>" + esc(x.t) + "</span></li>"; }).join("") + "</ul>" +
+    '<div style="margin:16px 0 6px" class="outcome ' + r.cls + '">' + esc(r.v) + "</div><p class=\"v2note\">" + (r.cls === "no" ? "At least one use case is Below Foundational. The stronger use cases do not lift it." : r.cls === "ok" ? "Every use case is at least Foundational. The certificate carries each use case’s own level." : "Shown once every check above is met.") + "</p>" +
+    '<div class="mtx2wrap"><table class="mtx2"><tr><th>Use case</th><th>Result</th><th>Confirmed</th></tr>' + S.ucs.map(function(u){ var rr = ucResult(u), so = (S.signoff || {})[u.id]; return '<tr><td class="uc">' + esc(u.id + " " + ((u.f && u.f.name) || "")) + "</td><td>" + (rr.lv ? '<span class="lvc ' + rr.lv + '">' + esc(LV[rr.lv]) + "</span>" : '<span class="lvc P">Pending</span>') + "</td><td>" + (so ? esc(so.by) : "—") + "</td></tr>"; }).join("") + "</table></div>" +
+    (canDecide() ? '<div class="callout" style="margin-top:14px"><div class="grow"><h4>Record the outcome</h4><p>' + (oc.value ? "Recorded: " + esc(oc.value) + " by " + esc(oc.by) + " on " + esc(fmtDay(oc.at)) + "." : "Nothing recorded yet.") + "</p></div>" + '<button class="btn sm" type="button" data-outcome="' + esc(r.v) + '"' + (r.cls === "pend" ? " disabled" : "") + ">Record " + esc(r.v) + "</button></div>" : "") + "</div></section>";
+}
+
+/* ---------- render and events ---------- */
+function render(){
+  if (!S.areaSel) S.areaSel = "UD";
+  paintHero(); paintSteps();
+  document.body.classList.toggle("ro", !!O.readOnly && S.view !== "assessor");
+  var m = $("main");
+  if (S.view === "assessor") m.innerHTML = [aStage1, aStage2, aStage3, aStage4][(S.astep || 1) - 1]();
+  else m.innerHTML = [stepProduct, stepUseCases, stepAreas, stepSubmit][(S.step || 1) - 1]();
+  ["company", "assessor"].forEach(function(v){ var b = $("v-" + v); if (b) b.setAttribute("aria-pressed", String(S.view === v)); });
+  var tb = document.querySelector('.tabs button[aria-pressed="true"]'); if (tb) tb.parentNode.scrollLeft = Math.max(0, tb.offsetLeft - tb.parentNode.offsetLeft - 24);
+}
+function keep(fn){ var y = window.scrollY; fn(); render(); window.scrollTo(0, y); }
+function stamp(o){ o.by = me.name; o.at = new Date().toISOString(); return o; }
+document.addEventListener("click", function(e){
+  var t = e.target.closest && e.target.closest("button,[data-step]"); if (!t || !S) return;
+  var d = t.dataset;
+  if (d.view){ S.view = d.view; render(); return; }
+  if (d.step){ if (S.view === "assessor") S.astep = +d.step; else S.step = +d.step; render(); window.scrollTo({ top: 0 }); return; }
+  if (d.uc != null){ keep(function(){ S.ucSel = +d.uc; }); return; }
+  if (d.area){ keep(function(){ S.areaSel = d.area; }); return; }
+  if (d.open && O.openDoc){ O.openDoc(d.open); return; }
+  if (!canDecide()) return;
+  var u = uc();
+  function R(){ S.rate = S.rate || {}; S.rate[u.id] = S.rate[u.id] || {}; return (S.rate[u.id]["area:" + S.areaSel] = S.rate[u.id]["area:" + S.areaSel] || {}); }
+  if (d.lv){ keep(function(){ var r = R(); r.lv = r.lv === d.lv ? null : d.lv; if (r.status === "reviewed") r.status = ""; stamp(r); }); save(); return; }
+  if (d.accept){ var ai = aiOf(u, S.areaSel); if (ai) { keep(function(){ var r = R(); r.lv = ai.lv; r.accepted = true; stamp(r); }); save(); } return; }
+  if (d.rst){
+    var r0 = R(), ai2 = aiOf(u, S.areaSel);
+    if (d.rst === "reviewed" && ai2 && r0.lv && ORD.indexOf(r0.lv) > ORD.indexOf(ai2.lv) && !(r0.why || "").trim()){ toast("Say why the level is higher than the recommendation first."); return; }
+    keep(function(){ r0.status = r0.status === d.rst ? "" : d.rst; stamp(r0); }); save(); toast(d.rst === "reviewed" ? "Area marked Reviewed." : "Clarification noted."); return;
+  }
+  if (d.pr){ keep(function(){ S.prodReview = stamp({ status: (S.prodReview || {}).status === d.pr ? "" : d.pr }); }); save(); return; }
+  if (d.signoff){ keep(function(){ S.signoff = S.signoff || {}; if (S.signoff[d.signoff]) delete S.signoff[d.signoff]; else S.signoff[d.signoff] = stamp({}); }); save(); return; }
+  if (d.outcome){ keep(function(){ S.outcome = stamp({ value: d.outcome }); }); save(); toast("Outcome recorded."); return; }
+});
+document.addEventListener("change", function(e){
+  var t = e.target; if (!S || O.readOnly) return; var d = t.dataset, u = uc();
+  if (d.prof){ var q = QBY[d.prof], b = box(q, u); b.profile = b.profile || {}; b.profile[q.id] = t.value; if (b.src) delete b.src[q.id]; keep(function(){}); save(); return; }
+  if (d.pick){
+    var q2 = QBY[d.pick];
+    if (q2.id === "UC-CHAR"){ var i = q2.options.indexOf(t.value);
+      if (t.value === "None of the above"){ u.charNone = t.checked; if (t.checked) u.char = []; }
+      else { u.char = u.char || []; var k = CHAR[i].key; if (t.checked){ if (u.char.indexOf(k) < 0) u.char.push(k); u.charNone = false; } else u.char = u.char.filter(function(x){ return x !== k; }); }
+    } else { var b2 = box(q2, u); b2.picks = b2.picks || {}; var arr = b2.picks[q2.id] || []; if (t.checked){ if (arr.indexOf(t.value) < 0) arr.push(t.value); } else arr = arr.filter(function(x){ return x !== t.value; }); b2.picks[q2.id] = arr; if (b2.src) delete b2.src[q2.id]; }
+    keep(function(){}); save(); return;
+  }
+  if (d.att){ if (d.att === "scope") S.attScope = t.checked; else S.attest = t.checked; keep(function(){}); save(); return; }
+});
+document.addEventListener("input", function(e){
+  var t = e.target, d = t.dataset; if (!S) return; var u = uc();
+  if (d.rnote || d.rwhy){ if (!canDecide()) return; S.rate = S.rate || {}; S.rate[u.id] = S.rate[u.id] || {}; var r = S.rate[u.id]["area:" + S.areaSel] = S.rate[u.id]["area:" + S.areaSel] || {}; if (d.rnote) r.note = t.value; else r.why = t.value; stamp(r); save(); return; }
+  if (O.readOnly) return;
+  if (d.note){ var q = QBY[d.note], b = box(q, u); b.notes = b.notes || {}; b.notes[q.id] = t.value; save(); return; }
+  if (d.f){ var p = d.f.split("."), tgt = p[0] === "prod" ? (S.prod = S.prod || {}) : p[0] === "c" ? (S.contacts = S.contacts || {}) : (u.f = u.f || {}); tgt[p[1]] = t.value; save(); return; }
+});
+document.addEventListener("click", function(e){ if (e.target && e.target.id === "submit2" && S){ S.submittedAt = new Date().toISOString(); S.submittedNote = "Sample only: nothing was sent."; save(); render(); toast("Submitted (sample)."); } });
+
+A.start = function(state, opts){ S = state; O = opts || {}; if (O.me) me = O.me; S.view = S.view || "company"; S.step = S.step || 1; S.astep = S.astep || 1; S.ucSel = S.ucSel || 0; render(); };
+A.state = function(){ return S; };
+A.LV = LV; A.AREAS = AREAS;
+})();
