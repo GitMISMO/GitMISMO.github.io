@@ -6,7 +6,7 @@ keep their own changelogs.
 
 ## Dec 4, 2026
 
-- **No holiday hat or snow on the certification portals** (assets/holiday.js, Jonna, Dec 4). Companies' certification portals, the Assessor Portal, Certified and individuals' progress pages stay plain, like the public forms.
+- **No holiday hat or snow on the certification side** (assets/holiday.js, Jonna, Dec 4). The Certification Management System (with its Assessor Portal and All Portals), companies' certification portals, the Assessor Portal, Certified and individuals' progress pages stay plain, like the public forms.
 
 ## Dec 3, 2026
 
