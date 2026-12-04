@@ -38,6 +38,10 @@ function shared(q){ return /^product/i.test(q.scope || ""); }
 
 /* ---------- state ---------- */
 var S = null, O = {}, me = { name: "You" };
+/* Document mentions become links that open the document beside the page (docview.js), where the page has one. */
+function DV(){ return window.DocView && O.openDoc ? window.DocView : null; }
+function L(t){ var v = DV(); return v ? v.link(esc(t)) : esc(t); }
+function dname(d){ var v = DV(); return v ? v.chip(d.id) : esc(d.name); }
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 function toast(m){ var t = $("toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function(){ t.hidden = true; }, 2600); }
@@ -116,7 +120,7 @@ function fld(key, label, val, o){ o = o || {}; var dis = O.readOnly ? " disabled
 function qShell(q, body, u){ var s = srcOf(q, u), c = whenFlags(q);
   return '<div class="q2' + (c ? " cond" : "") + '"><div class="qh"><span class="qid">' + esc(q.id) + '</span><span class="qt">' + esc(q.title) + "</span>" +
     (q.isShared ? '<span class="tag trig">Shared evidence reuse</span>' : "") + (c ? '<span class="tag trig">Because: ' + esc(c.map(function(k){ return CHAR.filter(function(x){ return x.key === k; })[0].label; }).join(" or ")) + "</span>" : "") + "</div>" +
-    '<p class="qp">' + esc(q.prompt) + "</p>" + body + (s ? '<div class="src' + (/^Their /.test(s) ? " co" : "") + '">' + esc(s) + "</div>" : "") + (q.help ? '<div class="qhelp">' + esc(q.help) + "</div>" : "") + "</div>"; }
+    '<p class="qp">' + esc(q.prompt) + "</p>" + body + (s ? '<div class="src' + (/^Their /.test(s) ? " co" : "") + '">' + L(s) + "</div>" : "") + (q.help ? '<div class="qhelp">' + esc(q.help) + "</div>" : "") + "</div>"; }
 function qBody(q, u){
   var dis = O.readOnly ? " disabled" : "";
   if (/^MAT-/.test(q.id)){
@@ -165,7 +169,7 @@ function stepAreas(){
   h += '<div class="q2"><div class="qh"><span class="qt">Evidence for ' + esc(a.name) + "</span></div>" + (docs.length ? docs.map(docLine).join("") : '<p class="qp">Nothing added for this area yet.</p>') + "</div>";
   return h + '<div class="foot-actions"><button class="btn ghost" type="button" data-step="2">Back</button><button class="btn" type="button" data-step="4">Next: Review and Submit</button></div></div></section>';
 }
-function docLine(d){ return '<div class="evd"><div class="n">' + esc(d.name) + "</div><div class=\"m\">" + esc([d.category, d.updated ? "updated " + fmtDay(d.updated) : "", d.uc ? "this use case" : "shared", d.received === false ? "listed, not received" : ""].filter(Boolean).join(" · ")) + "</div></div>"; }
+function docLine(d){ return '<div class="evd"><div class="n">' + dname(d) + "</div><div class=\"m\">" + esc([d.category, d.updated ? "updated " + fmtDay(d.updated) : "", d.uc ? "this use case" : "shared", d.received === false ? "listed, not received" : ""].filter(Boolean).join(" · ")) + "</div></div>"; }
 function completeness(){
   var out = [];
   var p = S.prod || {};
@@ -203,12 +207,17 @@ function respSummary(u, a){
   var h = "";
   areaQs(a.code).forEach(function(q){ if (!qVisible(q, u)) return;
     var v;
-    if (/^MAT-/.test(q.id)){ var k = prof(q, u), o = (D.profiles[q.id] || []).filter(function(x){ return x.key === k; })[0]; v = o ? "<b>" + esc(o.label) + "</b><br>" + esc(o.description) : '<span class="muted">Not answered</span>'; if (note(q, u)) v += "<br><i>" + esc(note(q, u)) + "</i>"; }
-    else { var p = pick(q, u), n = note(q, u); v = (p.length ? esc(p.join("; ")) : "") + (n ? (p.length ? "<br>" : "") + "<i>" + esc(n) + "</i>" : "") || '<span class="muted">Not answered</span>'; }
+    if (/^MAT-/.test(q.id)){ var k = prof(q, u), o = (D.profiles[q.id] || []).filter(function(x){ return x.key === k; })[0]; v = o ? "<b>" + esc(o.label) + "</b><br>" + esc(o.description) : '<span class="muted">Not answered</span>'; if (note(q, u)) v += "<br><i>" + L(note(q, u)) + "</i>"; }
+    else { var p = pick(q, u), n = note(q, u); v = (p.length ? esc(p.join("; ")) : "") + (n ? (p.length ? "<br>" : "") + "<i>" + L(n) + "</i>" : "") || '<span class="muted">Not answered</span>'; }
     var s = srcOf(q, u);
-    h += "<dt>" + esc(q.id + " " + q.title) + (whenFlags(q) ? " (conditional)" : "") + "</dt><dd>" + v + (s ? '<div class="src" style="font-size:12px;color:var(--warn)">' + esc(s) + "</div>" : "") + "</dd>";
+    h += "<dt>" + esc(q.id + " " + q.title) + (whenFlags(q) ? " (conditional)" : "") + "</dt><dd>" + v + (s ? '<div class="src" style="font-size:12px;color:var(--warn)">' + L(s) + "</div>" : "") + "</dd>";
   });
   return '<dl class="kv">' + h + "</dl>";
+}
+function basedOn(ai){
+  var ids = (ai.src || []).filter(function(id){ return (S.docs || []).some(function(d){ return d.id === id; }); });
+  if (!ids.length) return "";
+  return '<p class="v2note" style="margin-top:6px">Based on: ' + ids.map(function(id){ return dname((S.docs || []).filter(function(d){ return d.id === id; })[0]); }).join("; ") + "</p>";
 }
 function aStage2(){
   var u = uc(), a = AREAS.filter(function(x){ return x.code === S.areaSel; })[0], ai = aiOf(u, a.code), r = rateOf(u, a.code);
@@ -217,10 +226,10 @@ function aStage2(){
   var docs = (S.docs || []).filter(function(d){ return (!d.uc || d.uc === u.id) && (d.area === a.code || (ai && (ai.src || []).indexOf(d.id) >= 0)); });
   var cs = crits(a.code, u);
   h += '<details class="acc" open><summary><span class="L">A</span>Applicant Responses<span class="s">' + areaQs(a.code).filter(function(q){ return qVisible(q, u); }).length + " questions</span></summary><div class=\"ab\">" + respSummary(u, a) + "</div></details>";
-  h += '<details class="acc" open><summary><span class="L">B</span>Evidence<span class="s">' + docs.length + " files</span></summary><div class=\"ab\">" + (docs.map(function(d){ return '<div class="evd"><div class="n">' + esc(d.name) + '</div><div class="m">' + esc([d.category, d.uc ? "use case" : "shared", d.received === false ? "listed, not received" : ""].filter(Boolean).join(" · ")) + "</div>" + (d.text ? "<details><summary class=\"m\" style=\"cursor:pointer\">Show the text</summary><pre>" + esc(d.text) + "</pre></details>" : d.note ? '<div class="m" style="margin-top:4px">' + esc(d.note) + "</div>" : "") + (O.openDoc && d.received !== false && !d.text ? '<button class="linkbtn" type="button" data-open="' + esc(d.id) + '">Open</button>' : "") + "</div>"; }).join("") || '<p class="qp">No evidence linked to this area.</p>') + "</div></details>";
+  h += '<details class="acc" open><summary><span class="L">B</span>Evidence<span class="s">' + docs.length + " files</span></summary><div class=\"ab\">" + (docs.map(function(d){ return '<div class="evd"><div class="n">' + dname(d) + '</div><div class="m">' + esc([d.category, d.uc ? "use case" : "shared", d.received === false ? "listed, not received" : ""].filter(Boolean).join(" · ")) + "</div>" + (d.text ? "<details><summary class=\"m\" style=\"cursor:pointer\">Show the text</summary><pre>" + esc(d.text) + "</pre></details>" : d.note ? '<div class="m" style="margin-top:4px">' + esc(d.note) + "</div>" : "") + "</div>"; }).join("") || '<p class="qp">No evidence linked to this area.</p>') + "</div></details>";
   h += '<details class="acc" open><summary><span class="L">C</span>Recommendation<span class="s">' + (ai ? (ai.illustrative ? "illustrative sample" : esc(ai.basis || "from the documents")) : "none yet") + "</span></summary><div class=\"ab ins\">" +
     (ai ? (ai.illustrative ? '<p style="margin-bottom:8px"><span class="ill">Illustrative</span> Sample text, not a reading of real documents.</p>' : "") +
-      "<h5>1. What the evidence shows</h5><p>" + esc(ai.summary) + "</p><h5>2. Rubric assessment</h5><p>Recommended <span class=\"lvc " + ai.lv + '">' + esc(LV[ai.lv]) + "</span> — the highest stage where every applicable requirement is shown (" + cs.length + " applicable criteria in this area).</p><h5>3. What it takes to reach the next level</h5><p>" + esc(ai.gap || "—") + "</p>"
+      "<h5>1. What the evidence shows</h5><p>" + L(ai.summary) + "</p>" + basedOn(ai) + "<h5>2. Rubric assessment</h5><p>Recommended <span class=\"lvc " + ai.lv + '">' + esc(LV[ai.lv]) + "</span> — the highest stage where every applicable requirement is shown (" + cs.length + " applicable criteria in this area).</p><h5>3. What it takes to reach the next level</h5><p>" + (ai.gap ? L(ai.gap) : "—") + "</p>"
       : "<p>No recommendation for this area yet. In production it is written from the company’s answers and the evidence text, against the applicable criteria.</p>") + "</div></details>";
   var over = r.lv && ai && ORD.indexOf(r.lv) > ORD.indexOf(ai.lv);
   h += '<details class="acc" open><summary><span class="L">D</span>Assessor Decision<span class="s">' + (r.status === "reviewed" ? "Reviewed" + (r.by ? " by " + esc(r.by) : "") : r.status === "clarify" ? "Clarification requested" : "Open") + "</span></summary><div class=\"ab\"><div class=\"dec\"><div><div class=\"qhelp\" style=\"margin:0 0 6px\">Final area maturity</div><div class=\"lvset\">" +
@@ -269,7 +278,6 @@ document.addEventListener("click", function(e){
   if (d.step){ if (S.view === "assessor") S.astep = +d.step; else S.step = +d.step; render(); window.scrollTo({ top: 0 }); return; }
   if (d.uc != null){ keep(function(){ S.ucSel = +d.uc; }); return; }
   if (d.area){ keep(function(){ S.areaSel = d.area; }); return; }
-  if (d.open && O.openDoc){ O.openDoc(d.open); return; }
   if (!canDecide()) return;
   var u = uc();
   function R(){ S.rate = S.rate || {}; S.rate[u.id] = S.rate[u.id] || {}; return (S.rate[u.id]["area:" + S.areaSel] = S.rate[u.id]["area:" + S.areaSel] || {}); }

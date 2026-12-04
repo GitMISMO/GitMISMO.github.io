@@ -63,10 +63,13 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
 <script src="v2-data.js"></script>
 <script src="v2-sample.js"></script>
 <script src="v2-app.js"></script>
+<script src="/cms/docview.js"></script>
 <script>
 /* Example page: the sample lives only in this browser (localStorage). */
 (function(){var KEY="resources:ai-governance-v2:draft",st=null;try{st=JSON.parse(localStorage.getItem(KEY)||"null");}catch(e){}
-function go(s){AIG2.start(s,{mode:"example",me:{name:"You"},save:function(S){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}});}
+function docs(){return (AIG2.state().docs||[]);}
+if(window.DocView)DocView.init({docs:function(){return docs().map(function(d){return {id:d.id,name:d.name,aka:d.aka,received:d.received!==false,stored:!!d.text,missing:"Sample file with no text"};});},load:function(id){var d=docs().filter(function(x){return x.id===id;})[0];return Promise.resolve(d?{name:d.name,text:d.text}:null);}});
+function go(s){AIG2.start(s,{mode:"example",me:{name:"You"},openDoc:function(id){if(window.DocView)DocView.open(id);},save:function(S){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}});}
 go(st&&st.v===1?st:JSON.parse(JSON.stringify(window.AIG2_SAMPLE)));
 document.getElementById("reset2").addEventListener("click",function(){try{localStorage.removeItem(KEY);}catch(e){}var v=AIG2.state().view;var s=JSON.parse(JSON.stringify(window.AIG2_SAMPLE));s.view=v;go(s);});
 })();
