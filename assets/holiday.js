@@ -29,8 +29,9 @@
 (function () {
   'use strict';
   if (window.MismoHoliday) return;
-  /* never on the website's side: public forms, applications and work-product downloads */
-  var publicPage = /^\/(forms|work-products)(\/|$)/i.test(location.pathname);
+  /* never on the website's side: public forms, applications and work-product downloads; and never on the
+     certification portals (companies' portals, the Assessor Portal, Certified and individuals' progress; Jonna, Dec 4, 2026) */
+  var publicPage = /^\/(forms|work-products|portal|assessors|certified)(\/|$)/i.test(location.pathname);
   if (publicPage) { window.MismoHoliday = { on: false }; return; }
 
   /* ---------- the holiday calendar (Jonna, Nov 27, 2026) ----------

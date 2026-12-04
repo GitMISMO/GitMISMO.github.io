@@ -4,6 +4,10 @@ What changed in this repository's own pages (the home page, `assets/`, `forms/`,
 tools with their own folder here (Membership Desk, Accounting Desk, Connected Systems, MMS, IM Review, AWG Review)
 keep their own changelogs.
 
+## Dec 4, 2026
+
+- **No holiday hat or snow on the certification portals** (assets/holiday.js, Jonna, Dec 4). Companies' certification portals, the Assessor Portal, Certified and individuals' progress pages stay plain, like the public forms.
+
 ## Dec 3, 2026
 
 - **"I'm not a robot" check on Submit an Idea and the MISMO Matters forms** (CN-160, approved by Jonna Dec 3). Cloudflare Turnstile now sits just above the button on Submit an Idea, Subscribe and Unsubscribe. Submit an Idea sends its token to the relay, which will check it once switched on (CN-163); until then it works as before. The sign-ups still go to the Power Automate flow, so their token stays on the page until they send through the relay. Anyone the relay turns away is told in plain words to finish the check, do it again, or try again in a minute. Checks: `submit-an-idea/_build/check.py` and the new `_internal/check-signup-forms.py`.
