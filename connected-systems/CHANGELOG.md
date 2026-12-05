@@ -1,5 +1,7 @@
 # Connected Systems: Changes
 
+- **Dec 5, 2026** — Systems are listed from most to least important within each area (CN-199): in the Systems list, on the Focus Map and on Today's System Health (problems still first there). Marketing stays as it is; the Full Map follows Team HQ. Help says so.
+- **Dec 5, 2026** — The Map comes first (CN-196): it is the first item in the menu and the phone's tab bar, and Connected Systems opens on it (the Full Map). Today is second. An address with no section opens the Map. Help says so.
 - **Dec 5, 2026** — Reorganized into five sections (CN-194): **Today** opens first, with one Needs You list of everything waiting on you (each opening where you act) and a health light for every system; **Map** keeps the full, moving map and adds the **Focus Map** (only the picked system's lines, partner by partner) and **Where Work Flows** (hand-offs area by area), with the pick kept between them; **Systems** has one page per system; **How Work Moves** is Follow the Work; **Safety and History** has the headline numbers, its tabs and one search. Help is a panel on every page. Old links open where things moved.
 - **Dec 5, 2026** — Needs You is counted once per job (CN-193): on Failures and the Overview tile, a job logged more than once counts once, and a job whose Needs You is closed isn't counted. Every row still shows. Help says so.
 - **Dec 5, 2026** — The menu calls Who Keeps the Systems Updated "Who Updates What", so it fits instead of being cut off; the page keeps its full title.

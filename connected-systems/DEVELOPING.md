@@ -11,8 +11,8 @@ people who should see it without being in Team HQ (for example MBA staff and lea
 Nov 24, 2026, "like the Membership Desk or the MBA Accounting Desk", with all the same information as Team HQ's
 Connected Systems page, and so that giving someone access never affects or opens Team HQ.
 
-Left menu (CN-194, Dec 5, 2026): five sections plus Help. **Today** (the opening page: Needs You and System Health),
-**Map** (Full Map, Focus Map, Where Work Flows), **Systems** (one page per system), **How Work Moves** (Follow the Work)
+Left menu (CN-194, CN-196, Dec 5, 2026): five sections plus Help. **Map** (first, and the opening page: Full Map, Focus
+Map, Where Work Flows), **Today** (Needs You and System Health), **Systems** (one page per system), **How Work Moves** (Follow the Work)
 and **Safety and History** (the hero numbers, then tabs for Security, To Rock Solid, Coverage, What Changed, On Its Own,
 Change Notices, Failures and Relay Requests, with one search). **Help** is a panel over any page holding Help and Who
 Keeps the Systems Updated. Search finds systems, stories and sections. The foot of the menu shows **As Of** (the record's
@@ -177,7 +177,7 @@ tab is first opened or the Safety and History search is used); nothing new is sa
   `systems/<id>`, `work`, `safety/<tab>`. The address shows the key (`#map/focus`, `#safety/Failures`). **Old links:**
   `#Follow the Work` opens `work`; `#Security`, `#To Rock Solid`, `#Coverage` (or the record's keyperson.nav),
   `#What Changed`, `#On Its Own`, `#Change Notices`, `#Failures` and `#Relay Requests` open that tab of Safety and History;
-  `#help` and `#who` open the Help panel on Today; no address opens Today.
+  `#help` and `#who` open the Help panel on the Map; no address (and `#overview`) opens the Map (CN-196); `#today` opens Today.
 - **Team HQ's drawing** is still one piece (`#csw`); `apply()` sets a class: `m-map` shows only the System Map band,
   `m-work` only Follow the Work, `m-safe` the hero, `#safebar` (moved in right after the hero by `placeSafe()`, put back
   after every redraw) and the chosen band. Team HQ's own tab row stays hidden; our tabs click it. Clicking an item that
@@ -212,5 +212,28 @@ tab is first opened or the Safety and History search is used); nothing new is sa
 - **Help** (`openHelp()`, `closeHelp()`): a right-hand panel (full width on a phone) with two tabs, Help and Who Keeps the
   Systems Updated (the CN-190 page, unchanged). The menu's Help button and the map boxes' "Who keeps the systems updated →"
   link open it. Escape, × and the scrim close it.
-- **Phone**: the tab bar is Today, Map, Systems, Work, Safety and More (Help, Search, Dark Mode and every section). The
+- **Phone**: the tab bar is Map, Today, Systems, Work, Safety and More (Help, Search, Dark Mode and every section). The
   full-screen map opens only on the Full Map (`window.__cs.isFull()`).
+
+## Map First (CN-196, Dec 5, 2026)
+
+Approved by Jonna ("i want the systems map to be the first thing on the nav please"). Map is the first menu button and
+the first phone tab, ahead of Today; the rest keep CN-194's order (Systems, How Work Moves, Safety and History, Help).
+The page opens on the Map's Full Map: `page` starts as `map`, `norm()` and `fromHash()` fall back to `map`, and
+`hashOf('map')` is the bare address, so an address with no #section opens the Map; Today is `#today`. `#overview` (the
+old opening page, which held the System Map) opens the Map; `#help` and `#who` open the Help panel over the Map. The
+loading messages still show in `#v-today`, the one view showing before the drawing is ready. `check.mjs` checks the menu
+order and the opening page; `tests/back.cjs` checks it opens on the Full Map with Map first, and its Today checks open
+`#today`.
+
+## Systems in Order of Importance (CN-199, Dec 5, 2026)
+
+Approved by Jonna ("this list is ordered incorrectly, should be most important to least important"). `RANK` (next to
+`sysList()`) lists the systems by name from most to least important; `byRank()` sorts by it (names match ignoring case
+and & for and), and systems it doesn't name (Marketing, kept as it is, and any new system) follow in the record's own
+order. It is used by the Systems list and its select (`groupsOf()`, which was alphabetical), the Focus Map's area boxes,
+and Today's System Health strip (`areaOrder()`: red, then amber, then green, and within each light area by area, most
+important first; it was alphabetical). Keeping problems first on the strip was decided by Connected Systems' Claude.
+The Full Map is Team HQ's drawing and follows Team HQ's part of CN-199. When a system is added, add it to `RANK` where
+Jonna wants it.
+

@@ -24,4 +24,11 @@ if (scripts.length >= 2) ok(scripts.length + ' scripts parse');
 (s.match(/\bfetch\(/g) || []).length === 2 ? ok('reads only the map and the relay requests, as before (CN-194: same data, same reads)') : no('The page must read nothing new (CN-194).');
 /id="hdrawer"/.test(s) && /MismoBack\.layer\(\{ isOpen: function\(\)\{ return !hd\.hidden; \}/.test(s) ? ok('Help is a panel on every page, closed by Back (CN-194)') : no('Help must be a panel that Back closes (CN-194).');
 /border-radius:(8|10|12|14)px/.test(s.replace(/#msheet[^\n]*|\.mm-[^\n]*|html\.ph[^\n]*|\.cs-grid\.mm-on[^\n]*/g, '')) ? no('New pieces must keep square 4px corners (CN-194).') : ok('square corners outside the phone layer (CN-194)');
+/* CN-196 (Dec 5, 2026): Map is first in the menu and the opening page; an address with no #section opens it */
+(() => { const n = [...s.matchAll(/<nav aria-label="Connected Systems" id="nav">([\s\S]*?)<\/nav>/g)][0]; const order = n ? [...n[1].matchAll(/data-hq="([a-z]+)"/g)].map(m => m[1]).join(',') : '';
+  order === 'map,today,systems,work,safety,help' && /data-hq="map" aria-current="page"/.test(s) && /page = 'map',/.test(s) && /if \(!h \|\| l === 'overview'\) return \{ k: 'map' \}/.test(s) && /function hashOf\(k\)\{ return k === 'map' \? location\.pathname/.test(s)
+    ? ok('Map comes first and opens with no #section; then Today, Systems, How Work Moves, Safety and History, Help (CN-196)') : no('Map must be first in the menu and the opening page (CN-196); menu is ' + order); })();
+/* CN-199 (Dec 5, 2026): systems within each area from most to least important */
+/var RANK = \['MISMO Money', 'Member 360', 'IIF Planning HQ', 'MBA Accounting Desk', 'Membership Desk',/.test(s) && /'Team HQ', 'Contractor HQ', 'Scheduler', 'Huddle', 'Connected Systems'\]/.test(s) && /g\[1\] = byRank\(g\[1\]\)/.test(s) && /var L = byRank\(\(D\.systems/.test(s) && /AO\[a\.id\] - AO\[b\.id\]/.test(s)
+  ? ok('systems go most important first in the Systems list, the Focus Map and System Health (CN-199)') : no('Systems must follow the CN-199 order within each area.');
 console.log(bad ? bad + ' problem(s).' : 'No problems.'); process.exit(bad ? 1 : 0);

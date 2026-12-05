@@ -451,8 +451,8 @@ __DEFS__
     <div class="railhits" id="rail-hits" hidden></div>
   </div>
   <nav aria-label="Connected Systems" id="nav">
-    <button type="button" data-hq="today" aria-current="page" title="Today">__I_today__<span>Today</span></button>
-    <button type="button" data-hq="map" title="Map">__I_map__<span>Map</span></button>
+    <button type="button" data-hq="map" aria-current="page" title="Map">__I_map__<span>Map</span></button>
+    <button type="button" data-hq="today" title="Today">__I_today__<span>Today</span></button>
     <button type="button" data-hq="systems" title="Systems">__I_systems__<span>Systems</span></button>
     <button type="button" data-hq="work" title="How Work Moves">__I_work__<span>How Work Moves</span></button>
     <button type="button" data-hq="safety" title="Safety and History">__I_safety__<span>Safety and History</span></button>
@@ -514,17 +514,19 @@ __DEFS__
       <p>How MISMO’s systems fit together: what is waiting on you, which system hands what to which, how each system is doing, and how the data is protected. It’s a view-only page; nothing here can be changed. Help opens from the menu on every page.</p>
       <h2>The Five Sections</h2>
       <ul>
-        <li><b>Today</b> (the opening page): <b>Needs You</b>, everything waiting on Jonna in one list: Change Notices that need her, failed jobs whose Needs You is still open (each job once, however many times it is in the log), To Rock Solid items that are hers, and open save relay and AWS requests. Each one opens where she acts on it: the Needs You issue for a failed job, or the right tab of Safety and History. The figure boxes at the top narrow the list. Below it, <b>System Health</b> has one light per system: red when a failed job of that system needs you or its health report shows a red problem, amber when something of it failed in the last 24 hours or its health report shows an amber problem, green otherwise. Select a light to open that system.</li>
-        <li><b>Map</b>: three views, chosen at the top. <b>Full Map</b> (the one it opens on) is the whole System Map as it has always been, with the work moving between systems, the area buttons and Find a System; point at a box to see what it touches and select it for the full story. <b>Focus Map</b> draws no lines until you pick a system, then only its own: orange for what it sends, blue for what it receives, dashed when a person copies it and dotted when it isn’t live yet. The shared Engine Room (sign-in, the save relay, GitHub, the robots) sits in a band underneath; its lines show only when you pick one of them or tick Show Engine Room Lines. The panel on the right lists what the system sends and receives, partner by partner; search finds a system. <b>Where Work Flows</b> counts the hand-offs from each area to each other area; select a square to list them. A system you pick stays picked when you switch between the three views.</li>
-        <li><b>Systems</b>: one page per system, chosen from the list: what it does, its owner, status and health, its connections in and out, its open Change Notices, its failures, its To Rock Solid items and keys, and who can step in (from Coverage).</li>
+        <li><b>Map</b> (first in the menu, and the page Connected Systems opens on): three views, chosen at the top. <b>Full Map</b> (the one it opens on) is the whole System Map as it has always been, with the work moving between systems, the area buttons and Find a System; point at a box to see what it touches and select it for the full story. <b>Focus Map</b> draws no lines until you pick a system, then only its own: orange for what it sends, blue for what it receives, dashed when a person copies it and dotted when it isn’t live yet. The shared Engine Room (sign-in, the save relay, GitHub, the robots) sits in a band underneath; its lines show only when you pick one of them or tick Show Engine Room Lines. The panel on the right lists what the system sends and receives, partner by partner; search finds a system. <b>Where Work Flows</b> counts the hand-offs from each area to each other area; select a square to list them. A system you pick stays picked when you switch between the three views.</li>
+        <li><b>Today</b> (second in the menu): <b>Needs You</b>, everything waiting on Jonna in one list: Change Notices that need her, failed jobs whose Needs You is still open (each job once, however many times it is in the log), To Rock Solid items that are hers, and open save relay and AWS requests. Each one opens where she acts on it: the Needs You issue for a failed job, or the right tab of Safety and History. The figure boxes at the top narrow the list. Below it, <b>System Health</b> has one light per system (red ones first, then amber, then green; within each, area by area with the most important system first): red when a failed job of that system needs you or its health report shows a red problem, amber when something of it failed in the last 24 hours or its health report shows an amber problem, green otherwise. Select a light to open that system.</li>
+        <li><b>Systems</b>: one page per system, chosen from the list (area by area, with the most important system in each area first): what it does, its owner, status and health, its connections in and out, its open Change Notices, its failures, its To Rock Solid items and keys, and who can step in (from Coverage).</li>
         <li><b>How Work Moves</b>: step-by-step stories of how work moves between systems. Pick one and choose Play on the Map to watch it travel across the Full Map.</li>
         <li><b>Safety and History</b>: the headline numbers, then tabs for Security, To Rock Solid, Coverage, What Changed, On Its Own, Change Notices, Failures and Relay Requests. The search box above the tabs searches all of them at once; select a result to go to it. On Failures, the number that needs you counts each job once and only while its Needs You is still open; every row still shows.</li>
         <li><b>Help</b> (this panel): Help and Who Keeps the Systems Updated (the System-Wide Editor, Change Notices, the Failure Watcher and Perry’s and Vanessa’s Claudes). The Change Notices, Failure Watcher and System-Wide Editor boxes on the map link to it too.</li>
       </ul>
+      <h2>The Order of Systems</h2>
+      <p>Within each area, systems are listed from most to least important, the same way on the Focus Map, in the Systems list and on Today’s System Health. Membership and Money: MISMO Money, Member 360, IIF Planning HQ, MBA Accounting Desk, Membership Desk. Certifications: CMS and Assessors. Standards: Initiative Hub, MMS, Meeting Trackers, Business Glossary, Leadership HQ, MISMO Link. Summits and Sponsorship: Sponsorship Portal, Prospectus, Summit HQ. Marketing: as Team HQ lists it. Team and Operations: Team HQ, Contractor HQ, Scheduler, Huddle, Connected Systems. The Full Map is drawn by Team HQ and follows Team HQ’s order.</p>
       <h2>Old Links</h2>
-      <p>Links to the old pages still work: each one opens the section and tab it moved to (Overview is now Today and the Map, Follow the Work is How Work Moves, and Security, To Rock Solid, Coverage, What Changed, On Its Own, Change Notices, Failures and Relay Requests are tabs of Safety and History).</p>
+      <p>An address with no section in it opens the Map. Links to the old pages still work: each one opens the section and tab it moved to (Overview opens the Map, Follow the Work is How Work Moves, and Security, To Rock Solid, Coverage, What Changed, On Its Own, Change Notices, Failures and Relay Requests are tabs of Safety and History).</p>
       <h2>On a Phone</h2>
-      <p>The sections are in the bar along the bottom: Today, Map, Systems, Work and Safety, with Help, Search and Dark Mode under More. Turn your phone sideways on the Full Map and the whole System Map opens full screen: pinch to zoom, drag to move around, and double-tap to zoom in or out. Tap a box and its lines light up across the whole map, with its name in a bar along the bottom; Details there opens its full story beside the map, and × lets go. Fit shows the whole map again, Key shows what the lines mean, and Back returns to the page. Turn the phone upright to leave the full-screen map, or choose Full Screen on the Map to open it upright.</p>
+      <p>The sections are in the bar along the bottom: Map, Today, Systems, Work and Safety, with Help, Search and Dark Mode under More. Turn your phone sideways on the Full Map and the whole System Map opens full screen: pinch to zoom, drag to move around, and double-tap to zoom in or out. Tap a box and its lines light up across the whole map, with its name in a bar along the bottom; Details there opens its full story beside the map, and × lets go. Fit shows the whole map again, Key shows what the lines mean, and Back returns to the page. Turn the phone upright to leave the full-screen map, or choose Full Screen on the Map to open it upright.</p>
       <h2>How Current It Is</h2>
       <p>Connected Systems is kept in Team HQ. This page picks up every change within about 25 minutes: it is brought over from Team HQ every 10 minutes, and an open page looks for a new copy every 15 minutes (and once when you come back to its tab). Every section reads the same copy; nothing on this page saves. The date at the foot of the menu (As Of) is the date of the latest map.</p>
       <h2>Getting Access</h2>
@@ -550,7 +552,7 @@ __DEFS__
   var EDITORS = ['jcritchley@mismo.org', 'jcritchley@mba.org', 'vrios@mismo.org', 'vrios@mba.org'];
   var ICONS = __ICONS__;
   var wrap = document.getElementById('csw'), nav = document.getElementById('nav');
-  var subs = [], last = null, lastData = null, page = 'today', built = '', drawn = false;
+  var subs = [], last = null, lastData = null, page = 'map', built = '', drawn = false;
   document.getElementById('vstamp').textContent = 'Version ' + BUILD + '.';
   function msg(t, p){ var v = document.getElementById('v-today'); v.innerHTML = '<div class="msg"><b></b><span></span></div>'; v.querySelector('b').textContent = t; v.querySelector('span').textContent = p || ''; }
 
@@ -655,6 +657,19 @@ __DEFS__
     if (L.indexOf('Depends on Jonna') >= 0 && want.indexOf('Depends on Jonna') < 0) want.splice(2, 0, 'Depends on Jonna');
     return want.filter(function(x){ return L.indexOf(x) >= 0; }); }
   function sysList(){ var c = rec(); return (c && Array.isArray(c.systems)) ? c.systems : []; }
+  /* CN-199 (approved by Jonna, Dec 5, 2026): within each area, systems go from most to least important. Systems not
+     named here (Marketing, kept as it is, and anything new) follow in the record's own order, after the named ones. */
+  var RANK = ['MISMO Money', 'Member 360', 'IIF Planning HQ', 'MBA Accounting Desk', 'Membership Desk',
+    'CMS and Assessors',
+    'Initiative Hub', 'MMS', 'Meeting Trackers', 'Business Glossary', 'Leadership HQ', 'MISMO Link',
+    'Sponsorship Portal', 'Prospectus', 'Summit HQ',
+    'Team HQ', 'Contractor HQ', 'Scheduler', 'Huddle', 'Connected Systems'];
+  function rankKey(n){ return String(n || '').toLowerCase().replace(/&/g, 'and').replace(/\s+/g, ' ').trim(); }
+  var RANKI = {}; RANK.forEach(function(n, i){ RANKI[rankKey(n)] = i; });
+  function byRank(L){ var all = sysList(), at = function(s){ var r = RANKI[rankKey(s.name)]; return r == null ? RANK.length + (all.indexOf(s) < 0 ? all.length : all.indexOf(s)) : r; };
+    return L.slice().sort(function(a, b){ return at(a) - at(b); }); }
+  /* every system in area order (the record's areas), each area most important first, then MBA, outside and Engine Room */
+  function areaOrder(){ var o = {}, i = 0; groupsOf().forEach(function(g){ g[1].forEach(function(s){ if (o[s.id] == null) o[s.id] = i++; }); }); return o; }
   function sysBy(id){ return sysList().filter(function(s){ return s.id === id; })[0] || null; }
   function norm(k){
     var t = topOf(k);
@@ -662,16 +677,18 @@ __DEFS__
     if (t === 'work' || t === 'today') return t;
     if (t === 'systems') { var id = k.slice(8); if (!sysBy(id)) id = (SEL && sysBy(SEL) ? SEL : '') || (sysBy(lastSys) ? lastSys : '') || ((sysList().filter(function(s){ return s.zone === 'apps'; })[0] || sysList()[0] || {}).id || ''); return id ? 'systems/' + id : 'systems'; }
     if (t === 'safety') { var T = safeTabs(), tab = k.slice(7); if (T.indexOf(tab) < 0) tab = T.indexOf(lastSafe) >= 0 ? lastSafe : T[0] || 'Security'; return 'safety/' + tab; }
-    return 'today';
+    return 'map';
   }
-  function hashOf(k){ return k === 'today' ? location.pathname : '#' + k.split('/').map(encodeURIComponent).join('/'); }
+  /* CN-196 (Dec 5, 2026): the Map (Full Map) is the opening page, so it is the address with no #section */
+  function hashOf(k){ return k === 'map' ? location.pathname : '#' + k.split('/').map(encodeURIComponent).join('/'); }
   /* the address on opening: the new keys, and every old #section address (CN-194: old links keep working) */
   function fromHash(){
     var h = ''; try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) { h = location.hash.slice(1); }
     var l = h.toLowerCase();
-    if (!h || l === 'overview' || l === 'today') return { k: 'today' };
-    if (l === 'help') return { k: 'today', help: 'help' };
-    if (l === 'who') return { k: 'today', help: 'who' };
+    if (!h || l === 'overview') return { k: 'map' };
+    if (l === 'today') return { k: 'today' };
+    if (l === 'help') return { k: 'map', help: 'help' };
+    if (l === 'who') return { k: 'map', help: 'who' };
     if (l === 'follow the work' || l === 'work' || l === 'how work moves') return { k: 'work' };
     if (l === 'map' || l === 'system map' || l === 'map/full') return { k: 'map' };
     if (l === 'map/focus' || l === 'map/flows') return { k: l };
@@ -680,7 +697,7 @@ __DEFS__
     if (l.indexOf('safety/') === 0) h = h.slice(7);
     var all = SAFE.concat(['Depends on Jonna', covName()]);
     for (var i = 0; i < all.length; i++) if (all[i].toLowerCase() === h.toLowerCase()) return { k: 'safety/' + all[i] };
-    return { k: 'today' };
+    return { k: 'map' };
   }
   function mark(){ var t = topOf(page); [].forEach.call(nav.querySelectorAll('button[data-hq]'), function(b){ if (b.dataset.hq === t) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
   function show(k, keepScroll){
@@ -784,7 +801,7 @@ __DEFS__
       push('Systems', s.name, s.status || '', function(){ show('systems/' + s.id); }); });
     (cur.journeys || []).forEach(function(j){ var hay = (j.title || j.name || '').toLowerCase(); if (!hay || hay.indexOf(t) < 0) return;
       push('Stories', j.title || j.name, 'How Work Moves', function(){ show('work'); }); });
-    [['Today', 'today'], ['Map', 'map'], ['Full Map', 'map'], ['Focus Map', 'map/focus'], ['Where Work Flows', 'map/flows'], ['Systems', 'systems'], ['How Work Moves', 'work'], ['Follow the Work', 'work'], ['Safety and History', 'safety']]
+    [['Map', 'map'], ['Full Map', 'map'], ['Today', 'today'], ['Focus Map', 'map/focus'], ['Where Work Flows', 'map/flows'], ['Systems', 'systems'], ['How Work Moves', 'work'], ['Follow the Work', 'work'], ['Safety and History', 'safety']]
       .concat(safeTabs().map(function(x){ return [x, 'safety/' + x]; }))
       .forEach(function(x){ if (x[0].toLowerCase().indexOf(t) >= 0) push('Sections', x[0], '', function(){ show(x[1]); }); });
     ['Help', 'Who Keeps the Systems Updated'].forEach(function(x, i){ if (x.toLowerCase().indexOf(t) >= 0) push('Sections', x, '', function(){ openHelp(i ? 'who' : 'help'); }); });
@@ -925,7 +942,8 @@ __DEFS__
     var lg = el('div', 'hs-lg'); [['red', 'Red'], ['amber', 'Amber'], ['green', 'Green']].forEach(function(z){ var sp = el('span'); sp.appendChild(el('i', 'hs-dot ' + z[0])); sp.append(n[z[0]] + ' ' + z[1]); lg.appendChild(sp); });
     hh.appendChild(lg); hc.appendChild(hh);
     var strip = el('div', 'hs-strip'), R = { red: 0, amber: 1, green: 2 };
-    S.slice().sort(function(a, b){ return R[H[a.id].level] - R[H[b.id].level] || a.name.localeCompare(b.name); }).forEach(function(s){ var h = H[s.id];
+    var AO = areaOrder(); /* CN-199: red, then amber, then green; within each, area by area, most important first */
+    S.slice().sort(function(a, b){ return R[H[a.id].level] - R[H[b.id].level] || (AO[a.id] - AO[b.id]) || a.name.localeCompare(b.name); }).forEach(function(s){ var h = H[s.id];
       var b = el('button', 'hs-l ' + h.level); b.type = 'button'; b.dataset.id = s.id; b.appendChild(el('i', 'hs-dot ' + h.level)); b.appendChild(el('span', null, s.name));
       b.title = h.why.length ? h.why.join(' ') : 'Nothing failed in the last 24 hours.'; b.setAttribute('aria-label', s.name + ', ' + h.level + (h.why.length ? ': ' + h.why.join(' ') : ''));
       b.addEventListener('click', function(){ show('systems/' + s.id); }); strip.appendChild(b); });
@@ -942,7 +960,7 @@ __DEFS__
     var rest = S.filter(function(s){ return s.zone === 'apps' && !A[s.area]; }); if (rest.length) G.push(['Other Apps', rest, null]);
     ZONES.forEach(function(z){ var L = S.filter(function(s){ return s.zone === z[0]; }); if (L.length) G.push([z[1], L, null]); });
     var known = {}; G.forEach(function(g){ g[1].forEach(function(s){ known[s.id] = 1; }); }); var more = S.filter(function(s){ return !known[s.id]; }); if (more.length) G.push(['Other', more, null]);
-    G.forEach(function(g){ g[1] = g[1].slice().sort(function(a, b){ return a.name.localeCompare(b.name); }); }); return G; }
+    G.forEach(function(g){ g[1] = byRank(g[1]); }); return G; }
   function coverFor(id){ var cur = rec() || {}, K = cur.keyperson, out = [];
     ((K && K.people) || []).forEach(function(p){ var its = (p.items || []).filter(function(i){ return i && i.sys === id; }); if (its.length) out.push({ p: p, items: its }); }); return out; }
   function ownerOf(s, cov){
@@ -1066,7 +1084,7 @@ __DEFS__
       var planned = PLAN.every(function(c){ return c.every(function(a){ return A.indexOf(a) >= 0; }); }) && A.every(function(a){ return PLAN.some(function(c){ return c.indexOf(a) >= 0; }); });
       var colsA = planned ? PLAN : [[], [], [], []]; if (!planned) A.forEach(function(a, i){ colsA[i % 4].push(a); });
       colsA.forEach(function(col){ var cd = el('div', 'fm-acol'); areas.appendChild(cd); col.forEach(function(a){
-        var L = (D.systems || []).filter(function(s){ return s.zone === 'apps' && s.area === a; }); if (!L.length) return;
+        var L = byRank((D.systems || []).filter(function(s){ return s.zone === 'apps' && s.area === a; })); if (!L.length) return; /* CN-199 */
         var box = el('div', 'fm-area'); box.style.setProperty('--ac', areaColor(a)); box.appendChild(el('h3', null, (D.areas[a] || {}).name || a));
         var t = el('div', 'fm-tiles'); L.forEach(function(s){ t.appendChild(tile(s)); }); box.appendChild(t); cd.appendChild(box); }); });
       (D.systems || []).filter(function(s){ return s.zone === 'apps' && !(D.areas || {})[s.area]; }).forEach(function(s){ zo.appendChild(tile(s)); });
@@ -1266,11 +1284,11 @@ __RAIL__
   var ICONS = __ICONS__, root = document.documentElement;
   var Q = window.matchMedia('(max-width:700px), (max-height:500px) and (max-width:1000px)');
   var tab = document.getElementById('mtab'), sheet = document.getElementById('msheet'), scrim = document.getElementById('mscrim');
-  var TABS = [['today','Today','today'],['map','Map','map'],['systems','Systems','systems'],['work','Work','work'],['safety','Safety','safety']];
+  var TABS = [['map','Map','map'],['today','Today','today'],['systems','Systems','systems'],['work','Work','work'],['safety','Safety','safety']];
   var MORE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/></svg>';
   var ROT = '<svg class="ph-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg>';
   function land(){ return window.innerWidth > window.innerHeight; }
-  function cur(){ var b = document.querySelector('#nav button[aria-current="page"]'); return b ? b.dataset.hq : 'overview'; }
+  function cur(){ var b = document.querySelector('#nav button[aria-current="page"]'); return b ? b.dataset.hq : 'map'; }
   function go(k){ var b = document.querySelector('#nav button[data-hq="' + k.replace(/"/g,'') + '"]'); if (b) b.click(); closeSheet(); window.scrollTo(0,0); }
   function paintTab(){
     var c = cur(), inTabs = TABS.some(function(t){ return t[0] === c; });

@@ -87,8 +87,10 @@ function busyMap() {
   try {
     await check('Back returns to the last section, view and tab; Forward goes again; Back closes Help first (CN-033, CN-194)', async () => {
       const { page, errs } = await open(browser);
-      expect(await current(page) === 'today', 'it did not open on Today but on ' + await current(page));
-      await go(page, 'map'); await view(page, 'map/focus'); await go(page, 'safety'); await tab(page, 'What Changed');
+      expect(await current(page) === 'map', 'it did not open on the Map but on ' + await current(page)); /* CN-196 */
+      expect(await page.evaluate(() => document.querySelector('#nav button[data-hq]').dataset.hq) === 'map', 'Map is not first in the menu (CN-196)');
+      expect(await page.evaluate(() => (document.querySelector('#mapbar button[aria-pressed="true"]') || {}).textContent) === 'Full Map', 'the Map did not open on the Full Map (CN-196)');
+      await go(page, 'today'); await go(page, 'map'); await view(page, 'map/focus'); await go(page, 'safety'); await tab(page, 'What Changed');
       await go(page, 'help'); expect(await helpOpen(page), 'Help did not open as a panel');
       expect(await current(page) === 'safety/What Changed', 'Help changed the page underneath to ' + await current(page));
       await back(page); expect(!(await helpOpen(page)), 'Back did not close Help'); expect(await current(page) === 'safety/What Changed', 'closing Help left the page: ' + await current(page));
@@ -136,7 +138,7 @@ function busyMap() {
       await page.close();
     });
     await check('Old addresses open the section and tab they moved to (CN-194)', async () => {
-      const want = [['', 'today'], ['#Security', 'safety/Security'], ['#Follow%20the%20Work', 'work'], ['#What%20Changed', 'safety/What Changed'], ['#On%20Its%20Own', 'safety/On Its Own'], ['#map/flows', 'map/flows'], ['#systems/beta', 'systems/beta']];
+      const want = [['', 'map'], ['#today', 'today'], ['#overview', 'map'], ['#Security', 'safety/Security'], ['#Follow%20the%20Work', 'work'], ['#What%20Changed', 'safety/What Changed'], ['#On%20Its%20Own', 'safety/On Its Own'], ['#map/flows', 'map/flows'], ['#systems/beta', 'systems/beta']];
       for (const [h, k] of want) { const { page, errs } = await open(browser, h);
         expect(await current(page) === k, h + ' opened ' + await current(page));
         if (k.indexOf('safety/') === 0) { const shown = await page.evaluate(t => { const b = document.querySelector('#safebar button[aria-selected="true"]'); return b && b.dataset.t; }, k); expect(shown === k.slice(7), h + ' shows the tab ' + shown); }
@@ -146,7 +148,7 @@ function busyMap() {
         expect(await page.evaluate(t => !document.getElementById('v-' + t).hidden, t), h + ' opened the wrong Help tab'); await page.close(); }
     });
     await check('Today lists what needs Jonna, each job once, and opens where she acts; one light per system', async () => {
-      const { page, errs } = await open(browser, '', { map: busyMap() });
+      const { page, errs } = await open(browser, '#today', { map: busyMap() });
       const rows = await page.evaluate(() => [...document.querySelectorAll('#v-today .ny-row')].map(r => r.dataset.kind));
       expect(JSON.stringify(rows) === JSON.stringify(['cn', 'fail', 'todo', 'relay']), 'Needs You lists ' + JSON.stringify(rows));
       const link = await page.evaluate(() => { const a = document.querySelector('#v-today .ny-row.fail a'); return a && a.href + '|' + a.target; });
@@ -245,7 +247,7 @@ function busyMap() {
         F('2026-12-05T16:49:00Z', '2026-12-05T15:38:00Z', 'Health|M|storage', 'Needs Jonna'),
         F('2026-12-05T16:00:00Z', '2026-12-05T15:00:00Z', 'GitMISMO/x|Closed Job|main', 'Needs Jonna'),
         F('2026-12-05T15:00:00Z', '2026-12-05T14:00:00Z', 'GitMISMO/x|Other|main', 'Resolved')];
-      const { page, errs } = await open(browser, '', { map });
+      const { page, errs } = await open(browser, '#today', { map });
       await page.waitForTimeout(1500);
       const tile = await page.evaluate(() => { const s = document.querySelector('.cs-stat[data-k="fails"]'); return s && !s.hidden ? s.querySelector('b').textContent + ' ' + s.querySelector('span').textContent : 'none'; });
       expect(tile === '2 failed jobs need you', 'the Overview tile says ' + tile);
