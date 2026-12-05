@@ -6,6 +6,7 @@ keep their own changelogs.
 
 ## Dec 5, 2026
 
+- **No holiday touches on MyMISMO at all** (assets/holiday.js, Jonna, Dec 5): it had kept December's snow; now it gets no hat, no snow, no Santa and none of the other holidays.
 - **The holidays are back on in the internal tools** (assets/holiday.js, Jonna, Dec 5): besides December, New Year's, Groundhog Day, Valentine's Day, Pi Day, St. Patrick's Day, Easter, the 4th of July, Halloween and Thanksgiving show on their day (or the business day before). Never on public pages, the certification side or MyMISMO, as before.
 
 ## Dec 4, 2026

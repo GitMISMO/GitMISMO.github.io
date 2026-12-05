@@ -1,5 +1,5 @@
 /* MISMO holidays: December's santa hat, snow and Santa, and the calendar for the other holidays (occasions.js),
-   for every internal tool on resources.mismo.org (MyMISMO: the snow only).
+   for every internal tool on resources.mismo.org (never MyMISMO, Dec 5, 2026).
    ----------------------------------------------------------------------------------------------
    One shared copy. Every internal page loads it through /assets/session.js (or with its own line,
    <script src="/assets/holiday.js" defer></script>, where a page doesn't load session.js).
@@ -34,6 +34,9 @@
      portals, the Assessor Portal, Certified and individuals' progress (Jonna, Dec 4, 2026) */
   var publicPage = /^\/(forms|work-products|cms|portal|assessors|certified)(\/|$)/i.test(location.pathname);
   if (publicPage) { window.MismoHoliday = { on: false }; return; }
+  /* never MyMISMO either (Jonna, Dec 5, 2026: "don't include mymismo in the holiday stuff"): no hat, no snow,
+     no Santa and none of the other holidays, previews included. This replaces its snow-only rule of Nov 28. */
+  if (/^\/mymismo(\/|$)/i.test(location.pathname)) { window.MismoHoliday = { on: false }; return; }
 
   /* ---------- the holiday calendar (Jonna, Nov 27, 2026) ----------
      Besides December, a little something on: Groundhog Day, Valentine's Day, Pi Day, St. Patrick's Day,
@@ -110,7 +113,7 @@
   var stored = ''; try { stored = localStorage.getItem('mismo.holiday') || ''; } catch (e) {}
   var preview = ask === 'preview' || ask === 'sleigh' || (!ask && stored === 'preview');
   var occ = preview ? 'christmas' : (ask && ask !== 'christmas' ? ask : (ask === 'christmas' ? 'christmas' : occasionOn(etToday())));
-  window.MismoHoliday = { on: !!occ, occasion: occ || '', preview: !!ask || preview, version: '2026-12-05a', calendar: { occasionOn: occasionOn, U: U } };
+  window.MismoHoliday = { on: !!occ, occasion: occ || '', preview: !!ask || preview, version: '2026-12-05b', calendar: { occasionOn: occasionOn, U: U } };
   if (snowOnly) window.MismoHoliday.snowOnly = true;
   if (!occ) return;
   if (snowOnly && occ !== 'christmas') { window.MismoHoliday.on = false; return; }
