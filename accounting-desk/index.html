@@ -310,6 +310,11 @@ tfoot td{font-weight:700;background:var(--surface-2);border-top:2px solid var(--
 .toplist li em{font-style:normal;font-weight:700;white-space:nowrap}
 .ovnote{font-size:12px;color:var(--ink-3);margin:0}
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:24px;align-items:start}
+/* IIF Payments sits beside Sponsorships (Jonna, 5 Dec 2026: no big blank space), so its two halves stack when the card itself is narrow */
+.ovcard{container-type:inline-size}
+@container (max-width:440px){.split{grid-template-columns:minmax(0,1fr)}}
+/* on a phone a card's list puts the name on its own line, so the amounts never push it out of sight */
+@container (max-width:420px){.toplist li{flex-wrap:wrap;row-gap:2px}.toplist li b{flex:1 1 100%}.toplist li span{flex:1;white-space:normal}}
 .ovcol{display:flex;flex-direction:column;gap:14px;min-width:0}
 @media(max-width:900px){.split{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){.hqtop .hqname{flex:1 1 auto}.hero{padding:18px 16px}.find{width:100%}.bar .fld{flex:1 1 100%}}
@@ -1203,9 +1208,9 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
   }
   function mini(label, big) { return '<div class="mini"><span>' + esc(label) + "</span><b>" + esc(big) + "</b></div>"; }
   /* column chart: [{k, label, v}], the last one darker; money or counts */
-  function columns(pts, money) {
+  function columns(pts, money, w) {
     if (!pts.length) return "";
-    var W = 560, H = 150, top = 22, bot = 22, gap = 8, n = pts.length, bw = (W - gap * (n - 1)) / n;
+    var W = w || 560, H = 150, top = 22, bot = 22, gap = 8, n = pts.length, bw = (W - gap * (n - 1)) / n;
     var max = Math.max.apply(null, pts.map(function (p) { return p.v; }).concat([1]));
     var short = function (v) { return money ? (v >= 1000 ? "$" + (Math.round(v / 100) / 10) + "k" : "$" + Math.round(v)) : String(v); };
     var h = '<svg class="cols" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(pts.map(function (p) { return p.label + " " + short(p.v); }).join(", ")) + '">';
@@ -1307,7 +1312,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
       cards.push(ovCard("iif", "IIF Payments", '<div class="split"><div class="ovcol"><div class="big"><b>' + usd(sum(inFy, function (r) { return r.amount; }), 1) + "</b><span>collected in " + esc(fy) + "</span></div>" +
         '<div class="minis">' + mini("Payments", String(inFy.length)) + mini("Companies", String(Object.keys(inFy.reduce(function (o, r) { o[r.company] = 1; return o; }, {})).length)) + "</div>" +
         (m3.iif_lender_members ? '<p class="ovnote">Member 360&rsquo;s IIF cycle ' + esc(m3.iif_year) + ": " + esc(m3.iif_paid_in_full) + " paid in full, " + esc(m3.iif_partly_paid) + " partly paid.</p>" : "") +
-        '</div><div class="ovcol"><p class="ovnote">Collected by month, the last six months</p>' + columns(ipts, true) + "</div></div>", true));
+        '</div><div class="ovcol"><p class="ovnote">Collected by month, the last six months</p>' + columns(ipts, true, 360) + "</div></div>"));
       tiles.push(['iif', "IIF Collected", usd(sum(inFy, function (r) { return r.amount; }), 1), fy + " to date"]);
     }
 
