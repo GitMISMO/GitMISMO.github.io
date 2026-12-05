@@ -167,6 +167,28 @@ const noErrors = errs => expect(!errs.length, 'Page errors:\n' + errs.join('\n')
     expect(/FY 2028 Approved Budget/.test(t), 'without the year, the newest budget as before: ' + t);
   });
 
+  /* 9. IIF Payments and Sponsorships share a row on the Overview, with no blank space beside them; on a phone they stack (Jonna, Dec 5, 2026) */
+  await check('IIF Payments and Sponsorships sit side by side, and stack on a phone', async () => {
+    const m = new Date().toISOString().slice(0, 7), w = '2026-12-01T12:00:00Z';
+    const store = {
+      'accounting-desk/receivables.json': { writtenAt: w, owedTotal: 500, items: [{ key: 'a', company: 'A', invoicedOn: '2026-10-01', amount: 500, status: 'Open' }] },
+      'accounting-desk/invoices.json': { writtenAt: w, rows: [{ id: 'i', vendor: 'V', serviceMonth: '2026-10', amount: 100, sentToAp: '2026-11-01', approved: '', paid: '' }] },
+      'accounting-desk/members.json': { writtenAt: w, rows: [{ month: m, kind: 'New Member', paid: 5000 }] },
+      'data/accounting/completions.json': { rows: [{ month: m, fee: 450, order: '1', paidOn: m + '-02', balance: 0 }] },
+      'accounting-desk/iif.json': { writtenAt: w, rows: [{ fy: 'FY2027', month: m, company: 'C', amount: 16441 }], member360: { iif_lender_members: 1, iif_year: 2026, iif_paid_in_full: 501, iif_partly_paid: 45 } },
+      'accounting-desk/sponsorships.json': { writtenAt: w, earnedThrough: '2026-11', rows: [{ type: 'Summit', company: 'S', group: 'Spring Summit', amount: 10000, mismo: 10000, earned: 0, toEarn: 10000, order: '2', months: [['2027-04', 10000]], payments: [] }] },
+    };
+    for (const width of [1440, 1280, 1024, 390]) {
+      const s = await open(opts({ w: width, store }));
+      const r = await s.page.evaluate(() => { const box = t => { const h = [...document.querySelectorAll('.ovcard h3')].find(x => x.textContent === t); return h && h.closest('.ovcard').getBoundingClientRect(); };
+        const i = box('IIF Payments'), p = box('Sponsorships'); return i && p && { iy: i.top, py: p.top, ix: i.left, px: p.left, iw: i.width, pw: p.width }; });
+      expect(r, width + 'px: IIF Payments or Sponsorships card is missing');
+      if (width > 900) expect(Math.abs(r.iy - r.py) < 1 && r.px > r.ix && Math.abs(r.iw - r.pw) < 1, width + 'px: the two cards should share a row at the same width: ' + JSON.stringify(r));
+      else expect(r.py > r.iy && Math.abs(r.px - r.ix) < 1, width + 'px: on a phone Sponsorships should sit under IIF Payments: ' + JSON.stringify(r));
+      noErrors(s.errs); await s.close();
+    }
+  });
+
   await browser.close();
   const failed = results.filter(r => !r.ok);
   console.log('\n' + (results.length - failed.length) + ' passed, ' + failed.length + ' failed');
