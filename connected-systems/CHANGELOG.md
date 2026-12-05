@@ -1,5 +1,6 @@
 # Connected Systems: Changes
 
+- **Dec 5, 2026** — Every right rail can be expanded, like the other MISMO tools: the Expand button at its top (next to ×) widens it to the full width beside the menu, and Shrink puts it back. It works on History's and Safety's details, a system picked on the Full Map and the Focus Map's panel, and the page remembers your choice. Phones are unchanged.
 - **Dec 5, 2026** — Systems: Owner and Who Can Step In uses one text size throughout, the same as What It Does beside it; each item's explanation sits on its own line under it.
 - **Dec 5, 2026** — To Rock Solid items Claude can do now say who really does them: the **Safety Worker**, which works through Security first and then the safety nets every night in your systems, MISMO Money included. Perry's systems say Perry's Claude, and the website and the engine room keep their own Claude. In Safety's What Needs Doing, the Safety Worker's items are one group.
 - **Dec 5, 2026** — The Map's headline no longer looks foggy when you come back to it from another section. Its moving background was being drawn while hidden and came out one pixel wide; it is now redrawn as soon as the Map shows.

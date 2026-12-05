@@ -253,6 +253,18 @@ function scoreMap() {
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
     });
+    await check('A right rail expands to the full width beside the menu and shrinks back; the choice is remembered (Jonna, Dec 5, 2026)', async () => {
+      const { page, errs } = await open(browser, '');
+      await pickSystem(page, 'Alpha Desk');
+      const box = () => page.evaluate(() => { const p = document.querySelector('#csw .cs-panel'), r = document.getElementById('rail'); const b = p.getBoundingClientRect(); return { left: Math.round(b.left), w: Math.round(b.width), menu: Math.round(r.getBoundingClientRect().right) }; });
+      const a = await box(); await page.click('#csw .cs-panel .rw-btn'); await page.waitForTimeout(200); const b = await box();
+      expect(Math.abs(b.left - b.menu) <= 1 && b.w > a.w + 200, 'Expand did not widen the panel to the menu: ' + JSON.stringify([a, b]));
+      expect(await page.evaluate(() => localStorage.getItem('cs.railWide')) === '1', 'the choice was not remembered');
+      await page.click('#csw .cs-panel .rw-btn'); await page.waitForTimeout(200); const c = await box();
+      expect(Math.abs(c.w - a.w) <= 1, 'Shrink did not put it back: ' + JSON.stringify([a, c]));
+      expect(!errs.length, 'page errors: ' + errs.join(' | '));
+      await page.close();
+    });
     await check('Where Work Flows: an area-by-area grid whose squares list their hand-offs', async () => {
       const { page, errs } = await open(browser, '#map/flows');
       const n = await page.evaluate(() => document.querySelectorAll('#v-focus .fm-matrix td[role="button"]').length);

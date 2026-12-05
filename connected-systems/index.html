@@ -353,6 +353,19 @@ button.cs2-fig[aria-pressed="true"]{box-shadow:inset 0 0 0 1px var(--sky);border
 /* the right rail: one item's full detail */
 #xscrim{position:fixed;inset:0;z-index:168;background:rgba(6,32,47,.35)}
 #xscrim[hidden],#xrail[hidden]{display:none}
+/* expand a right rail to the full width beside the menu, like the other MISMO tools; remembered per viewer (Jonna, Dec 5, 2026) */
+.rw-btn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;background:transparent;border:1px solid transparent;border-radius:4px;color:var(--ink-3);cursor:pointer;padding:0}
+.rw-btn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.rw-btn:hover{color:var(--ink);background:var(--surface-2);border-color:var(--border)}.rw-btn:focus-visible{outline:2px solid #74bfeb;outline-offset:1px}
+.rw-btn .i-shr,html.rail-wide .rw-btn .i-exp{display:none}html.rail-wide .rw-btn .i-shr{display:block}
+.fm-rail .fm-wb{float:right;margin:-4px -6px 0 8px}
+.cs-panel .cs-ph .rw-btn{margin-left:auto}
+@media(min-width:901px){
+html.rail-wide #xrail{width:auto;left:var(--xr-left,0px)}
+html.rail-wide #csw.m-map .cs-grid:not(.mm-on):not(.solo)>.cs-panel:not(.is-intro){width:auto!important;left:var(--xr-left,0px)!important}
+html.rail-wide .fm-lay{grid-template-columns:minmax(0,1fr) minmax(330px,50%)}
+}
+@media(max-width:900px){.rw-btn{display:none!important}}
 #xrail{position:fixed;top:0;right:0;bottom:0;z-index:169;width:min(520px,94vw);background:var(--surface);border-left:1px solid var(--border);box-shadow:-10px 0 30px rgba(6,32,47,.22);display:flex;flex-direction:column}
 .xr-top{display:flex;align-items:flex-start;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border)}
 .xr-top .tt{flex:1;min-width:0}.xr-top h2{margin:2px 0 0;font-size:18px;line-height:1.25;color:var(--ink)}
@@ -674,7 +687,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
 </main>
 <div id="xscrim" hidden></div>
 <aside id="xrail" role="dialog" aria-modal="true" aria-label="Details" hidden>
-  <div class="xr-top"><div class="tt"><div class="cs2-k" id="xr-k"></div><h2 id="xr-h"></h2></div><button type="button" class="hd-x" id="xr-x" aria-label="Close the details">×</button></div>
+  <div class="xr-top"><div class="tt"><div class="cs2-k" id="xr-k"></div><h2 id="xr-h"></h2></div><span id="xr-wide"></span><button type="button" class="hd-x" id="xr-x" aria-label="Close the details">×</button></div>
   <div class="xr-body" id="xr-b"></div>
 </aside>
 <div id="hscrim" hidden></div>
@@ -747,7 +760,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
 <script>
 (function(){
   'use strict';
-  var BUILD = '20261205-1408';
+  var BUILD = '20261205-1420';
   var RELAY = 'https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws';
   var KEY = 'connected-systems', FILE = '/file/data/systemsmap.json';
   var EDITORS = ['jcritchley@mismo.org', 'jcritchley@mba.org', 'vrios@mismo.org', 'vrios@mba.org'];
@@ -1049,6 +1062,19 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
   function linked(tag, text){ var e = el(tag), t = String(text || ''), re = /https?:\/\/[^\s)<>"”]+/g, at = 0, m;
     while ((m = re.exec(t))) { var u = m[0].replace(/[.,;:]+$/, ''); e.append(t.slice(at, m.index)); var a = el('a', null, u); a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer'; e.appendChild(a); at = m.index + u.length; re.lastIndex = at; }
     e.append(t.slice(at)); return e; }
+  /* ---------- expanding a right rail (History's and Safety's details, a Full Map system, the Focus Map) ---------- */
+  var RW_K = 'cs.railWide';
+  function rwLeft(){ var r = $('rail'); var x = r ? r.getBoundingClientRect().right : 0; document.documentElement.style.setProperty('--xr-left', Math.max(0, Math.round(x)) + 'px'); }
+  function rwPaint(){ var on = document.documentElement.classList.contains('rail-wide');
+    [].forEach.call(document.querySelectorAll('.rw-btn'), function(b){ b.setAttribute('aria-pressed', String(on)); b.title = on ? 'Shrink' : 'Expand'; b.setAttribute('aria-label', on ? 'Shrink the panel' : 'Expand the panel'); }); }
+  function rwSet(on){ document.documentElement.classList.toggle('rail-wide', on); try { localStorage.setItem(RW_K, on ? '1' : '0'); } catch (e) {} rwLeft(); rwPaint(); window.dispatchEvent(new Event('resize')); }
+  function rwBtn(cls){ var b = document.createElement('button'); b.type = 'button'; b.className = 'rw-btn' + (cls ? ' ' + cls : '');
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" class="i-exp"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" class="i-shr"><path d="M20 10h-6V4M4 14h6v6M14 10l7-7M10 14l-7 7"/></svg>';
+    b.addEventListener('click', function(e){ e.stopPropagation(); rwSet(!document.documentElement.classList.contains('rail-wide')); }); setTimeout(rwPaint, 0); return b; }
+  (function(){ var on = false; try { on = localStorage.getItem(RW_K) === '1'; } catch (e) {} document.documentElement.classList.toggle('rail-wide', on);
+    var slot = $('xr-wide'); if (slot) slot.replaceWith(rwBtn()); rwLeft(); window.addEventListener('resize', rwLeft);
+    var rl = $('rail'); if (rl && 'ResizeObserver' in window) new ResizeObserver(rwLeft).observe(rl); })();
+  function rwPanel(){ var ph = wrap.querySelector('.cs-panel:not(.is-intro) .cs-ph'); if (!ph || ph.querySelector('.rw-btn')) return; var x = ph.querySelector('button.x'); var b = rwBtn(); if (x) ph.insertBefore(b, x); else ph.appendChild(b); }
   function openRail(kicker, title, fill){
     $('xr-k').textContent = kicker; $('xr-h').textContent = title; var b = $('xr-b'); b.textContent = ''; b.scrollTop = 0;
     var sec = function(h, v){ if (v == null || v === '' || v === 'None' && h !== 'If It Has to Be Undone') return; b.appendChild(el('h4', null, h)); b.appendChild(v instanceof Node ? v : linked('p', v)); };
@@ -1739,7 +1765,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
     function partner(pid, list){ var w = el('div', 'fm-partner'); var b = el('button', null, S[pid].name); b.type = 'button'; b.addEventListener('click', function(){ pick(pid); }); w.appendChild(b);
       var ul = el('ul'); list.forEach(function(c){ var li = el('li', null, c.what || ''); if (c.how && c.how !== 'auto') li.appendChild(el('span', 'cs2-tag', howWord[c.how] || c.how)); ul.appendChild(li); }); w.appendChild(ul); return w; }
     function railFor(id){
-      rail.textContent = '';
+      rail.textContent = ''; rail.appendChild(rwBtn('fm-wb'));
       if (mode === 'flow') { rail.appendChild(el('h2', null, 'Where Work Flows')); rail.appendChild(el('p', 'fm-empty', 'Select a square to list the hand-offs between two groups.')); return; }
       if (!id || !S[id]) {
         rail.appendChild(el('h2', null, 'Pick a System')); rail.appendChild(el('div', 'fm-sub', 'As of ' + longDate(D.asOf || '')));
@@ -1773,7 +1799,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
     }
     function square(a, b){
       var list = C.filter(function(c){ return groupOf(c.from) === a[0] && groupOf(c.to) === b[0]; });
-      rail.textContent = ''; rail.appendChild(el('h2', null, a[1] + ' → ' + b[1])); rail.appendChild(el('div', 'fm-sub', list.length + ' hand-off' + (list.length === 1 ? '' : 's')));
+      rail.textContent = ''; rail.appendChild(rwBtn('fm-wb')); rail.appendChild(el('h2', null, a[1] + ' → ' + b[1])); rail.appendChild(el('div', 'fm-sub', list.length + ' hand-off' + (list.length === 1 ? '' : 's')));
       group(list, 'from').forEach(function(x){ var w = el('div', 'fm-partner'); var nb = el('button', null, S[x[0]].name); nb.type = 'button'; nb.title = 'Pick it on the Focus Map'; nb.addEventListener('click', function(){ SEL = x[0]; show('map/focus'); }); w.appendChild(nb);
         var ul = el('ul'); x[1].forEach(function(c){ var li = el('li'); li.append('to '); var tb2 = el('button', 'fm-to', S[c.to].name); tb2.type = 'button'; tb2.addEventListener('click', function(){ SEL = c.to; show('map/focus'); }); li.appendChild(tb2); li.append(': ' + (c.what || '')); ul.appendChild(li); }); w.appendChild(ul); rail.appendChild(w); });
     }
@@ -1819,7 +1845,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
       s.onload = function(){ var CS = window.__hqSystems; if (!CS) { msg('Connected Systems Couldn’t Load', 'Reload the page to try again.'); return; }
         wrap.textContent = ''; wrap.appendChild(CS.page());
         CS.onChange(function(){ if (drawn && !wrap.hidden) apply(); });
-        touch(); new MutationObserver(touch).observe(wrap, { childList: true, subtree: true });
+        touch(); rwPanel(); new MutationObserver(function(){ touch(); rwPanel(); }).observe(wrap, { childList: true, subtree: true });
         drawn = true; var h = fromHash();
         /* reloading the page on a map view opens the Full Map with nothing picked (Jonna, Dec 5, 2026); a link to a view still opens it */
         var nt = ''; try { nt = (performance.getEntriesByType('navigation')[0] || {}).type || ''; } catch (e) {}
