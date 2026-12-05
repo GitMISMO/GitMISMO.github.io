@@ -220,6 +220,18 @@ function scoreMap() {
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
     });
+    await check('The menu\'s Map, and reloading a map view, open the Full Map with nothing picked (Jonna, Dec 5, 2026)', async () => {
+      const { page, errs } = await open(browser, '#map/focus');
+      await page.click('#v-focus .fm-tile[data-id="beta"]'); await page.waitForTimeout(300);
+      await go(page, 'safety'); await go(page, 'map');
+      expect(await current(page) === 'map', 'the menu\'s Map opened ' + await current(page));
+      expect(await teamPick(page) === '', 'the Full Map still has ' + await teamPick(page) + ' picked');
+      await view(page, 'map/focus'); await page.reload(); await page.waitForSelector('html[data-cs-ready="1"]'); await page.waitForTimeout(400);
+      expect(await current(page) === 'map', 'reloading the Focus Map opened ' + await current(page));
+      expect(await teamPick(page) === '', 'after a reload the Full Map has ' + await teamPick(page) + ' picked');
+      expect(!errs.length, 'page errors: ' + errs.join(' | '));
+      await page.close();
+    });
     await check('Where Work Flows: an area-by-area grid whose squares list their hand-offs', async () => {
       const { page, errs } = await open(browser, '#map/flows');
       const n = await page.evaluate(() => document.querySelectorAll('#v-focus .fm-matrix td[role="button"]').length);

@@ -1592,7 +1592,11 @@ __DEFS__
         wrap.textContent = ''; wrap.appendChild(CS.page());
         CS.onChange(function(){ if (drawn && !wrap.hidden) apply(); });
         touch(); new MutationObserver(touch).observe(wrap, { childList: true, subtree: true });
-        drawn = true; var h = fromHash(); show(h.k, true); if (h.at) goAt(h.k, h.at); if (h.help) openHelp(h.help);
+        drawn = true; var h = fromHash();
+        /* reloading the page on a map view opens the Full Map with nothing picked (Jonna, Dec 5, 2026); a link to a view still opens it */
+        var nt = ''; try { nt = (performance.getEntriesByType('navigation')[0] || {}).type || ''; } catch (e) {}
+        if (nt === 'reload' && topOf(norm(h.k)) === 'map') { h = { k: 'map', help: h.help }; SEL = null; }
+        show(h.k, true); if (h.at) goAt(h.k, h.at); if (h.help) openHelp(h.help);
         document.documentElement.setAttribute('data-cs-ready', '1');
         setInterval(tick, 60000); };
       s.onerror = function(){ msg('Connected Systems Couldn’t Load', 'Check your connection, then reload the page.'); };
@@ -1609,7 +1613,10 @@ __DEFS__
   nav.addEventListener('click', function(e){ var b = e.target.closest('button[data-hq]'); if (!b) return; var k = b.dataset.hq;
     if (k === 'help') { openHelp('help'); return; }
     if (!drawn) return;
-    show(k === 'map' ? lastMap : k); });
+    /* Jonna, Dec 5, 2026: "make sure the map defaults to the full map all nothing clicked": the menu's Map always opens
+       the Full Map with nothing picked, wherever you were */
+    if (k === 'map') { SEL = null; show('map'); return; }
+    show(k); });
   [].forEach.call($('mapbar').querySelectorAll('button'), function(b){ b.addEventListener('click', function(){ show(b.dataset.mv, true); }); });
   window.addEventListener('hashchange', function(){ if (!drawn) return; var h = fromHash(); if (norm(h.k) !== page) show(h.k); if (h.at) goAt(h.k, h.at); if (h.help) openHelp(h.help); });
   /* CN-200: the hero's "failed jobs need you" tile opens History's failures (Team HQ's own Failures tab isn't shown here) */
