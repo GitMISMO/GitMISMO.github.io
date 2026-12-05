@@ -34,6 +34,7 @@ with a pretend sign-in and a pretend relay serving `tests/sample-data.json`, so 
    is not read again by changing pages.
 6. The Overview's tile figures fit their tiles at seven widths, from 1440px down to a 320px phone.
 7. Every list in the details panel sorts by any column: a payments list sorts by Amount (largest first, then smallest), Paid On (newest first) and Product (A to Z).
+8. Approved Budget opens on `budget.json`'s `reportingYear` (the year MISMO Money is reporting, written by its `tools/accounting-desk.mjs`; it moves on once September's final is in), and on the newest budget when that is missing.
 
 ## Lists in the Details Panel Sort (Dec 1, 2026)
 

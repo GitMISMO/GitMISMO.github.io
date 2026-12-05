@@ -151,6 +151,22 @@ const noErrors = errs => expect(!errs.length, 'Page errors:\n' + errs.join('\n')
     noErrors(s.errs); await s.close();
   });
 
+  /* 8. Approved Budget opens on the year MISMO Money is reporting, not simply the newest budget (Dec 4, 2026) */
+  await check('Approved Budget opens on the year MISMO Money is reporting', async () => {
+    const row = y => ({ key: 'Revenue > IIF', name: 'Innovation Investment Fund', section: 'Revenue', parent: '', months: Array(12).fill(1000 * (y - 2025)) });
+    const yr = y => ({ year: y, approved: true, rows: [row(y)] });
+    const title = async st => { const s = await open(opts({ store: st, hash: '#budget' }));
+      await s.page.click('.hq nav button[data-hq="budget"]'); await s.page.waitForTimeout(1000);
+      const t = await s.page.evaluate(() => (document.querySelector('#v-budget h1, #v-budget h2') || {}).textContent || document.getElementById('v-budget').textContent.slice(0, 120));
+      noErrors(s.errs); await s.close(); return t; };
+    let t = await title({ 'accounting-desk/budget.json': { years: [yr(2028), yr(2027)], reportingYear: 2027 } });
+    expect(/FY 2027 Approved Budget/.test(t), 'with FY 2028 approved and FY 2027 still being reported it should open on FY 2027: ' + t);
+    t = await title({ 'accounting-desk/budget.json': { years: [yr(2028), yr(2027)], reportingYear: 2028 } });
+    expect(/FY 2028 Approved Budget/.test(t), 'once FY 2027 is final it should open on FY 2028: ' + t);
+    t = await title({ 'accounting-desk/budget.json': { years: [yr(2028), yr(2027)] } });
+    expect(/FY 2028 Approved Budget/.test(t), 'without the year, the newest budget as before: ' + t);
+  });
+
   await browser.close();
   const failed = results.filter(r => !r.ok);
   console.log('\n' + (results.length - failed.length) + ' passed, ' + failed.length + ' failed');
