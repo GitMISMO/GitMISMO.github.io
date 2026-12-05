@@ -2265,7 +2265,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-12-05T17:03:18Z',fp:'ad0f9a37'};
+window.__mmsBuild={at:'2026-12-05T17:43:49Z',fp:'8daa7ee7'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -3764,6 +3764,8 @@ function wireArch(m){
       if (r && r.status === 'requested') return { role: '', text: 'The systems account is replacing the files on the Resource Library entry' };
       if (r && r.status === 'failed') return { role: 'website', text: 'The final Resource Library posting did not go through: try again, or replace the files by hand' };
       if (r && r.status === 'posted') return { role: 'website', text: 'Review Website: Find a Work Product and press Mark Published' };
+      var fd = String(t.rlFinalDesc || (t.wp && t.wp.summary) || card.split(/(?<=[.!?])\s+/).filter(function (x) { return !/\b(comment|open through|proposed)\b/i.test(x); }).join(' ')).trim();
+      if (!(r && r.status) && !t.rlByHand && !fd) return { role: 'facilitator', text: 'Write the final description for the Resource Library entry (Edit the Title, Category or Description); then the Website Admin publishes it' };
       return { role: 'website', text: 'Review the final Resource Library posting and press Publish Final, then Mark Published' }; }
     return null; }
   function baseMove(ctx, t) {
@@ -10896,6 +10898,9 @@ whoseMove=function(t){ const w=_whoseMoveRL(t); if(!t||t.state!=='active'||t.rid
     if(R&&R.status==='requested') return {role:'',label:'Resource Library',text:'The systems account is replacing the files on the Resource Library entry'};
     if(R&&R.status==='failed') return {role:'website',label:'Website Admin',text:'The final Resource Library posting didn’t go through: try again, or replace the files by hand'};
     if(R&&R.status==='posted') return {role:'website',label:'Website Admin',text:'Review Website: Find a Work Product and press Mark Published'};
+    /* Dec 5, 2026: work brought over without a comment card has no final description, so Publish Final can't be pressed yet:
+       that's the facilitator's to write (WR2024_22, WR2025_27 sat on the Website Admin with the button greyed out) */
+    if(!(R&&R.status)&&!t.rlByHand&&!rlDesc(t,'final')) return {role:'facilitator',label:'Facilitator',text:'Write the final description for the Resource Library entry (Edit the Title, Category or Description); then the Website Admin publishes it'};
     return {role:'website',label:'Website Admin',text:'Review the final Resource Library posting and press Publish Final, then Mark Published'}; }
   return w; };
 
@@ -11388,6 +11393,7 @@ function fvNeeded(sec){ if(sec.classList.contains('need')) return true;
   return !!sec.querySelector('button.btn:not(.ghost):not([disabled]):not([data-ptab]):not([data-fvmore]), input[type=checkbox]:not([disabled]), .need'); }
 
 /* ---------- Your Steps ---------- */
+function fvNeedsDesc(t){ const R=(t.rl||{}).final; return t.stage==='release'&&!t.rlByHand&&!(R&&R.status)&&typeof rlDesc==='function'&&!rlDesc(t,'final'); }
 function fvSteps(t){ if(!t||t.state!=='active'||!fvLens()) return ''; const who=fvWho(); if(!sameName(t.facilitator,who&&who.name)) return '';
   const id=esc(t.id); let st=null;
   if(t.stage==='gc-comment'||(t.stage==='comment'&&t.sub==='setup'&&!(t.cpFile&&t.cpFile.url))){
@@ -11400,12 +11406,14 @@ function fvSteps(t){ if(!t||t.state!=='active'||!fvLens()) return ''; const who=
       ['Pick the files for comment',picked,'<button type="button" class="btn sm" data-cpsuggest="'+id+'">'+(picked?'Change the Files':'Pick the Files')+'</button>'],
       ['Draft the card: the AI writes two or three sentences, and you keep them or edit them',card,'<button type="button" class="btn sm" data-cpedit="'+id+'">'+(card?'Edit the Card':'Draft the Card')+'</button>']],
       after:'Then MISMO staff check the files and the card, post them and open the comment period.'};
-  } else if(typeof CR_STAGES!=='undefined'&&CR_STAGES.includes(t.stage)&&!t.finalFiles&&!(t.dates&&t.dates.published)){
-    const lab=typeof crLabel==='function'?crLabel(t):'the license';
+  } else if(typeof CR_STAGES!=='undefined'&&CR_STAGES.includes(t.stage)&&!(t.dates&&t.dates.published)&&(!t.finalFiles||fvNeedsDesc(t))){
+    const lab=typeof crLabel==='function'?crLabel(t):'the license', ff=!!t.finalFiles;
     st={title:'Your Steps for the Final Files',items:[
-      ['Put the '+lab+' license language in the work product files, in place of the Comment Period language',false,typeof iprBtn==='function'?iprBtn(t,'final'):''],
-      ['Add them on the Files tab',false,'<button type="button" class="btn sm" data-fvfiles="1">Open Files</button>'],
-      ['Choose the Final Files',false,'<button type="button" class="btn sm" data-crfile="'+id+'">Choose the Final Files</button>']],
+      ['Put the '+lab+' license language in the work product files, in place of the Comment Period language',ff,typeof iprBtn==='function'?iprBtn(t,'final'):''],
+      ['Add them on the Files tab',ff,'<button type="button" class="btn sm" data-fvfiles="1">Open Files</button>'],
+      ['Choose the Final Files',ff,'<button type="button" class="btn sm" data-crfile="'+id+'">Choose the Final Files</button>']].concat(t.stage==='release'?[
+      /* Dec 5, 2026: work brought over without a comment card has no final description for the Resource Library entry */
+      ['Write the final description for the Resource Library entry',ff&&!fvNeedsDesc(t),'<button type="button" class="btn sm" data-rledit="'+id+'" data-rlstage="final">Write the Description</button>']]:[]),
       after:'The MMS checks each file for the license language, and MISMO staff publish them.'};
   }
   if(!st) return '';

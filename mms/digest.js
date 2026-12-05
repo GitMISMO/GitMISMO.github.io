@@ -131,6 +131,8 @@
       if (r && r.status === 'requested') return { role: '', text: 'The systems account is replacing the files on the Resource Library entry' };
       if (r && r.status === 'failed') return { role: 'website', text: 'The final Resource Library posting did not go through: try again, or replace the files by hand' };
       if (r && r.status === 'posted') return { role: 'website', text: 'Review Website: Find a Work Product and press Mark Published' };
+      var fd = String(t.rlFinalDesc || (t.wp && t.wp.summary) || card.split(/(?<=[.!?])\s+/).filter(function (x) { return !/\b(comment|open through|proposed)\b/i.test(x); }).join(' ')).trim();
+      if (!(r && r.status) && !t.rlByHand && !fd) return { role: 'facilitator', text: 'Write the final description for the Resource Library entry (Edit the Title, Category or Description); then the Website Admin publishes it' };
       return { role: 'website', text: 'Review the final Resource Library posting and press Publish Final, then Mark Published' }; }
     return null; }
   function baseMove(ctx, t) {
