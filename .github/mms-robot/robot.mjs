@@ -73,6 +73,8 @@ await page.route('**/*', async route => { const u = new URL(route.request().url(
   if (/\.environment\.api\.powerplatform\.com$|\.logic\.azure\.com$/.test(u.host)) return flow(route);
   if (u.host === 'resources.mismo.org') {
     if (u.pathname === '/mms/' || u.pathname === '/mms/index.html') return route.fulfill({ contentType: 'text/html', body: fs.readFileSync(`${PAGE}/index.html`, 'utf8') });
+    /* the website's work products checks (public), so System Health and the Failure Watcher report see what a person's tab sees (CN-180) */
+    if (u.pathname === '/work-products/checks.json') { try { const r = await fetch('https://resources.mismo.org/work-products/checks.json', { cache: 'no-store' }); return route.fulfill({ status: r.status, contentType: 'application/json', body: await r.text() }); } catch (e) { return route.fulfill({ status: 502, body: '' }); } }
     if (u.pathname === '/mms/mms-door.js') return route.fulfill({ contentType: 'application/javascript', body: fs.readFileSync(`${PAGE}/mms-door.js`, 'utf8') });
     if (u.pathname === '/assets/session.js') return route.fulfill({ contentType: 'application/javascript', body:
       "(function(){var R={mms:'admin','im-review':'admin','awg-review':'admin','meeting-trackers':'view','elections-hq':'view','hub-requests':'view'};" +
