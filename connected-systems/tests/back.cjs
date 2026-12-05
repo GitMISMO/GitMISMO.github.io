@@ -80,7 +80,7 @@ function busyMap() {
     { n: 'CN-902', posted: 'Dec 5, 2026', from: 'Alpha Desk', what: 'Another pretend change.', for: 'Alpha Desk', todo: 'Nothing real.', status: 'Waiting' }];
   c.todos = [{ sys: 'alpha', items: [{ id: 'a1', t: 'Pretend task for you', d: 'Made up.', who: 'You', kind: 'Testing' }, { id: 'a2', t: 'Renew its pretend key before Jan 5, 2099', who: 'You', kind: 'Security' }, { id: 'a3', t: 'A task for its Claude', who: 'claude', kind: 'Safety net' }] }];
   c.failures = [{ at: new Date(Date.now() - 36e5).toISOString(), failed: new Date(Date.now() - 4e6).toISOString(), system: 'Beta Hub', repo: 'GitMISMO/x', workflow: 'Beta Hub Checks', url: '', times: 1, wf: 'GitMISMO/x|Beta Hub Checks|main', outcome: 'Needs Jonna', cause: 'Pretend.', done: 'Nothing.', forJonna: "What's wrong: pretend.", link: 'https://example.org/issue/1' },
-    { at: new Date(Date.now() - 2 * 36e5).toISOString(), failed: new Date(Date.now() - 2 * 36e5).toISOString(), system: 'Alpha Desk', repo: 'GitMISMO/y', workflow: 'Alpha Desk Checks', url: '', times: 1, wf: 'GitMISMO/y|Alpha Desk Checks|main', outcome: 'Fixed Itself', cause: 'Pretend.', done: 'Rerun.', forJonna: '', link: '' }];
+    { at: new Date(Date.now() - 2 * 36e5).toISOString(), failed: new Date(Date.now() - 2 * 36e5).toISOString(), system: 'Alpha Desk', repo: 'GitMISMO/y', workflow: 'Alpha Desk Checks', url: '', times: 1, wf: 'GitMISMO/y|Alpha Desk Checks|main', outcome: 'Looked into', cause: 'Pretend.', done: 'Rerun.', forJonna: '', link: '' }];
   map.docs.requests = { items: [{ id: 'r1', t: 'A pretend relay request', d: 'Why: made up.', sys: 'relay', area: 'relay', on: '2026-11-08' }, { id: 'r2', t: 'A done one', sys: 'relay', done: true }] };
   return map;
 }
@@ -186,6 +186,20 @@ function scoreMap() {
       expect(await current(page) === 'systems/beta', 'the light opened ' + await current(page));
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
+    });
+    await check('System Health: a failure is amber only while it is not fixed (CN-202)', async () => {
+      const ago = h => new Date(Date.now() - h * 36e5).toISOString();
+      const F = (h, system, workflow, outcome, at) => ({ at: at || ago(h), failed: ago(h), system, repo: 'GitMISMO/x', workflow, url: '', times: 1, wf: 'GitMISMO/x|' + workflow + '|main', outcome, cause: 'c', done: 'd', forJonna: '', link: '' });
+      const lightsOf = async failures => { const map = JSON.parse(JSON.stringify(MAP)); map.docs.current.failures = failures;
+        map.docs.current.automations = [{ cadence: 'Every few minutes', items: [{ name: 'Pretend job', detail: 'runs on its own', sys: 'beta', lastRun: ago(1) }] }];
+        const { page, errs } = await open(browser, '#today', { map }); await page.waitForTimeout(800);
+        const L = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#v-today .hs-l')].map(b => [b.dataset.id, b.className.split(' ')[1]])));
+        expect(!errs.length, 'page errors: ' + errs.join(' | ')); await page.close(); return L; };
+      let L = await lightsOf([F(2, 'Alpha Desk', 'Alpha One', 'Resolved'), F(3, 'Alpha Desk', 'Alpha Two', 'Fixed Itself'), F(4, 'Alpha Desk', 'Alpha Three', 'Passed On'), F(5, 'Alpha Desk', 'Alpha Four', 'Not an Issue'),
+        F(3, 'Beta Hub', 'Pretend job', 'Looked into'), F(2, 'Pretend Relay', 'Relay Checks', 'Looked into')]);
+      expect(L.alpha === 'green' && L.beta === 'green' && L.relay === 'amber', 'fixed failures, or a job that has run fine since, still light: ' + JSON.stringify(L));
+      L = await lightsOf([F(1, 'Pretend Relay', 'Relay Checks', 'Resolved'), F(2, 'Pretend Relay', 'Relay Checks', 'Looked into'), F(2, 'Beta Hub', 'Other Job', 'Looked into')]);
+      expect(L.relay === 'green' && L.beta === 'amber', 'a job that has run fine since (a newer Resolved row) still lights, or an unfixed one does not: ' + JSON.stringify(L));
     });
     await check('Focus Map: no lines until a system is picked, then all of its own, Engine Room ones included (CN-201); the pick carries to the Full Map and back', async () => {
       const { page, errs } = await open(browser, '#map/focus');

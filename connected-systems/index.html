@@ -658,7 +658,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
       <h2>The Sections</h2>
       <ul>
         <li><b>Map</b> (first in the menu, and the page Connected Systems opens on): the headline (One connected operation, built in-house) at the top, with its numbers and the Live, Launching and Building bar; select a number for its list (failed jobs open History’s failures). Under it, three views. <b>Full Map</b> (the one it opens on) is the whole System Map as it has always been, with the work moving between systems, the area buttons and Find a System; point at a box to see what it touches and select it for the full story. <b>Focus Map</b> draws no lines until you pick a system, then only its own: orange for what it sends, blue for what it receives, dashed when a person copies it and dotted when it isn’t live yet. Its Engine Room connections draw too, and the panel lists them all. The shared Engine Room (sign-in, the save relay, GitHub, the robots) sits in a band underneath; pick one of its boxes to see its own connections. The panel on the right lists what the system sends and receives, partner by partner; search finds a system. <b>Where Work Flows</b> counts the hand-offs from each area to each other area; select a square to list them. A system you pick stays picked when you switch between the three views.</li>
-        <li><b>Today</b> (second in the menu): <b>Needs You</b>, everything waiting on Jonna in one list: Change Notices that need her, failed jobs whose Needs You is still open (each job once, however many times it is in the log), To Rock Solid items that are hers, and open save relay and AWS requests. Each one opens where she acts on it: the Needs You issue for a failed job, or the item itself in the right-hand panel, on History (notices and failures) or Safety (To Rock Solid items and requests). The figure boxes at the top narrow the list. Below it, <b>System Health</b> has one light per system (red ones first, then amber, then green; within each, area by area with the most important system first): red when a failed job of that system needs you or its health report shows a red problem, amber when something of it failed in the last 24 hours or its health report shows an amber problem, green otherwise. Select a light to open that system.</li>
+        <li><b>Today</b> (second in the menu): <b>Needs You</b>, everything waiting on Jonna in one list: Change Notices that need her, failed jobs whose Needs You is still open (each job once, however many times it is in the log), To Rock Solid items that are hers, and open save relay and AWS requests. Each one opens where she acts on it: the Needs You issue for a failed job, or the item itself in the right-hand panel, on History (notices and failures) or Safety (To Rock Solid items and requests). The figure boxes at the top narrow the list. Below it, <b>System Health</b> has one light per system (red ones first, then amber, then green; within each, area by area with the most important system first): red when a failed job of that system needs you or its health report shows a red problem, amber when something of it failed in the last 24 hours and isn’t fixed yet (a failure already Resolved, Fixed Itself, Passed On or Not an Issue, or whose job has run fine since, doesn’t count) or its health report shows an amber problem, green otherwise. Select a light to open that system.</li>
         <li><b>Systems</b>: one page per system, chosen from the list (area by area, with the most important system in each area first): what it does, its owner, status and health, its connections in and out, its open Change Notices, its failures, its To Rock Solid items and keys, and who can step in (from Coverage).</li>
         <li><b>How Work Moves</b>: step-by-step stories of how work moves between systems. Pick one and choose Play on the Map to watch it travel across the Full Map.</li>
         <li><b>Safety</b>: first the <b>Readiness Scorecard</b>, one row per MISMO system (area by area, most important first) and one column per safety item: separate sign-in roles, page safety list, publishes only after checks pass, automatic tests, guide, change log, accessibility scan, copy outside GitHub, keys valid until (the date its first key runs out) and who can step in. Green is in place, amber in progress (a key valid for 60 days or less), red missing (a key that has run out). It comes from To Rock Solid (an open item is missing, or in progress once it is under way; nothing open counts as in place), Security and Coverage. Each system’s Ready percentage counts in place as 1 and in progress as half, and the overall figure is at the top. Select a cell for what it means and what is open, in the right-hand panel. Under it, Across Every System (the safety rules every system shares), then <b>What Needs Doing</b>: every open item, grouped by who does it (Jonna, each system’s Claude, Perry, MBA IT), 10 a page (choose 5, 10, 15 or 20); items due more than 60 days out join the list when they are close. Last, <b>What Runs on Its Own</b>: every job, when it runs and whether it worked (from the Failure Watcher’s log).</li>
@@ -690,7 +690,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
 <script>
 (function(){
   'use strict';
-  var BUILD = '20261205-1916';
+  var BUILD = '20261205-2030';
   var RELAY = 'https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws';
   var KEY = 'connected-systems', FILE = '/file/data/systemsmap.json';
   var EDITORS = ['jcritchley@mismo.org', 'jcritchley@mba.org', 'vrios@mismo.org', 'vrios@mba.org'];
@@ -1301,6 +1301,15 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
     var w = nk(f.workflow), best = null; S.forEach(function(x){ var n = nk(x.name); if (n.length >= 5 && (w + ' ').indexOf(n + ' ') === 0 && (!best || n.length > nk(best.name).length)) best = x; });
     return best ? best.id : null;
   }
+  var FIXED = /^\s*(resolved|fixed itself|passed on|not an issue)\b/i;
+  function fixedOut(f){ return FIXED.test(String(f.outcome || '')); }
+  function failKey(x){ return String(x.wf || ((x.repo || '') + '|' + (x.workflow || ''))); }
+  function ranSince(f, cur){
+    var t = fT(f.failed || f.at), k = failKey(f);
+    if ((cur.failures || []).some(function(r){ return r && r !== f && failKey(r) === k && fixedOut(r) && fT(r.failed || r.at) > t; })) return true;
+    return (cur.automations || []).some(function(g){ return ((g && g.items) || []).some(function(j){
+      return j && j.lastRun && j.ok !== false && fT(j.lastRun) > t && jobFails(j).indexOf(f) >= 0; }); });
+  }
   function healthOf(){
     var cur = rec() || {}, H = {}, now = Date.now(), S = sysList();
     S.forEach(function(s){ H[s.id] = { level: 'green', why: [] }; });
@@ -1313,8 +1322,12 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
       (Array.isArray(r.problems) ? r.problems : []).forEach(function(p){ if (p && (p.level === 'red' || p.level === 'amber')) up(s.id, p.level, (p.name ? p.name + ': ' : '') + (p.note || '')); });
       if (r.level === 'red' || r.level === 'amber') up(s.id, r.level, r.note || 'Its health check says so.'); });
     (openFails() || []).forEach(function(f){ var id = failSys(f); if (id) up(id, 'red', (f.workflow || 'A job') + ' failed and needs you.'); });
-    ((cur.failures) || []).forEach(function(f){ if (!f || /not an issue/i.test(String(f.outcome || ''))) return; var id = failSys(f); if (!id) return;
-      if (now - fT(f.failed || f.at) < 24 * 36e5) up(id, 'amber', (f.workflow || 'A job') + ' failed ' + when(f.failed || f.at) + ' (' + String(f.outcome || 'Looked into') + ').'); });
+    /* CN-202 (Dec 5, 2026, approved by Jonna): a failure in the last 24 hours makes a system amber only while it is not
+       yet fixed. Left out: rows whose outcome is Resolved, Fixed Itself, Passed On or Not an Issue (fixedOut), and rows
+       whose job has run fine since (ranSince): a newer row for the same job with one of those outcomes, or an automation
+       of the record matching the job (jobFails) whose lastRun is later and not ok === false. */
+    (cur.failures || []).forEach(function(f){ if (!f || fixedOut(f) || ranSince(f, cur)) return; var id = failSys(f); if (!id) return;
+      if (now - fT(f.failed || f.at) < 24 * 36e5) up(id, 'amber', (f.workflow || 'A job') + ' failed ' + when(f.failed || f.at) + ' and isn’t fixed yet (' + String(f.outcome || 'Looked into') + ').'); });
     return H;
   }
   function needs(){
@@ -1368,10 +1381,10 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
     var AO = areaOrder(); /* CN-199: red, then amber, then green; within each, area by area, most important first */
     S.slice().sort(function(a, b){ return R[H[a.id].level] - R[H[b.id].level] || (AO[a.id] - AO[b.id]) || a.name.localeCompare(b.name); }).forEach(function(s){ var h = H[s.id];
       var b = el('button', 'hs-l ' + h.level); b.type = 'button'; b.dataset.id = s.id; b.appendChild(el('i', 'hs-dot ' + h.level)); b.appendChild(el('span', null, s.name));
-      b.title = h.why.length ? h.why.join(' ') : 'Nothing failed in the last 24 hours.'; b.setAttribute('aria-label', s.name + ', ' + h.level + (h.why.length ? ': ' + h.why.join(' ') : ''));
+      b.title = h.why.length ? h.why.join(' ') : 'Nothing is failing now.'; b.setAttribute('aria-label', s.name + ', ' + h.level + (h.why.length ? ': ' + h.why.join(' ') : ''));
       b.addEventListener('click', function(){ show('systems/' + s.id); }); strip.appendChild(b); });
     hc.appendChild(strip);
-    hc.appendChild(el('p', 'cs2-note', 'Red: a failed job of that system needs you, or its health report shows a red problem. Amber: something of it failed in the last 24 hours, or its health report shows an amber problem. Point at a light for why; select it to open the system.'));
+    hc.appendChild(el('p', 'cs2-note', 'Red: a failed job of that system needs you, or its health report shows a red problem. Amber: something of it failed in the last 24 hours and isn’t fixed yet (not Resolved, Fixed Itself, Passed On or Not an Issue, and its job hasn’t run fine since), or its health report shows an amber problem. Point at a light for why; select it to open the system.'));
     v.appendChild(hc);
   }
 

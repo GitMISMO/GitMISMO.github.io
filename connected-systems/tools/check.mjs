@@ -42,4 +42,7 @@ if (scripts.length >= 2) ok(scripts.length + ' scripts parse');
 /var KINDS = \[\['all', 'Everything'\], \['chg', 'What Changed'\], \['cn', 'Change Notices'\], \['fail', 'Failures'\], \['rr', 'Relay Requests'\]\]/.test(s) && /6 \* 864e5/.test(s) && /id="xrail"/.test(s) && /MismoBack\.layer\(\{ isOpen: function\(\)\{ return !xr\.hidden; \}/.test(s) && /Download the Word Document/.test(s)
   ? ok('History: one timeline of the four kinds with 7-day counts; items open in the right rail, closed by Back; relay requests keep their Word document (CN-200)') : no('History needs its timeline, counts and the right rail (CN-200).');
 /if \(hist && RB\.p && Date\.now\(\) - RB\.at < EVERY\) return RB\.p;/.test(s) ? ok('History and Team HQ’s drawing share one read of the relay requests (CN-117, CN-188)') : no('The relay requests list must be read once for both (CN-117).');
+/* CN-202 (Dec 5, 2026): System Health's amber from a failure only while it is not fixed */
+/var FIXED = \/\^\\s\*\(resolved\|fixed itself\|passed on\|not an issue\)/.test(s) && /if \(!f \|\| fixedOut\(f\) \|\| ranSince\(f, cur\)\) return;/.test(s)
+  ? ok('System Health: a failure is amber only while it is not fixed (CN-202)') : no('System Health must leave out fixed failures and jobs that have run fine since (CN-202).');
 console.log(bad ? bad + ' problem(s).' : 'No problems.'); process.exit(bad ? 1 : 0);

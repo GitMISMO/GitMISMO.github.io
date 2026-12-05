@@ -199,8 +199,8 @@ tab is first opened or the Safety and History search is used); nothing new is sa
   Requests (Jonna) list, not done and not `later`; open in To Rock Solid, where that list shows). `goFind()` opens the tab
   and scrolls to the item. The figure boxes filter the list.
 - **System Health** (`healthOf()`): one light per system on the map. Red: an open Needs You failure of that system, or a red
-  problem in its health report. Amber: a failure of it in the last 24 hours (not Not an Issue), an amber problem, or a
-  health report older than 36 hours. The record carries no health reports today, so the lights come from the Failure
+  problem in its health report. Amber: a failure of it in the last 24 hours that isn't fixed yet (CN-202, below), an amber
+  problem, or a health report older than 36 hours. The record carries no health reports today, so the lights come from the Failure
   Watcher's log; if Team HQ's record ever carries them (`current.health` as a list or map in the README's health-report
   shape, or `systems[].health`), they are used without a change here. `failSys()` matches a log row to a system by its
   system name, the part before or inside brackets ("Member 360 (Power Automate)", "MISMO Connections (Change Notices)"),
@@ -307,3 +307,20 @@ Picking an Engine Room box still shows its own connections. The number on each b
 (decided by Connected Systems' Claude, so it matches the lines and the rail), and the Engine Room band's note says to pick
 one of its boxes. The intro under the view switch and Help say so. `tests/back.cjs` checks Beta Hub draws both its lines
 (one with the Engine Room) with no box and no hidden line.
+
+## System Health Amber Only While Not Fixed (CN-202, Dec 5, 2026)
+
+Approved by Jonna ("3-5 yes"). Today's System Health showed a system amber for 24 hours after any failure, even one
+already Resolved or that Fixed Itself, so 5 systems were amber at noon with nothing wrong. Now, in `healthOf()`, a
+failure in the last 24 hours makes its system amber only while it is not yet fixed. Left out:
+
+- rows whose outcome is Resolved, Fixed Itself, Passed On or Not an Issue (`FIXED`, `fixedOut()`);
+- rows whose job has run fine since (`ranSince()`): a newer row for the same job (`failKey()`: `wf`, or repo|workflow)
+  with one of those outcomes, or an automation of the record that matches the job (`jobFails()`) whose `lastRun` is later
+  and whose `ok` isn't false (the record carries no `lastRun` today; it is used once Team HQ adds it).
+
+Red is unchanged (an open Needs You, the CN-193 rule, or a red problem on the system's health report), and so is amber
+from a health report's amber problem or a report older than 36 hours. The light's tooltip says "isn't fixed yet", a
+green light says "Nothing is failing now.", and the line under the lights and Help say so. What Runs on Its Own
+(`jobState()`) and the Systems page's failures list are unchanged. `check.mjs` and `tests/back.cjs` check it (each of the
+four outcomes, a newer Resolved row, a later `lastRun`, and an unfixed failure that stays amber).
