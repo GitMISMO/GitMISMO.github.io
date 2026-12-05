@@ -2265,7 +2265,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-12-05T15:44:06Z',fp:'30ce601b'};
+window.__mmsBuild={at:'2026-12-05T15:48:01Z',fp:'807c72e3'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -3230,7 +3230,7 @@ async function mediaUpdate(id){
     await move(y,nextStage(y),{text:'Call for Participation published '+fmt(x.done)+' (marked Done in MISMO Media by '+(S.me.name||'MISMO Media')+')'}); }
   renderAll();
 }
-async function decideFromList(id){ const t=S.tickets[id]; if(t) decide(t); }
+async function decideFromList(id){ const t=S.tickets[id]; if(!t) return; if(t.stage==='post'&&t.sub==='pubgov'&&typeof pubGovLegacy==='function') return pubGovLegacy(t); decide(t); }
 
 /* ---------- AI Review (editor + readiness in one) ---------- */
 async function readFile(f){
