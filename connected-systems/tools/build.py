@@ -415,10 +415,11 @@ svg.fm-wires{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-
 #hdrawer .hd-body{overflow:visible;padding:0}
 #hdrawer .help{max-width:none}
 .hp-lede{margin:4px 0 0;color:var(--ink-2);font-size:14px}
-.hp-secs{list-style:none;padding:0!important;margin:10px 0 22px;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.hp-secs{list-style:none;padding:0!important;margin:10px 0 22px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:1100px){.hp-secs{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:700px){.hp-secs{grid-template-columns:1fr}}
 .hp-secs>li{background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:16px 18px;margin:0;display:flex;flex-direction:column;gap:8px}
 .hp-ct{display:flex;align-items:center;gap:10px}.hp-ct h3{margin:0;font-size:16px;color:var(--ink)}
-.hp-ic{display:grid;place-items:center;width:32px;height:32px;border-radius:4px;background:var(--surface-2);border:1px solid var(--rule);color:var(--ink-2);flex:none}.hp-ic svg{width:18px;height:18px}
+.hp-ic{display:grid;place-items:center;width:32px;height:32px;border-radius:4px;background:var(--surface-2);border:1px solid var(--rule);color:var(--ink-2);flex:none}.hp-ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .hp-sum{margin:0!important;font-size:14px!important;color:var(--ink)!important;line-height:1.5}
 .hp-use{margin:0!important;padding-left:18px!important;font-size:13px;color:var(--ink-2);line-height:1.5}.hp-use li{margin:2px 0}
 .hp-qs{display:grid;gap:8px;margin:10px 0 22px}
@@ -674,7 +675,6 @@ __DEFS__
         <li><div class="hp-ct"><span class="hp-ic">__I_work__</span><h3>How Work Moves</h3></div><p class="hp-sum">Step-by-step stories of how a piece of work travels from system to system.</p><ul class="hp-use"><li>Pick a story and choose <b>Play on the Map</b> to watch it move across the Full Map.</li></ul><button type="button" class="hp-go" data-go="work">Open How Work Moves &rarr;</button></li>
         <li><div class="hp-ct"><span class="hp-ic">__I_safety__</span><h3>Safety</h3></div><p class="hp-sum">How ready and protected each system is, and what is left to do.</p><ul class="hp-use"><li><b>Readiness Scorecard:</b> every system against ten safety items, green, amber or red.</li><li><b>What Needs Doing:</b> open items grouped by who does them (you, the Safety Worker, Perry or MBA IT).</li><li><b>What Runs on Its Own:</b> the automatic jobs and whether each one worked.</li></ul><button type="button" class="hp-go" data-go="safety">Open Safety &rarr;</button></li>
         <li><div class="hp-ct"><span class="hp-ic">__I_history__</span><h3>History</h3></div><p class="hp-sum">Everything that happened, newest first.</p><ul class="hp-use"><li>What changed, Change Notices, failed jobs and relay requests in one timeline.</li><li>Filter by kind or system, or search; select a line for its full detail.</li></ul><button type="button" class="hp-go" data-go="history">Open History &rarr;</button></li>
-        <li><div class="hp-ct"><span class="hp-ic">__I_help__</span><h3>Help</h3></div><p class="hp-sum">This page.</p><ul class="hp-use"><li>What each section is for, common questions, and <b>Who Keeps the Systems Updated</b> (the second tab).</li></ul></li>
       </ul>
       <h2>Common Questions</h2>
       <div class="hp-qs">
