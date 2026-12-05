@@ -4,6 +4,10 @@ What changed in this repository's own pages (the home page, `assets/`, `forms/`,
 tools with their own folder here (Membership Desk, Accounting Desk, Connected Systems, MMS, IM Review, AWG Review)
 keep their own changelogs.
 
+## Dec 5, 2026
+
+- **The holidays are back on in the internal tools** (assets/holiday.js, Jonna, Dec 5): besides December, New Year's, Groundhog Day, Valentine's Day, Pi Day, St. Patrick's Day, Easter, the 4th of July, Halloween and Thanksgiving show on their day (or the business day before). Never on public pages, the certification side or MyMISMO, as before.
+
 ## Dec 4, 2026
 
 - **No holiday hat or snow on the certification side** (assets/holiday.js, Jonna, Dec 4). The Certification Management System (with its Assessor Portal and All Portals), companies' certification portals, the Assessor Portal, Certified and individuals' progress pages stay plain, like the public forms.
