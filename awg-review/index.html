@@ -966,6 +966,7 @@ async function load(role){
   S.att=Object.fromEntries(Object.entries(att.data||{}).filter(([k])=>/^\d{4}-\d{2}-\d{2}$/.test(k))); S.wrs=(wrs.data&&wrs.data.items)||{};
   S.queue=(q.data&&q.data.items)||{}; S.cfg=cfg.data||{}; S.bt=bt.data||null;
   S.up=(up.data&&up.data.items)||[]; S.upAt=(up.data&&up.data.asOf)||"";
+  if(S.upAt&&Date.now()-Date.parse(S.upAt)>UP_LATE_MS&&isJonna()&&!window.__tourRS) robotCheck();
   S.learn=Object.assign({},(l0.data&&l0.data.rows)||{},(l1.data&&l1.data.rows)||{});
   S.loaded=true; const now=Date.now(); lastRead.queue=lastRead.att=lastRead.cfg=lastRead.open=now; render();
 }
@@ -1357,6 +1358,12 @@ function trendsView(){ const B=S.bt;
    CN-180 (Dec 5, 2026, Jonna): the same data checks run each morning in GitMISMO/awg-review-data (tools/health-check.mjs) and
    write data/health-report.json for the Failure Watcher, which decides what reaches Jonna. Change both together. */
 const UP_LATE_MS=3*864e5;
+/* the MMS rewrites upcoming only when the work requests at IM change, so an old asOf alone just means nothing changed
+   (Dec 5, 2026). It is late only when the MMS Robot hasn't run successfully in 3 days, read from GitHub's public API;
+   until that answer comes (or if GitHub can't say), the old date counts as late, as before. */
+S.robotOkAt=0;
+function robotCheck(){ fetch("https://api.github.com/repos/GitMISMO/GitMISMO.github.io/actions/workflows/mms-robot.yml/runs?status=success&per_page=1",{headers:{Accept:"application/vnd.github+json"}})
+  .then(r=>r.ok?r.json():null).then(j=>{ const x=j&&(j.workflow_runs||[])[0], t=x?Date.parse(x.updated_at):0; if(t){ S.robotOkAt=t; if(route().view==="draft") render(); } }).catch(()=>{}); }
 function isJonna(){ if(window.__tourRS) return false; const m=S.me||{}, e=String(m.email||"").toLowerCase(); return /^jonna critchley$/i.test(String(m.name||"").trim())||/^(jonna|jcritchley)@mismo\.org$/.test(e); }
 function healthItems(){ const L=[], when=t=>{ if(/^\d{4}-\d{2}-\d{2}$/.test(String(t))) return fmtS(t); const d=new Date(t); return !t||isNaN(d)?"":fmtS(d.toISOString().slice(0,10))+" "+d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}); };
   const nh=Object.values(S.queue).filter(q=>S.docs[q.rep]&&notHome(S.docs[q.rep]));
@@ -1364,7 +1371,7 @@ function healthItems(){ const L=[], when=t=>{ if(/^\d{4}-\d{2}-\d{2}$/.test(Stri
   const ce=Object.values(S.docs).filter(d=>d&&!d.hist&&d.status!=="decided"&&d.draft&&d.draft.err);
   if(ce.length) L.push({lv:"Warning",what:"Claude’s read is missing from "+ce.length+" draft"+(ce.length===1?"":"s")+" ("+ce.map(d=>(d.wr||d.rep)+": "+d.draft.err).join("; ")+")",since:ce.map(d=>d.draft.at||"").sort()[0],fix:"Ask Claude Again on the submission; if it keeps failing, check the relay’s Ask route for awg-review"});
   Object.entries(readErr).forEach(([n,x])=>L.push({lv:"Problem",what:"couldn’t read "+n+" ("+x.what+")",since:x.since,fix:"it tries again on its own; if it stays, check the save relay and that "+n+" is in awg-review-data"}));
-  if(S.upAt&&Date.now()-Date.parse(S.upAt)>UP_LATE_MS) L.push({lv:"Problem",what:"Coming to AWG (from the MMS) hasn’t updated",since:S.upAt,fix:"the MMS writes it each day it runs; check the MMS Robot on the MMS’s System Health"});
+  if(S.upAt&&Date.now()-Date.parse(S.upAt)>UP_LATE_MS&&!(S.robotOkAt&&Date.now()-S.robotOkAt<=UP_LATE_MS)) L.push({lv:"Problem",what:"Coming to AWG (from the MMS) hasn’t updated"+(S.robotOkAt?" and the MMS Robot hasn’t run since "+fmtS(new Date(S.robotOkAt).toISOString().slice(0,10)):""),since:S.upAt,fix:"the MMS writes it whenever the work requests at IM change; check the MMS Robot on the MMS’s System Health"});
   if(paused()) L.push({lv:"Warning",what:"reads and saves paused for GitHub’s hourly limit until "+when(rlUntil),since:rlSince,fix:"nothing to do, it resumes on its own; saves wait on the page"});
   return L.map(x=>Object.assign(x,{since:when(x.since)})); }
 function healthLine(){ if(!isJonna()) return ""; const L=healthItems();
