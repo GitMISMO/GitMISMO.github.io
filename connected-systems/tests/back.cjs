@@ -187,15 +187,16 @@ function scoreMap() {
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
     });
-    await check('Focus Map: no lines until a system is picked, then only its own; Engine Room lines only when asked; the pick carries to the Full Map and back', async () => {
+    await check('Focus Map: no lines until a system is picked, then all of its own, Engine Room ones included (CN-201); the pick carries to the Full Map and back', async () => {
       const { page, errs } = await open(browser, '#map/focus');
       const lines = () => page.evaluate(() => [...document.querySelectorAll('#v-focus .fm-wires path.fm-line')].map(p => p.getAttribute('class')));
       expect((await lines()).length === 0, 'lines are drawn before anything is picked');
       await page.click('#v-focus .fm-tile[data-id="beta"]'); await page.waitForTimeout(300);
-      let L = await lines(); expect(L.length === 1 && /\bin\b/.test(L[0]), 'Beta Hub should show one receive line (its Engine Room line hidden), saw ' + JSON.stringify(L));
+      let L = await lines(); expect(L.length === 2 && L.some(x => /\bin\b/.test(x)) && L.some(x => /\bout\b/.test(x)), 'Beta Hub should show its receive line and its Engine Room send line, saw ' + JSON.stringify(L));
       const rail = await page.evaluate(() => document.querySelector('#v-focus .fm-rail h2').textContent); expect(rail === 'Beta Hub', 'the right rail shows ' + rail);
-      await page.check('#v-focus .fm-chk input'); await page.waitForTimeout(200);
-      L = await lines(); expect(L.length === 2 && L.some(x => /\bout\b/.test(x)), 'Show Engine Room Lines did not add its send line: ' + JSON.stringify(L));
+      const rt = await page.evaluate(() => document.querySelector('#v-focus .fm-rail').textContent);
+      expect(!/hidden|Show Engine Room Lines/.test(rt), 'the right rail still says some hand-offs are hidden: ' + rt.slice(0, 200));
+      expect(!(await page.$('#v-focus .fm-chk, #v-focus input[type="checkbox"]')), 'the Show Engine Room Lines box is still there');
       await view(page, 'map'); expect(await teamPick(page) === 'Beta Hub', 'the Full Map did not keep Beta Hub picked (' + await teamPick(page) + ')');
       await pickSystem(page, 'Alpha Desk'); await view(page, 'map/focus');
       const self = await page.evaluate(() => { const t = document.querySelector('#v-focus .fm-tile.self'); return t && t.dataset.id; });

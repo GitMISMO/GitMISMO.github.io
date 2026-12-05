@@ -212,8 +212,9 @@ tab is first opened or the Safety and History search is used); nothing new is sa
   from Coverage. Empty parts are left out and named on one line at the foot (no empty wells).
 - **Focus Map and Where Work Flows** (`FOCUS`): built from mismo-connections `designs/connected-systems-focus-map.html`,
   with the record's area colors and IBM Plex Sans (no monospace). No lines until a system is picked; orange sends, blue
-  receives, dashed by a person, dotted not live, one line per partner and direction. Engine Room lines only when one of
-  them is picked or Show Engine Room Lines is ticked. **The pick (`SEL`) is shared**: the Focus Map sets it; the Full Map
+  receives, dashed by a person, dotted not live, one line per partner and direction. Since CN-201 every connection of the
+  picked system draws and is listed in the right rail, Engine Room ones included (the Show Engine Room Lines box is gone),
+  and the number on each box counts all its connections. **The pick (`SEL`) is shared**: the Focus Map sets it; the Full Map
   reads it from Team HQ's panel (`teamSel()`) and `syncFull()` clicks that box (or closes the panel) when switching back.
   Opening a system page picks it too.
 - **Help** (`openHelp()`, `closeHelp()`): a right-hand panel (full width on a phone) with two tabs, Help and Who Keeps the
@@ -297,3 +298,12 @@ better not just moved"). Same record and the same reads as before; nothing saves
 - **Right rail** (`openRail()`, `closeRail()`): `#xrail`, 520px (full width on a phone), × / Escape / the scrim / Back
   close it; links in the text become links. Changing page closes it.
 
+## Every Connection on the Focus Map (CN-201, Dec 5, 2026)
+
+Approved by Jonna ("yes", to taking the Show Engine Room Lines box away): only 22 of the 242 connections touch the Engine
+Room, so the box seemed to do nothing. The box is gone. When a system is picked (or pointed at), `FOCUS.draw()` draws all
+of its connections and `railFor()` lists them all, Engine Room ones included; the line saying some were hidden is gone.
+Picking an Engine Room box still shows its own connections. The number on each box now counts all its connections
+(decided by Connected Systems' Claude, so it matches the lines and the rail), and the Engine Room band's note says to pick
+one of its boxes. The intro under the view switch and Help say so. `tests/back.cjs` checks Beta Hub draws both its lines
+(one with the Engine Room) with no box and no hidden line.

@@ -328,7 +328,6 @@ html.xr-on,html.xr-on body{overflow:hidden}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--fm-in:#5aa8e6;--fm-out:#f08a5d}}
 .fm-lede{margin:0 0 12px;color:var(--ink-2);max-width:900px;line-height:1.5;font-size:14px}
 .fm-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 12px}
-.fm-chk{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-2);cursor:pointer;user-select:none}
 .fm-q{margin-left:auto;width:240px}
 .fm-lay{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}
 .fm-stage{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:16px}
@@ -658,7 +657,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
       <p>How MISMO’s systems fit together: what is waiting on you, which system hands what to which, how each system is doing, how ready each one is, and what happened. It’s a view-only page; nothing here can be changed. Help opens from the menu on every page.</p>
       <h2>The Sections</h2>
       <ul>
-        <li><b>Map</b> (first in the menu, and the page Connected Systems opens on): the headline (One connected operation, built in-house) at the top, with its numbers and the Live, Launching and Building bar; select a number for its list (failed jobs open History’s failures). Under it, three views. <b>Full Map</b> (the one it opens on) is the whole System Map as it has always been, with the work moving between systems, the area buttons and Find a System; point at a box to see what it touches and select it for the full story. <b>Focus Map</b> draws no lines until you pick a system, then only its own: orange for what it sends, blue for what it receives, dashed when a person copies it and dotted when it isn’t live yet. The shared Engine Room (sign-in, the save relay, GitHub, the robots) sits in a band underneath; its lines show only when you pick one of them or tick Show Engine Room Lines. The panel on the right lists what the system sends and receives, partner by partner; search finds a system. <b>Where Work Flows</b> counts the hand-offs from each area to each other area; select a square to list them. A system you pick stays picked when you switch between the three views.</li>
+        <li><b>Map</b> (first in the menu, and the page Connected Systems opens on): the headline (One connected operation, built in-house) at the top, with its numbers and the Live, Launching and Building bar; select a number for its list (failed jobs open History’s failures). Under it, three views. <b>Full Map</b> (the one it opens on) is the whole System Map as it has always been, with the work moving between systems, the area buttons and Find a System; point at a box to see what it touches and select it for the full story. <b>Focus Map</b> draws no lines until you pick a system, then only its own: orange for what it sends, blue for what it receives, dashed when a person copies it and dotted when it isn’t live yet. Its Engine Room connections draw too, and the panel lists them all. The shared Engine Room (sign-in, the save relay, GitHub, the robots) sits in a band underneath; pick one of its boxes to see its own connections. The panel on the right lists what the system sends and receives, partner by partner; search finds a system. <b>Where Work Flows</b> counts the hand-offs from each area to each other area; select a square to list them. A system you pick stays picked when you switch between the three views.</li>
         <li><b>Today</b> (second in the menu): <b>Needs You</b>, everything waiting on Jonna in one list: Change Notices that need her, failed jobs whose Needs You is still open (each job once, however many times it is in the log), To Rock Solid items that are hers, and open save relay and AWS requests. Each one opens where she acts on it: the Needs You issue for a failed job, or the item itself in the right-hand panel, on History (notices and failures) or Safety (To Rock Solid items and requests). The figure boxes at the top narrow the list. Below it, <b>System Health</b> has one light per system (red ones first, then amber, then green; within each, area by area with the most important system first): red when a failed job of that system needs you or its health report shows a red problem, amber when something of it failed in the last 24 hours or its health report shows an amber problem, green otherwise. Select a light to open that system.</li>
         <li><b>Systems</b>: one page per system, chosen from the list (area by area, with the most important system in each area first): what it does, its owner, status and health, its connections in and out, its open Change Notices, its failures, its To Rock Solid items and keys, and who can step in (from Coverage).</li>
         <li><b>How Work Moves</b>: step-by-step stories of how work moves between systems. Pick one and choose Play on the Map to watch it travel across the Full Map.</li>
@@ -691,7 +690,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
 <script>
 (function(){
   'use strict';
-  var BUILD = '20261205-1911';
+  var BUILD = '20261205-1916';
   var RELAY = 'https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws';
   var KEY = 'connected-systems', FILE = '/file/data/systemsmap.json';
   var EDITORS = ['jcritchley@mismo.org', 'jcritchley@mba.org', 'vrios@mismo.org', 'vrios@mba.org'];
@@ -1478,9 +1477,8 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
 
   /* ---------- Focus Map and Where Work Flows (built from mismo-connections designs/connected-systems-focus-map.html) ---------- */
   var FOCUS = (function(){
-    var host = $('v-focus'), sig = '', mode = 'map', D = null, S = {}, C = [], T = {}, stage, wg, rail, legend, chk, q, flow;
+    var host = $('v-focus'), sig = '', mode = 'map', D = null, S = {}, C = [], T = {}, stage, wg, rail, legend, q, flow;
     var howWord = { auto: 'automatic', hand: 'by a person', soon: 'not live yet' };
-    var isEng = function(id){ return S[id] && S[id].zone === 'eng'; };
     function areaColor(a){ var A = D.areas || {}; return A[a] && A[a].c ? 'var(' + A[a].c + ')' : 'var(--ink-3)'; }
     function build(){
       var cur = rec(); if (!cur) return false;
@@ -1488,10 +1486,9 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
       D = cur; S = {}; (cur.systems || []).forEach(function(s){ S[s.id] = s; });
       C = (cur.connections || []).filter(function(c){ return c && S[c.from] && S[c.to]; });
       host.textContent = '';
-      var lede = el('p', 'fm-lede'); lede.innerHTML = 'Pick any system to see only what it sends and receives; the rest steps back. Shared plumbing every app uses (sign-in, the save relay, GitHub, the robots) sits in the Engine Room instead of drawing a line to every box. <b>Where Work Flows</b> shows the whole picture at once, area by area.';
+      var lede = el('p', 'fm-lede'); lede.innerHTML = 'Pick any system to see everything it sends and receives, Engine Room connections included; the rest steps back. Shared plumbing every app uses (sign-in, the save relay, GitHub, the robots) sits in the Engine Room band underneath. <b>Where Work Flows</b> shows the whole picture at once, area by area.';
       host.appendChild(lede);
       var bar = el('div', 'fm-bar');
-      var lb = el('label', 'fm-chk'); chk = el('input'); chk.type = 'checkbox'; lb.appendChild(chk); lb.append(' Show Engine Room Lines'); bar.appendChild(lb);
       var sl = el('label', 'cs2-find fm-q'); sl.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>'; q = el('input'); q.type = 'search'; q.placeholder = 'Find a system'; q.setAttribute('aria-label', 'Find a system'); sl.appendChild(q); bar.appendChild(sl);
       host.appendChild(bar);
       var lay = el('div', 'fm-lay'); host.appendChild(lay);
@@ -1516,13 +1513,12 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
       (D.systems || []).filter(function(s){ return s.zone === 'out'; }).forEach(function(s){ zo.appendChild(tile(s)); });
       var eng = el('div', 'fm-engine'); eng.appendChild(el('h3', null, 'Engine Room · Every App Runs on These')); var et = el('div', 'fm-tiles'); eng.appendChild(et);
       (D.systems || []).filter(function(s){ return s.zone === 'eng'; }).forEach(function(s){ et.appendChild(tile(s)); });
-      eng.appendChild(el('div', 'fm-note', 'Lines to the Engine Room are hidden unless you pick one of these, or tick Show Engine Room Lines.')); stage.appendChild(eng);
+      eng.appendChild(el('div', 'fm-note', 'Pick one of these to see its own connections.')); stage.appendChild(eng);
       flow = el('div', 'fm-flow'); stage.appendChild(flow);
       legend = el('div', 'fm-legend');
       legend.innerHTML = '<span><i class="out"></i>Sends To</span><span><i class="in"></i>Receives From</span><span><i></i>Automatic</span><span><i class="hand"></i>By a Person</span><span><i class="soon"></i>Not Live Yet</span><span><b class="fm-dot"></b>Live</span><span><b class="fm-dot Launching"></b>Launching</span><span><b class="fm-dot Building"></b>Building</span>';
       stage.appendChild(legend);
       T = {}; [].forEach.call(stage.querySelectorAll('.fm-tile'), function(t){ T[t.dataset.id] = t; });
-      chk.addEventListener('change', function(){ draw(SEL); railFor(SEL); });
       q.addEventListener('input', function(){ var v = q.value.trim().toLowerCase(); [].forEach.call(stage.querySelectorAll('.fm-tile'), function(t){ t.classList.toggle('hit', !!v && S[t.dataset.id].name.toLowerCase().indexOf(v) >= 0); }); });
       q.addEventListener('keydown', function(e){ if (e.key !== 'Enter') return; var v = q.value.trim().toLowerCase(); if (!v) return; var hit = (D.systems || []).filter(function(s){ return s.name.toLowerCase().indexOf(v) >= 0; })[0]; if (hit) { if (mode !== 'map') show('map/focus'); pick(hit.id); } });
       return true;
@@ -1530,7 +1526,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
     function tile(s){
       var b = el('button', 'fm-tile'); b.type = 'button'; b.dataset.id = s.id;
       b.style.setProperty('--ac', s.zone === 'apps' ? areaColor(s.area) : 'var(--ink-3)');
-      var n = C.filter(function(c){ return (c.from === s.id || c.to === s.id) && (isEng(s.id) || !(isEng(c.from) || isEng(c.to))); }).length;
+      var n = C.filter(function(c){ return c.from === s.id || c.to === s.id; }).length;
       b.appendChild(el('span', 'fm-dot ' + String(s.status || '').replace(/[^A-Za-z]/g, ''))); b.appendChild(el('span', 'nm', s.name)); var ct = el('span', 'ct', String(n)); ct.title = 'connections'; b.appendChild(ct);
       b.setAttribute('aria-label', s.name + ', ' + (s.status || '') + ', ' + n + ' connections');
       b.addEventListener('click', function(){ pick(SEL === s.id ? null : s.id); });
@@ -1546,8 +1542,8 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
       if (!wg) return; wg.textContent = ''; stage.classList.toggle('focus', !!id && !!T[id]);
       [].forEach.call(stage.querySelectorAll('.fm-tile'), function(t){ t.classList.remove('on', 'in', 'out', 'both', 'self'); });
       if (!id || !T[id] || mode !== 'map') return;
-      var showEng = chk.checked || isEng(id); T[id].classList.add('self');
-      var mine = C.filter(function(c){ return (c.from === id || c.to === id) && c.from !== c.to && (showEng || !(isEng(c.from) || isEng(c.to))); });
+      T[id].classList.add('self'); /* CN-201: every connection, Engine Room ones included */
+      var mine = C.filter(function(c){ return (c.from === id || c.to === id) && c.from !== c.to; });
       var dir = {}; mine.forEach(function(c){ var o = c.from === id ? c.to : c.from, k = c.from === id ? 'out' : 'in'; dir[o] = dir[o] && dir[o] !== k ? 'both' : k; });
       Object.keys(dir).forEach(function(o){ if (T[o]) T[o].classList.add('on', dir[o]); });
       var seen = {};
@@ -1575,16 +1571,14 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
         rail.appendChild(el('h2', null, 'Pick a System')); rail.appendChild(el('div', 'fm-sub', 'As of ' + longDate(D.asOf || '')));
         var p = el('p', 'fm-empty'); p.innerHTML = 'Select any box to see <b>what it sends</b>, <b>what it receives</b> and from whom, in plain words. Select it again, or press Esc, to step back.'; rail.appendChild(p);
         var st = el('div', 'fm-stats'); [[(D.systems || []).filter(function(s){ return s.zone === 'apps'; }).length, 'MISMO apps'], [C.filter(function(c){ return (c.how || 'auto') === 'auto'; }).length, 'automatic hand-offs'], [(D.systems || []).filter(function(s){ return s.status === 'Live'; }).length, 'systems live']].forEach(function(x){ var d = el('div'); d.appendChild(el('b', null, String(x[0]))); d.appendChild(el('span', null, x[1])); st.appendChild(d); });
-        rail.appendChild(st); rail.appendChild(el('p', 'fm-empty', 'The number on each box counts its connections, leaving out the Engine Room.')); return; }
-      var s = S[id], showEng = chk.checked || isEng(id), keep = function(c){ return showEng || !(isEng(c.from) || isEng(c.to)); };
-      var outs = C.filter(function(c){ return c.from === id && c.to !== id && keep(c); }), ins = C.filter(function(c){ return c.to === id && c.from !== id && keep(c); });
-      var hid = C.filter(function(c){ return (c.from === id || c.to === id) && !keep(c); }).length;
+        rail.appendChild(st); rail.appendChild(el('p', 'fm-empty', 'The number on each box counts all its connections.')); return; }
+      var s = S[id]; /* CN-201: all of them, Engine Room ones included */
+      var outs = C.filter(function(c){ return c.from === id && c.to !== id; }), ins = C.filter(function(c){ return c.to === id && c.from !== id; });
       rail.appendChild(el('h2', null, s.name)); var sub = el('div', 'fm-sub'); sub.appendChild(el('span', 'fm-dot ' + String(s.status || '').replace(/[^A-Za-z]/g, ''))); sub.append((s.status || '') + (s.area && D.areas[s.area] ? ' · ' + D.areas[s.area].name : '')); rail.appendChild(sub);
       rail.appendChild(el('p', null, s.what || ''));
       var h4 = function(cls, t, n){ var e = el('h4', cls); e.appendChild(el('span', null, t)); e.appendChild(el('span', null, String(n))); rail.appendChild(e); };
       h4('out', 'Sends To', outs.length); var g1 = group(outs, 'to'); g1.forEach(function(x){ rail.appendChild(partner(x[0], x[1])); }); if (!g1.length) rail.appendChild(el('p', 'fm-empty', 'Nothing.'));
       h4('in', 'Receives From', ins.length); var g2 = group(ins, 'from'); g2.forEach(function(x){ rail.appendChild(partner(x[0], x[1])); }); if (!g2.length) rail.appendChild(el('p', 'fm-empty', 'Nothing.'));
-      if (hid) rail.appendChild(el('p', 'fm-empty', 'Plus ' + hid + ' hand-off' + (hid > 1 ? 's' : '') + ' with the Engine Room, hidden. Tick Show Engine Room Lines to see them.'));
       var more = el('button', 'cs2-btn', 'Open ' + s.name + '’s Page'); more.type = 'button'; more.addEventListener('click', function(){ show('systems/' + id); }); rail.appendChild(more);
     }
     function groupOf(id){ var s = S[id]; return s.zone === 'apps' ? s.area : s.zone; }
