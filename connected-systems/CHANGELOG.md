@@ -1,5 +1,6 @@
 # Connected Systems: Changes
 
+- **Dec 5, 2026** — The Map's headline no longer looks foggy when you come back to it from another section. Its moving background was being drawn while hidden and came out one pixel wide; it is now redrawn as soon as the Map shows.
 - **Dec 5, 2026** — Full Map: picking a system opens its details in a right rail over the page, like History's, instead of a box beside the map, and the map now uses the full width. Close it with its ×, Back or Esc, or pick another system. Phones are unchanged.
 - **Dec 5, 2026** — Needs You leaves out a To Rock Solid item you've put on hold, the same way it already did for relay requests waiting on a later request.
 - **Dec 5, 2026** — Today is now called **At a Glance** (CN-212): in the menu, its page, the phone's tab bar, Help and search. Its address is #at-a-glance; old links to #today still open it. Nothing else changed.

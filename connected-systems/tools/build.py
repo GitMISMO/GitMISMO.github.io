@@ -840,12 +840,17 @@ __DEFS__
     [].forEach.call(mapbar.querySelectorAll('button'), function(b){ b.setAttribute('aria-pressed', String(b.dataset.mv === k)); });
     if (t === 'history') rrGo();
     if (drawn) { if (t === 'today') paintToday(); if (t === 'systems') paintSys(); if (t === 'safety') paintSafe(); if (t === 'history') paintHist();
-      if (draw) apply(); if (focus) FOCUS.open(k === 'map/flows' ? 'flow' : 'map'); }
+      if (draw) { apply(); requestAnimationFrame(heroFix); } if (focus) FOCUS.open(k === 'map/flows' ? 'flow' : 'map'); }
     try { history.replaceState(null, '', hashOf(k)); } catch (e) {}
     if (!keepScroll && was !== k) window.scrollTo(0, 0);
     if (window.matchMedia('(max-width:900px)').matches && window.__rail) window.__rail.hide();
     if (window.MismoBack && MismoBack.check) MismoBack.check();
   }
+  /* the headline's moving background is a canvas Team HQ's drawing sizes once, when it is drawn. Drawn while another
+     section was showing (a refresh every minute), it came out 1 pixel square and stretched into a pale fog over the
+     headline when the Map came back (Jonna, Dec 5, 2026). Redraw once it can be measured. */
+  function heroFix(){ var cv = wrap.querySelector('.cs-hero canvas'); if (!cv || wrap.hidden) return;
+    if (cv.clientWidth > 2 && cv.width < 2 && window.__hqSystems && window.__hqSystems.redraw) { window.__hqSystems.redraw(); placeBar(); } }
   function apply(){
     var t = topOf(page), cls = t === 'work' ? 'm-work' : page === 'map' ? 'm-map' : 'm-focus';
     if (wrap.className !== cls) wrap.className = cls;

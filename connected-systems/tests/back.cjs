@@ -245,6 +245,14 @@ function scoreMap() {
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
     });
+    await check('The headline is not foggy after coming back to the Map: its background is redrawn at full size (Jonna, Dec 5, 2026)', async () => {
+      const { page, errs } = await open(browser, '');
+      await go(page, 'safety'); await page.evaluate(() => window.__hqSystems.redraw()); await go(page, 'map'); await page.waitForTimeout(300);
+      const c = await page.evaluate(() => { const cv = document.querySelector('#csw .cs-hero canvas'); return { w: cv.width, cw: cv.clientWidth }; });
+      expect(c.w > 100 && c.cw > 100, 'the headline background is ' + c.w + ' pixels wide for ' + c.cw + ' on screen');
+      expect(!errs.length, 'page errors: ' + errs.join(' | '));
+      await page.close();
+    });
     await check('Where Work Flows: an area-by-area grid whose squares list their hand-offs', async () => {
       const { page, errs } = await open(browser, '#map/flows');
       const n = await page.evaluate(() => document.querySelectorAll('#v-focus .fm-matrix td[role="button"]').length);
