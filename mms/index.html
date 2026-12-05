@@ -2265,7 +2265,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-12-05T16:34:55Z',fp:'369d934f'};
+window.__mmsBuild={at:'2026-12-05T17:03:18Z',fp:'ad0f9a37'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -8024,7 +8024,7 @@ const HELP_TOPICS={
      'It checks again every 5 minutes while the MMS is open. Check Again runs it now; Copy Report copies it to paste into an email or a chat with Claude.',
      'The MMS Robot runs the same checks, and the MMS’s automatic steps (reminders, retrying emails, bringing in approved Hub requests, IM and AWG hand-offs), every 30 minutes even when nobody has the MMS open. It signs its changes “MMS Robot”.',
      'If a tab is left open on an older version of the MMS, it says so and asks you to reload. It lets you finish and save what you are doing, then stops saving (and its automatic steps) until you reload.',
-     'On weekdays the GitHub digest run reads the last check, adds what it can see itself, and emails Jonna if anything is red or yellow, even when nobody has the MMS open.'],
+     'Every 30 minutes the MMS Robot hands anything red or yellow to the Failure Watcher, which fixes what is routine and emails Jonna only when she needs to approve or do something. The MMS itself no longer emails anyone about System Health.'],
     ['Settings › Notifications holds the email flow and Files flow links the checks read.'],
     [['Open System Health','health']]],
   mymail:['My Email Choices','*',
@@ -9810,8 +9810,8 @@ function rlTitleTip(t){ return esc('No entry yet? Title it '+rlNameOnly(pubTitle
 /* ================= System Health, part 2 (Nov 7, 2026) =================
    A staff page modelled on Summit HQ's System Health: one line per part the MMS depends on, green, yellow
    or red, in plain words, with who fixes it. Checks again every 5 minutes while the MMS is open. A staff tab
-   files the result as health/latest (when it changes, or every 6 hours) so the GitHub digest sender can email Jonna when something is wrong,
-   even on days nobody opens the MMS. Errors anyone hits are kept for 14 days in the Team Error Log. */
+   files the result as health/latest (when it changes, or every 6 hours). The MMS Robot runs the same check every 30 minutes and writes
+   its problems to data/health-report.json for the Failure Watcher, which decides what reaches Jonna (CN-180, Dec 5, 2026). Errors anyone hits are kept for 14 days in the Team Error Log. */
 const H_MAX=940000;
 function hWhen(iso){ if(!iso) return ''; const d=new Date(iso); if(isNaN(d)) return ''; const t=d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
   return atDay(iso)===today()?t:fmtS(atDay(iso))+' at '+t; }
@@ -9962,7 +9962,7 @@ VIEWS.health=function(){
     '<div class="hh-two"><div class="card"><h3>Storage</h3>'+bars+'<p class="muted hh-note">Each file can hold about 1 MB. Emails are filed by month, so none fills up.</p></div>'+
     '<div class="card"><h3>Errors on This Page'+(E.length?'<span class="sp chip warn">'+E.length+'</span>':'')+'</h3>'+errs+'</div></div>'+
     '<div class="hh-two"><div class="card"><h3>Team Error Log (Last 7 Days)</h3>'+teamH+'</div>'+
-    '<div class="card"><h3>What Isn’t Watched from Here</h3><p class="hh-note" style="margin-top:0">These only show up once their work lands, so a stop can’t be seen from the MMS: the public comment form flow, the MMS Comments flow into GitHub, and the website pages themselves. Power Automate emails a flow’s owner when it keeps failing.</p><p class="hh-note" style="margin:0">On weekdays, GitHub’s digest run reads the last check and emails '+esc((((S.notify||{}).healthTo&&(S.notify||{}).healthTo.length)?S.notify.healthTo:peopleFor('director').map(p=>p.email).filter(Boolean)).join(', ')||'the Director in People and Roles')+' if something is red or yellow. The MMS Robot runs these checks every 30 minutes, so they stay fresh even when nobody has the MMS open.</p></div></div>';
+    '<div class="card"><h3>What Isn’t Watched from Here</h3><p class="hh-note" style="margin-top:0">These only show up once their work lands, so a stop can’t be seen from the MMS: the public comment form flow, the MMS Comments flow into GitHub, and the website pages themselves. Power Automate emails a flow’s owner when it keeps failing.</p><p class="hh-note" style="margin:0">The MMS Robot runs these checks every 30 minutes, so they stay fresh even when nobody has the MMS open, and hands anything red or yellow to the Failure Watcher. The watcher fixes what is routine and emails Jonna only when she needs to approve or do something.</p></div></div>';
 };
 (function(){ const s=$('#nav-settings'); if(!s||$('[data-hq="health"]')) return; const b=document.createElement('button'); b.type='button'; b.dataset.hq='health'; b.title='System Health'; b.hidden=true; b.id='nav-healthbtn';
   b.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span>System Health</span><b id="nav-health" hidden></b>'; s.parentNode.insertBefore(b,s.nextSibling); })();

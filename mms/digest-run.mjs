@@ -141,31 +141,9 @@ for (const m of list) {
   want++;
   if (await post(m)) sent++; else { failed++; console.log(`  NOT SENT to ${m.name}`); }
 }
-/* System Health: when something is red or yellow, email the health contacts (Settings, default Jonna).
-   The MMS files its last check as health/latest; this run adds what it can see itself (file sizes, emails
-   that didn't send), so a problem is caught even on days nobody has the MMS open. */
-try {
-  const hl = [], hd = docsOf(await gh('mms-data', 'data/health.json'), 'health').latest;
-  const rows = (hd && hd.rows) || [];
-  if (!hd) hl.push(['YELLOW', 'System Health', 'The MMS hasn’t filed a health check yet: no staff member has had it open since System Health was added.']);
-  else if ((now - Date.parse(hd.at)) / 36e5 > 72) hl.push(['YELLOW', 'System Health', `The MMS last checked itself ${String(hd.at).slice(0, 10)}; nobody on staff has had it open since, so its live checks are old.`]);
-  rows.filter(r => r.level === 'bad' || r.level === 'warn').forEach(r => hl.push([r.level === 'bad' ? 'RED' : 'YELLOW', r.label, r.text + (r.who ? ` Who fixes it: ${r.who}.` : '')]));
-  if (failedMail.length && !rows.some(r => r.label === 'Email' && r.level === 'bad')) hl.push(['RED', 'Email', `${failedMail.length} email${failedMail.length === 1 ? '' : 's'} didn’t send in the last 7 days${failedMail[0].error ? ` (“${failedMail[0].error}”)` : ''}. See Notifications › Didn’t Send in the MMS.`]);
-  Object.entries(SIZES).forEach(([p, n]) => { const pct = Math.round(n / 940000 * 100); if (pct >= 70 && !rows.some(r => r.label === 'Storage' && r.level !== 'ok')) hl.push([pct >= 90 ? 'RED' : 'YELLOW', 'Storage', `${p.replace(/^data\/|\.json$/g, '')} is ${pct}% full and needs splitting before it fills.`]); });
-  /* the Director in Settings › People and Roles, unless Settings names someone else (no address is written into the code) */
-  const to = (Array.isArray(N.healthTo) && N.healthTo.length ? N.healthTo : ((((config.people || {}).roles || {}).director) || []).map(p => p && p.email).filter(Boolean));
-  if (!hl.length) console.log('System Health: everything is working.');
-  else {
-    const red = hl.filter(x => x[0] === 'RED').length;
-    const subject = `MMS System Health: ${hl.length} thing${hl.length === 1 ? '' : 's'} need${hl.length === 1 ? 's' : ''} a look${red ? ` (${red} red)` : ''}`;
-    const text = hl.map(x => `${x[0]}  ${x[1]}: ${x[2]}`).join('\n') + '\n\nOpen System Health in the MMS: https://resources.mismo.org/mms/#health';
-    const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    const html = '<div style="font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#0d314c"><p style="margin:0 0 10px"><b>' + esc(subject) + '</b></p><table cellpadding="6" style="border-collapse:collapse">' + hl.map(x => `<tr><td style="font-weight:700;color:${x[0] === 'RED' ? '#b3372c' : '#a66f00'}">${x[0]}</td><td><b>${esc(x[1])}</b><br>${esc(x[2])}</td></tr>`).join('') + '</table><p><a href="https://resources.mismo.org/mms/#health">Open System Health in the MMS</a></p></div>';
-    console.log(subject + '\n' + text);
-    if (DRY || !FLOW || HELD) console.log('System Health email not sent (dry run, no flow link, or email on hold).');
-    else if (!(await post({ to, cc: [], subject, text, html, kind: 'health' }))) console.log('System Health email NOT SENT.');
-  }
-} catch (e) { console.log('System Health check skipped:', e.message); }
+/* System Health is no longer emailed from here (CN-180, Dec 5, 2026, Jonna): the MMS Robot writes its problems to
+   mms-data data/health-report.json every run, and the Failure Watcher (GitMISMO/mismo-connections) decides what reaches
+   Jonna, emailing her only when she has to approve or do something. This sender sends the facilitators' digests only. */
 
 if (!FLOW && !DRY) console.log('Built the digests but did not send them: add the MMS_MAIL_FLOW_URL secret.');
 console.log(`${sent} digest${sent === 1 ? '' : 's'} sent${failed ? `, ${failed} not sent` : ''}.`);
