@@ -56,6 +56,7 @@ ICONS={
  'Security':I('<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>'),
  'What Changed':I('<path d="M4 8h13l-3-3M20 16H7l3 3"/>'),
  'On Its Own':I('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
+ 'Relay Requests':I('<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01M11 7h6M11 17h6"/>'),
  'help':I('<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 014.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 17.2v.1"/>'),
 }
 import json
@@ -374,6 +375,16 @@ __DEFS__
   window.__S = { me: '', viewOnly: true, db: { collection: function(){ return {
     onSnapshot: function(ok){ subs.push(ok); if (lastData) ok(snap(lastData)); return function(){}; },
     doc: function(){ return { set: function(){ return Promise.reject(new Error('Connected Systems is view only here.')); } }; } }; } } };
+  /* Relay Requests (CN-181, Dec 5, 2026): the copy job brings data/relay-requests/ over too; read it as bytes */
+  window.__S.readBytes = function(path){
+    if (Date.now() < RL_UNTIL) return Promise.reject(rlError());
+    var rs = window.ResourcesSession, t = rs && rs.token();
+    return fetch(RELAY + '/' + KEY + '/file/' + String(path).split('/').map(encodeURIComponent).join('/'), { headers: { Authorization: 'Bearer ' + t }, cache: 'no-store' }).then(function(r){
+      if (r.status === 429) { rlPause(r, null); throw rlError(); }
+      if (!r.ok) { var e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+      return r.json(); }).then(function(b){
+      var bin = atob(String((b && b.content) || '').replace(/\s/g, '')), bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); return bytes; }); };
 
   /* ---------- pages: Overview, then one page per section, then Help ---------- */
   function sections(){ return [].slice.call(wrap.querySelectorAll('.cs-nav button[data-tab]')).map(function(b){ return b.dataset.tab; }).filter(Boolean); }
