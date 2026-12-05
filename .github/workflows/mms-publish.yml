@@ -1,6 +1,8 @@
 # MMS Publish: GitHub builds the MMS from its source and publishes it to mms/ here, the same way every time,
 # and only after the MMS Checks pass. The source lives in the private repo mms-data (source/files/mms, unpacked
 # from source/mms-source.zip by its "Unpack MMS Source" job).
+# After it publishes, the Work Request Journey (mms/journey/) is rebuilt from the same source and checked beat by beat
+# (journey.mjs); it is only replaced when every step still works.
 # Start it by uploading .github/mms-publish/request.json (a short note saying what changed), or with Run workflow.
 # It will not publish over newer work: it stops if the live page was changed by hand since the last publish, or if
 # the source is older than what is live (Run workflow with "force" only when MISMO staff say so).
@@ -73,3 +75,25 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           node .github/mms-publish/publish.mjs /tmp/build
+  journey:
+    # the Work Request Journey plays the real MMS: rebuild it with every publish, and replace it only if every beat works
+    needs: [build, publish]
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.48.2-noble
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the MMS source and its journey (private repo mms-data)
+        env:
+          TOKEN: ${{ secrets.MMS_DATA_TOKEN }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git clone -q --filter=blob:none --sparse "https://x-access-token:${TOKEN}@github.com/GitMISMO/mms-data.git" /tmp/src
+          cd /tmp/src && git sparse-checkout set source/files/mms
+          which python3 || (apt-get update -qq && apt-get install -y -qq python3)
+          cd /tmp/src/source/files/mms && python3 build.py
+          npm init -y >/dev/null && for i in 1 2 3; do npm install --no-save playwright@1.48.2 && break; sleep 10; done
+      - name: Rebuild, check and publish the journey
+        run: |
+          git pull -q --rebase origin main || true
+          node .github/mms-publish/journey.mjs /tmp/src/source/files/mms
