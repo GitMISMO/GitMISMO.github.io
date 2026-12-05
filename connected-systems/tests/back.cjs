@@ -105,15 +105,17 @@ function scoreMap() {
 (async () => {
   const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
   try {
-    await check('Back returns to the last section, view and tab; Forward goes again; Back closes Help first (CN-033, CN-194)', async () => {
+    await check('Back returns to the last section, view and tab; Forward goes again; Help is its own page (CN-033, CN-194)', async () => {
       const { page, errs } = await open(browser);
       expect(await current(page) === 'map', 'it did not open on the Map but on ' + await current(page)); /* CN-196 */
       expect(await page.evaluate(() => document.querySelector('#nav button[data-hq]').dataset.hq) === 'map', 'Map is not first in the menu (CN-196)');
       expect(await page.evaluate(() => (document.querySelector('#mapbar button[aria-pressed="true"]') || {}).textContent) === 'Full Map', 'the Map did not open on the Full Map (CN-196)');
       await go(page, 'today'); await go(page, 'map'); await view(page, 'map/focus'); await go(page, 'safety'); await go(page, 'history');
-      await go(page, 'help'); expect(await helpOpen(page), 'Help did not open as a panel');
-      expect(await current(page) === 'history', 'Help changed the page underneath to ' + await current(page));
-      await back(page); expect(!(await helpOpen(page)), 'Back did not close Help'); expect(await current(page) === 'history', 'closing Help left the page: ' + await current(page));
+      /* Help is its own page (Jonna, Dec 5, 2026) */
+      await go(page, 'help'); expect(await helpOpen(page) && await current(page) === 'help', 'Help did not open as its own page: ' + await current(page));
+      expect(await page.evaluate(() => document.querySelectorAll('#hdrawer .hp-secs > li .hp-go').length) === 6, 'Help does not have a card with an Open button for each of the six sections');
+      expect(await page.evaluate(() => getComputedStyle(document.getElementById('hdrawer')).position) === 'static', 'Help is still a panel over the page');
+      await back(page); expect(!(await helpOpen(page)), 'Back did not leave Help'); expect(await current(page) === 'history', 'Back from Help went to ' + await current(page));
       await back(page); expect(await current(page) === 'safety', 'Back from History went to ' + await current(page));
       await back(page); expect(await current(page) === 'map/focus', 'Back went to ' + await current(page));
       await back(page); expect(await current(page) === 'map', 'Back went to ' + await current(page));
@@ -167,7 +169,7 @@ function scoreMap() {
         if (kind) { const on = await page.evaluate(() => { const b = document.querySelector('#v-hist .tl-bar button[aria-pressed="true"]'); return b && b.dataset.k; }); expect(on === kind, h + ' shows ' + on + ' instead of ' + kind); }
         expect(!errs.length, 'page errors: ' + errs.join(' | ')); await page.close(); }
       for (const [h, t] of [['#help', 'help'], ['#who', 'who']]) { const { page } = await open(browser, h);
-        expect(await helpOpen(page), h + ' did not open the Help panel');
+        expect(await helpOpen(page) && /^help/.test(await current(page)), h + ' did not open the Help page');
         expect(await page.evaluate(t => !document.getElementById('v-' + t).hidden, t), h + ' opened the wrong Help tab'); await page.close(); }
     });
     await check('Today lists what needs Jonna, each job once, and opens where she acts; one light per system', async () => {

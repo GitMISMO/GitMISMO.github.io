@@ -1,5 +1,6 @@
 # Connected Systems: Changes
 
+- **Dec 5, 2026** — Help is its own page in the menu instead of a panel over the page. It opens with What Each Section Is: a card for Map, At a Glance, Systems, How Work Moves, Safety, History and Help saying what each is for, with a button that opens it. Who Keeps the Systems Updated is the second tab on the same page. Back leaves Help like any other page; old #help and #who links open it.
 - **Dec 5, 2026** — Every right rail can be expanded, like the other MISMO tools: the Expand button at its top (next to ×) widens it to the full width beside the menu, and Shrink puts it back. It works on History's and Safety's details, a system picked on the Full Map and the Focus Map's panel, and the page remembers your choice. Phones are unchanged.
 - **Dec 5, 2026** — Systems: Owner and Who Can Step In uses one text size throughout, the same as What It Does beside it; each item's explanation sits on its own line under it.
 - **Dec 5, 2026** — To Rock Solid items Claude can do now say who really does them: the **Safety Worker**, which works through Security first and then the safety nets every night in your systems, MISMO Money included. Perry's systems say Perry's Claude, and the website and the engine room keep their own Claude. In Safety's What Needs Doing, the Safety Worker's items are one group.

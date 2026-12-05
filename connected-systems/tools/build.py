@@ -408,6 +408,19 @@ svg.fm-wires{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-
 /* Help: a panel over any page */
 #hscrim{position:fixed;inset:0;z-index:170;background:rgba(6,32,47,.45)}
 #hscrim[hidden],#hdrawer[hidden]{display:none}
+/* Help is its own page in the menu, not a panel (Jonna, Dec 5, 2026: "help should be it's own page and explain what each tab is") */
+#hdrawer{position:static!important;width:auto!important;box-shadow:none!important;border:0!important;background:transparent!important;display:block;z-index:auto}
+#hdrawer[hidden]{display:none!important}
+#hdrawer .hd-top{background:transparent;border:0;padding:0 0 12px}
+#hdrawer .hd-body{overflow:visible;padding:0}
+#hdrawer .help{max-width:none}
+.hp-lede{margin:4px 0 0;color:var(--ink-2);font-size:14px}
+.hp-secs{list-style:none;padding:0!important;margin:10px 0 18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.hp-secs>li{background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:14px 16px;margin:0;display:flex;flex-direction:column;gap:8px;line-height:1.5}
+.hp-secs>li>b:first-child{font-size:15px;color:var(--ink)}
+.hp-go{align-self:flex-start;margin-top:auto;all:unset;cursor:pointer;font:600 13px var(--ui);color:var(--link,#2477b8);white-space:nowrap}
+.hp-go:hover{text-decoration:underline}.hp-go:focus-visible{outline:2px solid #74bfeb;outline-offset:2px}
+
 #hdrawer{position:fixed;top:0;right:0;bottom:0;z-index:171;width:min(820px,92vw);background:var(--ground);border-left:1px solid var(--border);box-shadow:-10px 0 30px rgba(6,32,47,.25);display:flex;flex-direction:column}
 .hd-top{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--border)}
 .hd-tabs{display:flex;gap:6px;flex:1;min-width:0;overflow-x:auto}
@@ -586,7 +599,7 @@ __DEFS__
     <button type="button" data-hq="work" title="How Work Moves">__I_work__<span>How Work Moves</span></button>
     <button type="button" data-hq="safety" title="Safety">__I_safety__<span>Safety</span></button>
     <button type="button" data-hq="history" title="History">__I_history__<span>History</span></button>
-    <button type="button" data-hq="help" title="Help" aria-haspopup="dialog">__I_help__<span>Help</span></button>
+    <button type="button" data-hq="help" title="Help" >__I_help__<span>Help</span></button>
   </nav>
   <div class="mast-right">
     <div class="railupd" id="rail-upd" hidden><span>As Of</span><b id="rail-upd-t"></b></div>
@@ -611,17 +624,11 @@ __DEFS__
     <div id="csw" class="m-map"></div>
     <div id="v-focus" hidden></div>
   </section>
-</main>
-<div id="xscrim" hidden></div>
-<aside id="xrail" role="dialog" aria-modal="true" aria-label="Details" hidden>
-  <div class="xr-top"><div class="tt"><div class="cs2-k" id="xr-k"></div><h2 id="xr-h"></h2></div><span id="xr-wide"></span><button type="button" class="hd-x" id="xr-x" aria-label="Close the details">×</button></div>
-  <div class="xr-body" id="xr-b"></div>
-</aside>
-<div id="hscrim" hidden></div>
-<aside id="hdrawer" role="dialog" aria-modal="true" aria-label="Help" hidden>
+<section class="view" id="hdrawer" aria-label="Help" hidden>
+  <div class="cs2-head hp-head"><div class="cs2-k">Help</div><h1>Help</h1><p class="hp-lede">What each section of Connected Systems is for, and who keeps MISMO’s systems updated.</p></div>
   <div class="hd-top">
     <div class="hd-tabs" role="tablist"><button type="button" role="tab" data-h="help" aria-selected="true">Help</button><button type="button" role="tab" data-h="who" aria-selected="false">Who Keeps the Systems Updated</button></div>
-    <button type="button" class="hd-x" aria-label="Close Help">×</button>
+    
   </div>
   <div class="hd-body">
   <section id="v-who" hidden>
@@ -651,16 +658,16 @@ __DEFS__
     <div class="help">
       <div class="k">Help</div>
       <h1>Connected Systems</h1>
-      <p>How MISMO’s systems fit together: what is waiting on you, which system hands what to which, how each system is doing, how ready each one is, and what happened. It’s a view-only page; nothing here can be changed. Help opens from the menu on every page.</p>
-      <h2>The Sections</h2>
-      <ul>
+      <p>How MISMO’s systems fit together: what is waiting on you, which system hands what to which, how each system is doing, how ready each one is, and what happened. It’s a view-only page; nothing here can be changed. Help is in the menu on every page.</p>
+      <h2>What Each Section Is</h2>
+      <ul class="hp-secs">
         <li><b>Map</b> (first in the menu, and the page Connected Systems opens on): the headline (One connected operation, built in-house) at the top, with its numbers and the Live, Launching and Building bar; select a number for its list (failed jobs open History’s failures). Under it, three views. <b>Full Map</b> (the one it opens on) is the whole System Map as it has always been, with the work moving between systems, the area buttons and Find a System; point at a box to see what it touches and select it for the full story. <b>Focus Map</b> draws no lines until you pick a system, then only its own: orange for what it sends, blue for what it receives, dashed when a person copies it and dotted when it isn’t live yet. Its Engine Room connections draw too, and the panel lists them all. The shared Engine Room (sign-in, the save relay, GitHub, the robots) sits in a band underneath; pick one of its boxes to see its own connections. The panel on the right lists what the system sends and receives, partner by partner; search finds a system. <b>Where Work Flows</b> counts the hand-offs from each area to each other area; select a square to list them. A system you pick stays picked when you switch between the three views.</li>
         <li><b>At a Glance</b> (second in the menu; it was called Today, and old links to Today open it): <b>Needs You</b>, everything waiting on Jonna in one list: Change Notices that need her, failed jobs whose Needs You is still open (each job once, however many times it is in the log), To Rock Solid items that are hers, and open save relay and AWS requests. Each one opens where she acts on it: the Needs You issue for a failed job, or the item itself in the right-hand panel, on History (notices and failures) or Safety (To Rock Solid items and requests). The figure boxes at the top narrow the list. Below it, <b>System Health</b> has one light per system (red ones first, then amber, then green; within each, area by area with the most important system first): red when a failed job of that system needs you or its health report shows a red problem, amber when something of it failed in the last 24 hours and isn’t fixed yet (a failure already Resolved, Fixed Itself, Passed On or Not an Issue, or whose job has run fine since, doesn’t count) or its health report shows an amber problem, green otherwise. Select a light to open that system.</li>
         <li><b>Systems</b>: one page per system, chosen from the list (area by area, with the most important system in each area first). At the top, the system’s area, name, status, owner and health light with its reason, Show on the Full Map and Show on the Focus Map, and six numbers (Sends, Receives, Open Change Notices, Failures in the Last 30 Days, To Rock Solid, Keys); select a number to go to its part. Then <b>Needs Attention</b>, everything open for it in one list, most urgent first, each with its kind (a failure that needs Jonna, an open Change Notice, a key, a To Rock Solid item with who does it and whether the Safety Worker has started it), or one line saying nothing is open. Then <b>Connections</b>, one row per partner system, area by area, with what it sends and what it receives side by side and how each moves (automatic, by a person, not live yet); show Both, Sends or Receives, and select a partner to open its page. Then <b>What It Does</b> beside <b>Owner and Who Can Step In</b> (from Coverage), and last <b>History</b>: its failures and finished Change Notices, one line each, newest first (5 shown, Show More, and the rest in History). A part with nothing in it is left out.</li>
         <li><b>How Work Moves</b>: step-by-step stories of how work moves between systems. Pick one and choose Play on the Map to watch it travel across the Full Map.</li>
         <li><b>Safety</b>: first the <b>Readiness Scorecard</b>, one row per MISMO system (area by area, most important first) and one column per safety item: separate sign-in roles, page safety list, publishes only after checks pass, automatic tests, guide, change log, accessibility scan, copy outside GitHub, keys valid until (the date its first key runs out) and who can step in. Green is in place, amber in progress (a key valid for 60 days or less), red missing (a key that has run out). It comes from To Rock Solid (an open item is missing, or in progress once it is under way or the Safety Worker has started it; nothing open counts as in place), Security and Coverage. Each system’s Ready percentage counts in place as 1 and in progress as half, and the overall figure is at the top. Select a cell for what it means and what is open, in the right-hand panel. Under it, Across Every System (the safety rules every system shares), then <b>What Needs Doing</b>: every open item, grouped by who does it (Jonna, each system’s Claude, Perry, MBA IT), 10 a page (choose 5, 10, 15 or 20); items due more than 60 days out join the list when they are close. An item the Safety Worker has started (its Change Notice is still open) says In Progress (Safety Worker, CN-…). Last, <b>What Runs on Its Own</b>: every job, when it runs and whether it worked (from the Failure Watcher’s log).</li>
         <li><b>History</b>: one timeline, newest first, of What Changed, Change Notices, Failures and Relay Requests, one line each with its system and what happened. The counts at the top are the last 7 days. Filter by kind with the buttons, by system with the list, and search everything with one box. Select a line for its full detail and links in the right-hand panel; a relay request has its Word document to download there.</li>
-        <li><b>Help</b> (this panel): Help and Who Keeps the Systems Updated (the System-Wide Editor, Change Notices, the Failure Watcher, Perry’s and Vanessa’s Claudes and the Safety Worker). The Change Notices, Failure Watcher and System-Wide Editor boxes on the map link to it too.</li>
+        <li><b>Help</b> (this page): Help and Who Keeps the Systems Updated (the System-Wide Editor, Change Notices, the Failure Watcher, Perry’s and Vanessa’s Claudes and the Safety Worker). The Change Notices, Failure Watcher and System-Wide Editor boxes on the map link to it too.</li>
       </ul>
       <h2>The Order of Systems</h2>
       <p>Within each area, systems are listed from most to least important, the same way on the Focus Map, in the Systems list and on At a Glance’s System Health. Membership and Money: MISMO Money, Member 360, IIF Planning HQ, MBA Accounting Desk, Membership Desk. Certifications: CMS and Assessors. Standards: Initiative Hub, MMS, Meeting Trackers, Business Glossary, Leadership HQ, MISMO Link. Summits and Sponsorship: Sponsorship Portal, Prospectus, Summit HQ. Marketing: as Team HQ lists it. Team and Operations: Team HQ, Contractor HQ, Scheduler, Huddle, Connected Systems. The Full Map is drawn by Team HQ and follows Team HQ’s order.</p>
@@ -675,14 +682,22 @@ __DEFS__
       <h2>Search</h2>
       <p>The search box in the menu finds systems, stories and sections. Press Ctrl+K (Cmd+K on a Mac) to jump to it, and the backslash key to narrow or widen the menu.</p>
       <h2>The Back Button</h2>
-      <p>Your browser’s Back button goes to the last page or view you were on and closes an open panel or list first (the right-hand panel and this Help panel too); it never undoes a change.</p>
+      <p>Your browser’s Back button goes to the last page or view you were on and closes an open panel or list first (the right-hand panel too); it never undoes a change.</p>
       <h2>When It Says It Will Open in a Few Minutes</h2>
       <p>Now and then the map takes a few minutes to open (MISMO’s tools share a limit on how often they can read). The page says until when, then opens or catches up on its own. Nothing is lost and there is nothing to do. Problems behind the scenes never show here as pop-ups; Jonna hears about them directly.</p>
       <div class="vstamp" id="vstamp"></div>
     </div>
   </section>
   </div>
+</section>
+</main>
+<div id="xscrim" hidden></div>
+<aside id="xrail" role="dialog" aria-modal="true" aria-label="Details" hidden>
+  <div class="xr-top"><div class="tt"><div class="cs2-k" id="xr-k"></div><h2 id="xr-h"></h2></div><span id="xr-wide"></span><button type="button" class="hd-x" id="xr-x" aria-label="Close the details">×</button></div>
+  <div class="xr-body" id="xr-b"></div>
 </aside>
+<div id="hscrim" hidden></div>
+
 
 <script>
 (function(){
@@ -820,6 +835,7 @@ __DEFS__
     var t = topOf(k);
     if (t === 'map') return k === 'map/focus' || k === 'map/flows' ? k : 'map';
     if (t === 'work' || t === 'today' || t === 'safety' || t === 'history') return t;
+    if (t === 'help') return k === 'help/who' ? 'help/who' : 'help';
     if (t === 'systems') { var id = k.slice(8); if (!sysBy(id)) id = (SEL && sysBy(SEL) ? SEL : '') || (sysBy(lastSys) ? lastSys : '') || ((sysList().filter(function(s){ return s.zone === 'apps'; })[0] || sysList()[0] || {}).id || ''); return id ? 'systems/' + id : 'systems'; }
     return 'map';
   }
@@ -832,8 +848,8 @@ __DEFS__
     var l = h.toLowerCase();
     if (!h || l === 'overview') return { k: 'map' };
     if (l === 'at-a-glance' || l === 'at a glance' || l === 'today') return { k: 'today' };   /* CN-212: #today is the old link */
-    if (l === 'help') return { k: 'map', help: 'help' };
-    if (l === 'who') return { k: 'map', help: 'who' };
+    if (l === 'help') return { k: 'help' };
+    if (l === 'who' || l === 'help/who') return { k: 'help/who' };
     if (l === 'follow the work' || l === 'work' || l === 'how work moves') return { k: 'work' };
     if (l === 'map' || l === 'system map' || l === 'map/full') return { k: 'map' };
     if (l === 'map/focus' || l === 'map/flows') return { k: l };
@@ -853,7 +869,7 @@ __DEFS__
     /* CN-200: the Map's three views all sit under the hero, so the drawing shows on every Map view (only the hero on Focus) */
     var focus = k === 'map/focus' || k === 'map/flows', draw = t === 'map' || t === 'work';
     $('v-today').hidden = t !== 'today'; $('v-sys').hidden = t !== 'systems'; $('v-draw').hidden = !draw;
-    $('v-safe').hidden = t !== 'safety'; $('v-hist').hidden = t !== 'history';
+    $('v-safe').hidden = t !== 'safety'; $('v-hist').hidden = t !== 'history'; hd.hidden = t !== 'help'; if (t === 'help') helpPaint(k === 'help/who' ? 'who' : 'help'); else lastNonHelp = k;
     mapbar.hidden = t !== 'map'; wrap.hidden = !draw; $('v-focus').hidden = !focus;
     [].forEach.call(mapbar.querySelectorAll('button'), function(b){ b.setAttribute('aria-pressed', String(b.dataset.mv === k)); });
     if (t === 'history') rrGo();
@@ -1744,17 +1760,18 @@ __DEFS__
 
   /* ---------- Help: a panel over any page, with Help and Who Keeps the Systems Updated ---------- */
   var hd = $('hdrawer'), hs = $('hscrim'), hdFrom = null;
-  function openHelp(tab){
-    tab = tab === 'who' ? 'who' : 'help'; $('v-help').hidden = tab !== 'help'; $('v-who').hidden = tab !== 'who';
-    [].forEach.call(hd.querySelectorAll('.hd-tabs button'), function(b){ b.setAttribute('aria-selected', String(b.dataset.h === tab)); });
-    if (hd.hidden) { hdFrom = document.activeElement; hd.hidden = false; hs.hidden = false; document.documentElement.classList.add('hd-on'); }
-    hd.querySelector('.hd-body').scrollTop = 0; try { hd.querySelector('.hd-tabs button[aria-selected="true"]').focus({ preventScroll: true }); } catch (e) {}
-    if (window.MismoBack && MismoBack.check) MismoBack.check();
-  }
-  function closeHelp(){ if (hd.hidden) return; hd.hidden = true; hs.hidden = true; document.documentElement.classList.remove('hd-on'); try { if (hdFrom && hdFrom.focus) hdFrom.focus({ preventScroll: true }); } catch (e) {} if (window.MismoBack && MismoBack.check) MismoBack.check(); }
+  /* Help is its own page (Jonna, Dec 5, 2026): #help, and #help/who for Who Keeps the Systems Updated */
+  var lastNonHelp = 'map';
+  function helpPaint(tab){ tab = tab === 'who' ? 'who' : 'help'; $('v-help').hidden = tab !== 'help'; $('v-who').hidden = tab !== 'who';
+    [].forEach.call(hd.querySelectorAll('.hd-tabs button'), function(b){ b.setAttribute('aria-selected', String(b.dataset.h === tab)); }); }
+  function openHelp(tab){ helpPaint(tab); if (drawn) show(tab === 'who' ? 'help/who' : 'help'); }
+  function closeHelp(){ if (topOf(page) === 'help') show(lastNonHelp || 'map'); }
   [].forEach.call(hd.querySelectorAll('.hd-tabs button'), function(b){ b.addEventListener('click', function(){ openHelp(b.dataset.h); }); });
-  hd.querySelector('.hd-x').addEventListener('click', closeHelp); hs.addEventListener('click', closeHelp);
-  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !hd.hidden) { e.stopPropagation(); closeHelp(); } }, true);
+  /* each section's card on Help opens that section */
+  (function(){ var GO = { 'Map': 'map', 'At a Glance': 'today', 'Systems': 'systems', 'How Work Moves': 'work', 'Safety': 'safety', 'History': 'history' };
+    [].forEach.call(hd.querySelectorAll('.hp-secs > li'), function(li){ var b0 = li.querySelector('b'), k = b0 && GO[b0.textContent.trim()]; if (!k) return;
+      var go = document.createElement('button'); go.type = 'button'; go.className = 'hp-go'; go.textContent = 'Open ' + b0.textContent.trim() + ' \u2192';
+      go.addEventListener('click', function(){ if (k === 'map') SEL = null; show(k); }); li.appendChild(go); }); })();
   window.__csHelp = { open: openHelp, close: closeHelp };
 
   function own(){ var t = topOf(page); if (t === 'today') paintToday(); else if (t === 'systems') paintSys(); else if (t === 'safety') paintSafe(); else if (t === 'history') paintHist(); else if (FOCUS.isOpen()) FOCUS.refresh(); }
@@ -1792,7 +1809,6 @@ __DEFS__
   }
   /* the menu: five sections and Help */
   nav.addEventListener('click', function(e){ var b = e.target.closest('button[data-hq]'); if (!b) return; var k = b.dataset.hq;
-    if (k === 'help') { openHelp('help'); return; }
     if (!drawn) return;
     /* Jonna, Dec 5, 2026: "make sure the map defaults to the full map all nothing clicked": the menu's Map always opens
        the Full Map with nothing picked, wherever you were */
@@ -1824,7 +1840,6 @@ __DEFS__
     MismoBack.layer({ isOpen: function(){ if (wrap.hidden || page !== 'map') return false; var p = wrap.querySelector('.cs-panel'); return !!p && !!p.parentNode && !p.classList.contains('is-intro') && !p.parentNode.classList.contains('solo'); },
       close: function(){ press('.cs-panel .cs-krow .cs-all, .cs-panel .cs-ph > button.x'); } });
     MismoBack.layer({ isOpen: function(){ return !xr.hidden; }, close: closeRail });
-    MismoBack.layer({ isOpen: function(){ return !hd.hidden; }, close: closeHelp });
   }
   window.__cs = { show: show, page: function(){ return page; }, isFull: function(){ return page === 'map'; }, sel: function(){ return SEL; } };
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', boot) : boot();
