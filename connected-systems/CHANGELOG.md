@@ -1,5 +1,6 @@
 # Connected Systems: Changes
 
+- **Dec 5, 2026** — Focus Map: the three numbers in the side panel now match the Map's headline, counted the same way: 23 MISMO systems, the automatic hand-offs (the quiet Engine Room lines left out, as on the headline), and the jobs that run on their own. Before, it counted those quiet lines and every live system on the map, including MBA's and outside ones, so it showed 213 and 42.
 - **Dec 5, 2026** — Focus Map and Where Work Flows line up with the map's edges, with room under the view switch, and the line under the switch now describes the view that is showing.
 - **Dec 5, 2026** — Today's System Health (CN-202): a failure makes a system amber only while it isn't fixed. A failure already Resolved, Fixed Itself, Passed On or Not an Issue, or whose job has run fine since, no longer turns its light amber for 24 hours. Red is the same as before (a failed job that needs you, or a red problem on its health report), and so is amber from its health report. The line under the lights and Help say so.
 - **Dec 5, 2026** — Focus Map: the Show Engine Room Lines box is gone (CN-201). Pick a system and all of its connections draw and are listed on the right, Engine Room ones included; nothing is hidden any more. Picking an Engine Room box still shows its own. The number on each box counts all its connections. Help says so.
