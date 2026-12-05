@@ -148,3 +148,13 @@ a background-problem banner here; if the page ever needs to report one, it goes 
   Failure Watcher and System-Wide Editor boxes. The System-Wide Editor box itself comes from the Connections Map
   through Team HQ's record (asked for in the map changes); until then the entry is on this page.
 
+## Needs You Counted Once per Job (CN-193, Dec 5, 2026)
+
+Approved by Jonna. The Failure Watcher's log can hold several rows for one job (Connected Systems Page Checks was logged
+at 9:49 and 10:02), and Team HQ's drawing counts rows, so the Overview tile and Failures said 3 need Jonna when one did.
+`countFix()` (run from `touch()` on every change to the drawing) sets the Failures number, its Need You tile, the
+Failures tab count and the Overview tile ("failed jobs need you", hidden at 0) to `needYou()`: open Needs Jonna rows
+counted once per job (`wf`, or repo|workflow for older rows without one), leaving out a job whose Needs You issue is
+closed (a newer Resolved row for the same job; the watcher also rewrites such rows to Resolved). Every row still shows
+where it did; only the numbers change. If Team HQ's drawing starts counting the same way, it sets the same numbers and
+this does nothing. `tests/back.cjs` checks it with a made-up log (two rows for one job, one closed job).

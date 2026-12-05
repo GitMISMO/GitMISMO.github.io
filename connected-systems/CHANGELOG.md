@@ -1,5 +1,6 @@
 # Connected Systems: Changes
 
+- **Dec 5, 2026** — Needs You is counted once per job (CN-193): on Failures and the Overview tile, a job logged more than once counts once, and a job whose Needs You is closed isn't counted. Every row still shows. Help says so.
 - **Dec 5, 2026** — The menu calls Who Keeps the Systems Updated "Who Updates What", so it fits instead of being cut off; the page keeps its full title.
 - **Dec 5, 2026** — Who Keeps the Systems Updated (CN-190): a new page, next to Help, with the System-Wide Editor (Jonna's chat for work across several systems) and how it, Change Notices, the Failure Watcher and Perry's and Vanessa's Claudes keep the systems updated. The Change Notices and Failure Watcher boxes on the map link to it.
 - **Dec 5, 2026** — Failures (CN-183): the intro now says what the Failure Watcher does since Dec 5, in the same words as Team HQ (it looks at failed jobs, Power Automate flows and every system's health check, fixes what is routine, emails you only when something needs your approval, and the rest is in your Morning Summary).

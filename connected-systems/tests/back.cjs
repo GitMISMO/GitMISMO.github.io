@@ -47,7 +47,7 @@ async function open(browser, hash, opts) {
       /* opts.limit: answer the first N reads with GitHub's hourly limit (CN-117), resetting opts.resetMs from now */
       if (relay.calls <= (opts.limit || 0)) return r.fulfill({ status: 429, contentType: 'application/json',
         body: JSON.stringify({ error: 'RATE_LIMITED', message: 'API rate limit exceeded', resetAt: new Date(relay.t0 + (opts.resetMs || 4000)).toISOString() }) });
-      return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: Buffer.from(JSON.stringify(MAP)).toString('base64') }) });
+      return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: Buffer.from(JSON.stringify(opts.map || MAP)).toString('base64') }) });
     }
     if (u.startsWith('http://cs.test')) return r.fulfill({ status: 404, body: '' });
     return r.abort();
@@ -132,6 +132,27 @@ const pickSystem = async (page, name) => { await page.click('#csw .cs-n[aria-lab
       await page.evaluate(() => { window.dispatchEvent(new Event('focus')); document.dispatchEvent(new Event('visibilitychange')); });
       await page.waitForTimeout(1500);
       expect(relay.calls === 1, 'it read the relay ' + relay.calls + ' times');
+      expect(!errs.length, 'page errors: ' + errs.join(' | '));
+      await page.close();
+    });
+    await check('Needs You counts each job once and leaves out a closed one (CN-193)', async () => {
+      const map = JSON.parse(JSON.stringify(MAP)), F = (at, failed, wf, outcome) => ({ at, failed, system: 'S', repo: 'GitMISMO/x', workflow: wf.split('|')[1], url: '', times: 1, wf, outcome, cause: 'c', done: 'd', forJonna: 'f', link: '' });
+      map.docs.current.failures = [
+        F('2026-12-05T18:00:00Z', '2026-12-05T17:46:00Z', 'GitMISMO/x|Closed Job|main', 'Resolved'),
+        F('2026-12-05T17:02:00Z', '2026-12-05T16:54:00Z', 'GitMISMO/x|Page Checks|main', 'Needs Jonna'),
+        F('2026-12-05T16:49:00Z', '2026-12-05T16:19:00Z', 'GitMISMO/x|Page Checks|main', 'Needs Jonna'),
+        F('2026-12-05T16:49:00Z', '2026-12-05T15:38:00Z', 'Health|M|storage', 'Needs Jonna'),
+        F('2026-12-05T16:00:00Z', '2026-12-05T15:00:00Z', 'GitMISMO/x|Closed Job|main', 'Needs Jonna'),
+        F('2026-12-05T15:00:00Z', '2026-12-05T14:00:00Z', 'GitMISMO/x|Other|main', 'Resolved')];
+      const { page, errs } = await open(browser, '', { map });
+      await page.waitForTimeout(1500);
+      const tile = await page.evaluate(() => { const s = document.querySelector('.cs-stat[data-k="fails"]'); return s && !s.hidden ? s.querySelector('b').textContent + ' ' + s.querySelector('span').textContent : 'none'; });
+      expect(tile === '2 failed jobs need you', 'the Overview tile says ' + tile);
+      await page.click('#nav button[data-hq="s:Failures"]'); await page.waitForTimeout(400);
+      const f = await page.evaluate(() => ({ big: document.querySelector('.cs-fsum .big').textContent, you: document.querySelector('.cs-fsum [data-k="__jonna"] b').textContent,
+        rows: document.querySelectorAll('.cs-fr[data-k="__jonna"]').length }));
+      expect(f.big === '2need you' && f.you === '2', 'Failures says ' + JSON.stringify(f));
+      expect(f.rows === 4, 'every Needs You row should still show, saw ' + f.rows);
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
     });

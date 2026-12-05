@@ -304,6 +304,7 @@ __DEFS__
         <li><b>On Its Own</b>: the jobs that run on a schedule or the moment something changes.</li>
         <li><b>Who Keeps the Systems Updated</b>: the System-Wide Editor, Change Notices, the Failure Watcher and Perry’s and Vanessa’s Claudes, and how they fit together. The Change Notices, Failure Watcher and System-Wide Editor boxes on the map link to it too.</li>
         <li>The other pages show what’s still being finished on each system, the notices systems send each other when something changes, any jobs that failed, and who keeps each system running.</li>
+        <li><b>Failures</b>: the number that need you counts each job once, however many times it is in the log, and only while its Needs You is still open. Every row still shows.</li>
       </ul>
       <h2>On a Phone</h2>
       <p>The pages are in the bar along the bottom: Map, Stories, On Its Own and Security, with every other page, Search and Dark Mode under More. Turn your phone sideways on the Map and the whole System Map opens full screen: pinch to zoom, drag to move around, and double-tap to zoom in or out. Tap a box and its lines light up across the whole map, with its name in a bar along the bottom; Details there opens its full story beside the map, and × lets go. Fit shows the whole map again, Key shows what the lines mean, and Back returns to the page. Turn the phone upright to leave the full-screen map, or choose Full Screen on the Map to open it upright.</p>
@@ -468,8 +469,38 @@ __DEFS__
   var FAIL_OLD = /reruns or fixes it, and you get one email/;
   var FAIL_NEW = 'Every 30 minutes the Failure Watcher looks at failed jobs, Power Automate flows and every system’s own health check. It fixes what is routine on its own and emails you only when something needs your approval, in plain words, and you can reply yes to approve. Everything else is in your Morning Summary each day.';
   var WHO_BOXES = ['Change Notices', 'Failure Watcher', 'System-Wide Editor'];
+  /* CN-193 (Dec 5, 2026, approved by Jonna): Needs You on Failures and the Overview tile counts each job once (by wf), not
+     each log row, and leaves out a job whose Needs You issue is closed (the watcher logs a newer Resolved row for it, or
+     rewrites the row to Resolved). Every row still shows; only the numbers change. Once Team HQ's drawing counts the
+     same way, setting them here changes nothing. */
+  function needYou(){
+    var cur = lastData && lastData.docs && lastData.docs.current, L = cur && cur.failures;
+    if (!Array.isArray(L)) return null;
+    L = L.filter(function(x){ return x && typeof x === 'object'; });
+    var key = function(x){ return String(x.wf || ((x.repo || '') + '|' + (x.workflow || ''))); };
+    var t = function(v){ var n = Date.parse(v || ''); return isNaN(n) ? 0 : n; };
+    var jon = function(x){ return /needs jonna/i.test(String(x.outcome || '')); };
+    var open = {};
+    L.forEach(function(x){ if (!jon(x)) return; var k = key(x);
+      var closed = L.some(function(r){ return key(r) === k && /resolved/i.test(String(r.outcome || '')) &&
+        (t(r.at) > t(x.at) || (t(r.at) === t(x.at) && t(r.failed || r.at) > t(x.failed || x.at))); });
+      if (!closed) open[k] = 1; });
+    return Object.keys(open).length;
+  }
+  function setText(el, v){ if (el && el.textContent !== v) el.textContent = v; }
+  function countFix(){
+    var n = needYou(); if (n == null) return;
+    var big = wrap.querySelector('.cs-fsum .big');
+    if (big) { setText(big.querySelector('b'), String(n)); setText(big.querySelector('span'), n === 1 ? 'needs you' : 'need you'); }
+    var tile = wrap.querySelector('.cs-fsum .cs-lks [data-k="__jonna"]');
+    if (tile) { setText(tile.querySelector('b'), String(n)); if (tile.classList.contains('you') !== !!n) tile.classList.toggle('you', !!n); }
+    var em = wrap.querySelector('.cs-nav button[data-tab="Failures"] em'); setText(em, String(n));
+    var st = wrap.querySelector('.cs-stat[data-k="fails"]');
+    if (st) { if (st.hidden !== !n) st.hidden = !n; setText(st.querySelector('b'), String(n)); setText(st.querySelector('span'), n === 1 ? 'failed job needs you' : 'failed jobs need you'); }
+  }
   function touch(){
     [].forEach.call(wrap.querySelectorAll('section.cs-band > .cs-sh p'), function(p){ if (FAIL_OLD.test(p.textContent)) p.textContent = FAIL_NEW; });
+    countFix();
     var pn = wrap.querySelector('.cs-panel'), h3 = pn && pn.querySelector('.cs-ph h3'), pb = pn && pn.querySelector('.cs-pb');
     if (!h3 || !pb || WHO_BOXES.indexOf(h3.textContent.trim()) < 0 || pb.querySelector('.cs-who')) return;
     var b = document.createElement('button'); b.type = 'button'; b.className = 'cs-who'; b.textContent = 'Who keeps the systems updated →';
