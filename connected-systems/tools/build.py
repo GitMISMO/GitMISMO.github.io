@@ -1330,7 +1330,7 @@ __DEFS__
     (openFails() || []).forEach(function(f){ var id = failSys(f);
       L.push({ kind: 'fail', tag: 'Failed Job', title: (f.workflow || f.wf || 'A job') + (id && S[id] ? ' · ' + S[id].name : f.system ? ' · ' + f.system : ''), text: gist(String(f.forJonna || f.cause || '').replace(/^what'?s wrong:\s*/i, ''), 220), sub: 'Failed ' + when(f.failed || f.at),
         link: f.link, act: f.link ? 'Open the Needs You Issue' : 'Open in History', go: function(){ goItem('history', function(){ openFail(f); }); } }); });
-    (Array.isArray(cur.todos) ? cur.todos : []).forEach(function(g){ (g.items || []).forEach(function(it){ if (!it || it.done || it.who !== 'You' || later(it)) return;
+    (Array.isArray(cur.todos) ? cur.todos : []).forEach(function(g){ (g.items || []).forEach(function(it){ if (!it || it.done || it.who !== 'You' || it.later || later(it)) return;   /* it.later: on hold by Jonna (Dec 5, 2026) */
       L.push({ kind: 'todo', tag: 'To Rock Solid', title: it.t, text: gist(it.d, 200), sub: (S[g.sys] ? S[g.sys].name : '') + (it.kind ? ' · ' + it.kind : ''), act: 'Open in Safety', go: function(){ goItem('safety', function(){ openTodo(it, g.sys); }); } }); }); });
     var rq = lastData && lastData.docs && lastData.docs.requests;
     ((rq && rq.items) || []).forEach(function(it){ if (!it || it.done || it.later || later(it)) return;
