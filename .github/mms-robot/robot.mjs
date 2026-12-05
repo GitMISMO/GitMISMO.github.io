@@ -1,6 +1,6 @@
 /* MMS Robot: runs the MMS's automatic steps on a schedule, so they happen even when nobody on staff has the MMS open
    (reminders, retrying emails, bringing in approved Initiative Hub requests, IM and AWG hand-offs, the System Health
-   check). It opens the real MMS page in a headless browser, signed in as "MMS Robot", with the save relay replaced
+   check, and its report for the Failure Watcher, data/health-report.json). It opens the real MMS page in a headless browser, signed in as "MMS Robot", with the save relay replaced
    by GitHub: reads and saves go straight to each system's data repository, with the same conflict checks.
    It never writes to another system's repository: the Initiative Hub, Leadership HQ (formerly Elections HQ; repo elections-hq-data) and Meeting Trackers are read only.
    This repository is public: the log shows counts only, never record contents.
@@ -88,9 +88,30 @@ let ready = false; for (let i = 0; i < 90 && !ready; i++) { ready = await page.e
 if (!ready) { console.log('The MMS did not finish opening.', errs.slice(0, 3).join(' | ')); await browser.close(); process.exit(1); }
 await page.waitForTimeout(RUN_MS);
 for (let i = 0; i < 60; i++) { const busy = await page.evaluate(() => !!(window.__hqRelay && window.__hqRelay.pending())).catch(() => false); if (!busy) break; await page.waitForTimeout(1000); }
-const sum = await page.evaluate(() => ({ tickets: Object.keys(__mms.tickets || {}).length, health: __mms.health && __mms.health.level, red: __mms.health ? __mms.health.rows.filter(r => r.level === 'bad').map(r => r.label) : [], stale: !!__mms.stale })).catch(() => ({}));
+const sum = await page.evaluate(() => { try { if (typeof hCheck === 'function') hCheck(); } catch (e) {}   /* a fresh check, after this run's steps */
+  return { tickets: Object.keys(__mms.tickets || {}).length, health: __mms.health && __mms.health.level, red: __mms.health ? __mms.health.rows.filter(r => r.level === 'bad').map(r => r.label) : [], stale: !!__mms.stale,
+    rows: __mms.health ? __mms.health.rows.map(r => ({ k: r.k, label: r.label, level: r.level, text: r.text, who: r.who || '' })) : null }; }).catch(() => ({}));
 await browser.close();
 console.log(`Opened the MMS (${sum.tickets} work requests). Reads ${stat.reads}, saves ${stat.writes}, conflicts retried ${stat.conflicts}, read-only refusals ${stat.denied}. Emails posted ${stat.mail}${stat.mailFailed ? ` (${stat.mailFailed} refused)` : ''}. Health: ${sum.health}${sum.red && sum.red.length ? ' (red: ' + sum.red.join(', ') + ')' : ''}.`);
+/* CN-180 (Dec 5, 2026, Jonna): System Health's problems go to the Failure Watcher (GitMISMO/mismo-connections), which decides
+   what reaches Jonna; the MMS no longer emails her about them. The report is mms-data data/health-report.json in the
+   watcher's format: only what isn't fine (red = Problem, amber = Warning), one key per System Health line so the same
+   problem keeps its key and its "since". "Errors on This Page" is left out: a page error fails this run, and the watcher
+   finds failed runs. Rewritten when the problems change, or hourly so it never looks stale (the watcher allows 36 hours). */
+if (sum.rows && !sum.stale) {
+  try {
+    const at = new Date().toISOString(), prev = await ghGet('mms-data', 'data/health-report.json', RW).catch(() => null);
+    const old = {}; ((prev && prev.data && prev.data.problems) || []).forEach(p => { old[p.key] = p; });
+    const problems = sum.rows.filter(r => (r.level === 'bad' || r.level === 'warn') && r.k !== 'errs').map(r => ({ key: 'mms-' + r.k, name: 'MMS System Health: ' + r.label, level: r.level === 'bad' ? 'red' : 'amber',
+      note: r.text, details: r.who ? 'Who fixes it (System Health): ' + r.who + '. See Settings › System Health in the MMS: https://resources.mismo.org/mms/#health' : 'See Settings › System Health in the MMS: https://resources.mismo.org/mms/#health',
+      since: (old['mms-' + r.k] && old['mms-' + r.k].since) || at }));
+    const sig = x => JSON.stringify((x || []).map(p => [p.key, p.level, p.note]));
+    const prevAt = prev && prev.data && Date.parse(prev.data.checkedAt);
+    if (prev && sig(prev.data.problems) === sig(problems) && prevAt && Date.now() - prevAt < 3600000) console.log(`Health report: unchanged (${problems.length} problem${problems.length === 1 ? '' : 's'}), written ${prev.data.checkedAt}.`);
+    else { const w = await ghPut('mms-data', 'data/health-report.json', { system: 'MMS', checkedAt: at, problems }, prev && prev.sha, RW);
+      console.log(w.ok ? `Health report written for the Failure Watcher: ${problems.length} problem${problems.length === 1 ? '' : 's'}.` : `Health report not written (GitHub ${w.status}); the next run tries again.`); }
+  } catch (e) { console.log('Health report not written (' + (e.status || e.message) + '); the next run tries again.'); }
+}
 try { const { publishWorkProducts } = await import('./publish-work-products.mjs'); const w = await publishWorkProducts({ RW, SIG: process.env.MMS_HL_SIGNAL_TOKEN || '', GH, ORG }); if (w.ready) console.log(`Work products: ${w.ready} to publish, ${w.files} file${w.files === 1 ? '' : 's'} saved${w.failed ? `, ${w.failed} could not be published` : ''}.`);
   if (w.signals || w.signalsFailed) console.log(`Higher Logic queue signal: ${w.signals} sent${w.signalsFailed ? `, ${w.signalsFailed} not sent (${w.signalWhy}; the queue jobs' schedule still picks the request up)` : ''}.`); }
 catch (e) { console.log('Work products: not published (' + (e.status || e.message) + ')'); }
