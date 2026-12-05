@@ -1,5 +1,6 @@
 # Connected Systems: Changes
 
+- **Dec 5, 2026** — To Rock Solid items Claude can do now say who really does them: the **Safety Worker**, which works through Security first and then the safety nets every night in your systems, MISMO Money included. Perry's systems say Perry's Claude, and the website and the engine room keep their own Claude. In Safety's What Needs Doing, the Safety Worker's items are one group.
 - **Dec 5, 2026** — The Map's headline no longer looks foggy when you come back to it from another section. Its moving background was being drawn while hidden and came out one pixel wide; it is now redrawn as soon as the Map shows.
 - **Dec 5, 2026** — Full Map: picking a system opens its details in a right rail over the page, like History's, instead of a box beside the map, and the map now uses the full width. Close it with its ×, Back or Esc, or pick another system. Phones are unchanged.
 - **Dec 5, 2026** — Needs You leaves out a To Rock Solid item you've put on hold, the same way it already did for relay requests waiting on a later request.

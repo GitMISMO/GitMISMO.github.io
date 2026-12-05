@@ -625,7 +625,7 @@ __DEFS__
       <h2>Perry’s and Vanessa’s Claudes</h2>
       <p>Their own chats for their own systems. They read the same list of notices: Perry through a GitHub issue for each notice, Vanessa when she starts a session.</p>
       <h2 id="who-sw">Safety Worker</h2>
-      <p>Every night at 2:41 AM (Denver) it gives each of Jonna’s systems up to two of its open To Rock Solid items as Change Notices. Each system makes the change, checks it and goes live through its own steps, and once the notice says Done the Safety Worker ticks the item off on To Rock Solid. A system gets new items only when nothing it was given is still open.</p>
+      <p>Every night at 2:41 AM (Denver) it gives each of Jonna’s systems up to two of its open To Rock Solid items as Change Notices. Each system makes the change, checks it and goes live through its own steps, and once the notice says Done the Safety Worker ticks the item off on To Rock Solid. A system gets new items only when nothing it was given is still open. It takes Security items first, then the safety nets, then the rest, so on Safety and each system’s page those items say Safety Worker.</p>
       <p>MISMO Money is covered too: its items are done by pull request and go live only when its check passes. The Safety Worker never touches the website, and never items for Jonna, Perry or MBA IT; those stay with them. The Morning Summary says what it finished and what it started. On Safety, an item it has started shows as In Progress (Safety Worker, CN-…), in What Needs Doing and on the Readiness Scorecard.</p>
     </div>
   </section>
@@ -990,7 +990,14 @@ __DEFS__
   function acts(b, L){ var w = el('div', 'xr-acts'); L.forEach(function(a){ if (!a) return; var x = el(a.href ? 'a' : 'button', 'cs2-btn' + (a.pri ? ' pri' : ''), a.t); if (a.href) { x.href = a.href; x.target = '_blank'; x.rel = 'noopener noreferrer'; } else { x.type = 'button'; x.addEventListener('click', a.go); } w.appendChild(x); }); if (w.children.length) b.appendChild(w); }
   function sysName(id){ var s = sysBy(id); return s ? s.name : ''; }
   function sysActs(id){ return sysBy(id) ? [{ t: 'Open the System Page', go: function(){ show('systems/' + id); } }, { t: 'Show on the Focus Map', go: function(){ SEL = id; show('map/focus'); } }] : []; }
-  function whoWord(it, id){ return it.who === 'You' ? 'Jonna' : it.who === 'claude' ? (sysName(id) || 'Its') + '’s Claude' : it.who || ''; }
+  /* who does a Claude item: the Safety Worker does them nightly in Jonna's systems, Security first, then the safety nets
+     (Jonna, Dec 5, 2026: "isn't the safety worker doing it"); Perry's systems, the website and the engine room keep their
+     own Claude (tools/safety-worker.mjs in GitMISMO/mismo-connections, SKIP_SYS and NEVER) */
+  var SW_SKIP = { relay: 1, github: 1, aws: 1, watcher: 1, notices: 1, robots: 1, flows: 1, web: 1 };
+  function claudeWho(id){ var x = sysBy(id), own = (x && x.owner) || 'Jonna';
+    if (!SW_SKIP[id] && /jonna/i.test(own)) return 'Safety Worker';
+    return /perry/i.test(own) ? 'Perry’s Claude' : (sysName(id) || 'Its') + '’s Claude'; }
+  function whoWord(it, id){ return it.who === 'You' ? 'Jonna' : it.who === 'claude' ? claudeWho(id) : it.who || ''; }
   function openCell(s, c, x){
     scSel = s.id + '|' + c.k;
     [].forEach.call(document.querySelectorAll('.sc-c'), function(e){ e.setAttribute('aria-pressed', String(e.dataset.k === scSel)); });
@@ -1075,7 +1082,7 @@ __DEFS__
     (cur.todos || []).forEach(function(g){ (g.items || []).forEach(function(it){ if (!it || it.done || !it.t) return; if (later(it)) { later0++; return; } L.push({ it: it, sys: g.sys }); }); });
     var rq = lastData && lastData.docs && lastData.docs.requests;
     ((rq && rq.items) || []).forEach(function(it){ if (!it || it.done || !it.t) return; if (it.later || later(it)) { later0++; return; } L.push({ it: Object.assign({ who: 'You', kind: it.area === 'aws' ? 'AWS Request' : 'Relay Request' }, it), sys: it.sys, req: true }); });
-    var AO = areaOrder(), gk = function(x){ var w = x.it.who; return w === 'You' ? ['0', 'Jonna'] : w === 'claude' ? ['1' + String(1000 + (AO[x.sys] != null ? AO[x.sys] : 999)), (sysName(x.sys) || x.sys) + '’s Claude'] : w === 'Perry' ? ['2', 'Perry'] : w === 'MBA IT' ? ['3', 'MBA IT'] : ['4' + w, w || 'Anyone']; };
+    var AO = areaOrder(), gk = function(x){ var w = x.it.who; return w === 'You' ? ['0', 'Jonna'] : w === 'claude' ? (claudeWho(x.sys) === 'Safety Worker' ? ['1', 'Safety Worker'] : ['1' + String(1000 + (AO[x.sys] != null ? AO[x.sys] : 999)), claudeWho(x.sys)]) : w === 'Perry' ? ['2', 'Perry'] : w === 'MBA IT' ? ['3', 'MBA IT'] : ['4' + w, w || 'Anyone']; };
     L.forEach(function(x, i){ var g = gk(x); x.g = g[0]; x.gn = g[1]; x.i = i; var d = dueOf(x.it); x.d = d ? +d : 9e15; });
     L.sort(function(a, b){ return a.g < b.g ? -1 : a.g > b.g ? 1 : a.d - b.d || a.i - b.i; });
     return { L: L, later: later0 };
@@ -1476,7 +1483,7 @@ __DEFS__
     top.appendChild(figs); main.appendChild(top);
 
     /* 2. Needs Attention: everything open for it in one list, most urgent first; one calm line when nothing is */
-    var NA = [], whoOf = function(it){ return it.who === 'You' ? 'Jonna' : it.who === 'claude' ? s.name + '’s Claude' : it.who || ''; };
+    var NA = [], whoOf = function(it){ return it.who === 'You' ? 'Jonna' : it.who === 'claude' ? claudeWho(s.id) : it.who || ''; };
     NJ.forEach(function(f){ NA.push({ u: 0, k: 'fail', tag: 'Failure', t: (f.workflow || f.wf || 'A job') + ' failed', sub: 'Failed ' + when(f.failed || f.at) + (f.cause ? ' · ' + gist(f.cause, 140) : ''), who: 'Needs Jonna', you: 1, go: function(){ openFail(f); } }); });
     N.forEach(function(x){ var j = nStat(x) === 'jonna'; NA.push({ u: j ? 1 : 4, k: 'cn', tag: 'Change Notice', t: x.n + ': ' + gist(plainWhat(x.what), 150), sub: 'Posted ' + (x.posted || '') + (x.from ? ' · From ' + x.from : ''), who: j ? 'Needs Jonna' : 'In Progress', you: j, go: function(){ openNotice(x); } }); });
     keys.forEach(function(it){ var d = dueOf(it), days = d ? (d - new Date()) / 864e5 : null, soon = d && days <= 60;

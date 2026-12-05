@@ -372,7 +372,7 @@ function scoreMap() {
       expect(/Add a page safety list/.test(await page.evaluate(() => document.getElementById('xr-b').textContent)), 'the rail does not show the open item');
       await back(page); expect(!(await railOpen(page)) && await current(page) === 'safety', 'Back did not close the rail and stay on Safety');
       const groups = await page.evaluate(() => [...document.querySelectorAll('#v-safe .wd-g')].map(g => g.firstChild.textContent));
-      expect(groups.join('|') === 'Jonna|Alpha Desk’s Claude|Beta Hub’s Claude', 'What Needs Doing groups: ' + groups.join('|'));
+      expect(groups.join('|') === 'Jonna|Safety Worker', 'What Needs Doing groups: ' + groups.join('|'));
       const n = () => page.evaluate(() => [document.querySelectorAll('#v-safe .wd-row').length, document.querySelector('#v-safe .wd-pn').textContent]);
       let x = await n(); expect(x[0] === 10 && x[1] === 'Page 1 of 2', 'first page: ' + x);
       await page.selectOption('#v-safe .wd-pg select', '5'); await page.waitForTimeout(200); x = await n(); expect(x[0] === 5 && x[1] === 'Page 1 of 4', 'five a page: ' + x);
