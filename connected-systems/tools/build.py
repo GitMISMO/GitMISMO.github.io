@@ -414,6 +414,7 @@ svg.fm-wires{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-
 #hdrawer .hd-top{background:transparent;border:0;padding:0 0 12px}
 #hdrawer .hd-body{overflow:visible;padding:0}
 #hdrawer .help{max-width:none}
+.rs-def{margin:8px 0 0;max-width:1000px;font-size:14px;line-height:1.55;color:var(--ink-2)}.rs-def b{color:var(--ink)}
 .hp-lede{margin:4px 0 0;color:var(--ink-2);font-size:14px}
 .hp-secs{list-style:none;padding:0!important;margin:10px 0 22px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 @media(max-width:1100px){.hp-secs{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:700px){.hp-secs{grid-template-columns:1fr}}
@@ -680,6 +681,7 @@ __DEFS__
       <div class="hp-qs">
       <details class="hp-q"><summary>What needs me right now?</summary><p>At a Glance › <b>Needs You</b>. Each item says what it is and opens where you act on it. You also get an email only when something needs your approval; everything else is in your Morning Summary.</p></details>
       <details class="hp-q"><summary>Why is a system’s light amber or red?</summary><p><b>Red:</b> a failed job that needs you, or a red problem on the system’s own health check. <b>Amber:</b> a job failed in the last 24 hours and isn’t fixed yet, or the health check found something worth a look. Select a light to open that system’s page and see the reason.</p></details>
+      <details class="hp-q"><summary>What does To Rock Solid mean?</summary><p><b>Rock Solid</b> is the standard every MISMO system is working toward: dependable and safe enough to run like an off-the-shelf product, without depending on one person. That means secure sign-in with roles, automatic checks before anything goes live, a how-it-works guide, a copy kept outside GitHub, keys renewed on time and someone who can step in. <b>To Rock Solid</b> is each system’s list of what it still needs to get there; when a system’s list is empty, it is rock solid. The lists are on Safety, under What Needs Doing, and on each system’s page.</p></details>
       <details class="hp-q"><summary>Who does the work on the To Rock Solid and safety items?</summary><p>The <b>Safety Worker</b> does the items Claude can do, every night, security first, in your systems (MISMO Money included). Items that are yours, Perry’s or MBA IT’s are listed under each of you on Safety’s What Needs Doing.</p></details>
       <details class="hp-q"><summary>How current is this page?</summary><p>It picks up changes from Team HQ within a few minutes of them happening, and an open page checks for a new copy every 15 minutes (and when you come back to its tab). The date in the menu shows how current it is.</p></details>
       <details class="hp-q"><summary>How do the systems keep their descriptions accurate?</summary><p>Every Sunday night the <b>Map Check</b> has each system compare its own text here (What It Does, Where, Owner and Who Can Step In, its hand-offs) with how it works today and correct anything out of date. Your Morning Summary says what changed.</p></details>
@@ -1182,9 +1184,12 @@ __DEFS__
     return { lv: 'green', txt: f ? 'Worked Since ' + when(f.failed || f.at) : 'No Failures Logged' };
   }
   var wdPage = 0, wdPer = 10;
+  var RS_DEF = '<b>Rock Solid</b> is the standard every MISMO system is working toward: dependable and safe enough to run like an off-the-shelf product, without depending on one person. That means secure sign-in with roles, automatic checks before anything goes live, a how-it-works guide, a copy kept outside GitHub, keys renewed on time and someone who can step in. <b>To Rock Solid</b> is each system’s list of what it still needs to get there; when a system’s list is empty, it is rock solid.';
   function paintSafe(){
     var v = $('v-safe'), y = window.scrollY; v.textContent = '';
-    var hd = el('div', 'cs2-head'); hd.appendChild(el('div', 'cs2-k', 'Safety')); hd.appendChild(el('h1', null, 'How Ready Each System Is and What Needs Doing')); v.appendChild(hd);
+    var hd = el('div', 'cs2-head'); hd.appendChild(el('div', 'cs2-k', 'Safety')); hd.appendChild(el('h1', null, 'How Ready Each System Is and What Needs Doing'));
+    /* what Rock Solid means, where its items live (Jonna, Dec 5, 2026) */
+    var rs = el('p', 'rs-def'); rs.innerHTML = RS_DEF; hd.appendChild(rs); v.appendChild(hd);
     var S = score(), figs = el('div', 'cs2-figs');
     [[S.all + '%', 'Ready Overall', S.all < 70], [S.cnt.green, 'In Place'], [S.cnt.amber, 'In Progress'], [S.cnt.red, 'Missing', S.cnt.red > 0], [S.soon, 'Keys Due Within 60 Days', S.soon > 0]].forEach(function(x, i){
       var d = el('div', 'cs2-fig' + (i === 0 ? ' big' : '') + (x[2] ? ' you' : '')); d.appendChild(el('b', null, String(x[0]))); d.appendChild(el('span', null, x[1])); figs.appendChild(d); });
