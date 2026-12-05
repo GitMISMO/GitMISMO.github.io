@@ -2173,6 +2173,24 @@ p,.sub,.lede{text-wrap:pretty}
 .fv-mini span{font:600 11.5px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--sky-soft,#a9d8f3)}
 .fv-mini b{font:700 17px var(--display);flex:1 1 auto}
 .fv-mini .btn.ghost{color:#fff;border-color:rgba(255,255,255,.35)}
+/* Copy the License Language (Dec 5, 2026) */
+.ipr-b{border:1px solid var(--border);border-radius:6px;margin:0 0 10px;background:var(--surface-2)}
+.ipr-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-bottom:1px solid var(--border)}
+.ipr-h b{font-size:13.5px}
+.ipr-t{max-height:260px;overflow:auto;padding:8px 12px;font-size:12.5px;line-height:1.45;user-select:text}
+.ipr-t p{margin:0 0 8px}
+.ipr-t p:last-child{margin:0}
+.cr-sec h4 [data-iprcopy]{margin-left:8px}
+/* Reference Model releases on the Review Desk (Dec 5, 2026) */
+.rmg{margin:0 0 12px}
+.rmg-l{border:1px solid var(--border);border-top:0;border-radius:0 0 8px 8px;margin:-6px 4px 0;padding:8px 10px 6px;background:var(--surface-2)}
+.rmg-h{font-size:12px;font-weight:600;color:var(--ink-2);margin:0 0 6px}
+.rmg-r{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 0;border-top:1px solid var(--border);cursor:pointer;font-size:12.5px}
+.rmg-r:first-of-type{border-top:0}
+.rmg-w{flex:1 1 180px;min-width:0}
+.rmg-w em{display:block;font-style:normal;color:var(--ink-3);font-size:11.5px}
+.rel-chip{cursor:pointer}
+.rel-chip:hover{text-decoration:underline}
 </style>
 <script src="/assets/session.js"></script>
 <script src="/assets/back.js"></script>
@@ -2247,7 +2265,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-12-03T20:28:59Z',fp:'7ca73470'};
+window.__mmsBuild={at:'2026-12-05T15:44:06Z',fp:'30ce601b'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -2813,7 +2831,7 @@ function tkCard(t,drag){
   return '<button type="button" class="tk'+(pastTarget(t)?' late':'')+(t.state==='hold'?' hold':'')+'" data-open="'+esc(t.id)+'"'+(drag?' draggable="true" data-drag="'+esc(t.id)+'"':'')+'>'+
     '<div class="top"><span class="wr">'+esc(t.wr)+'</span>'+sizeTag(t)+'</div>'+
     '<div class="nm">'+esc(t.name)+'</div>'+
-    '<div class="meta">'+(t.kind?'<span class="chip">'+esc(t.kind)+'</span>':'')+(t.rides?'<span class="chip info">Moves With '+esc((S.tickets[t.rides]||{}).wr||'')+'</span>':'')+(ridersOf(t.id).length?'<span class="chip info">'+ridersOf(t.id).length+' Riding</span>':'')+subChip(t)+stateChip(t)+(pastTarget(t)?'<span class="chip bad">Past Target</span>':'')+'</div>'+
+    '<div class="meta">'+(t.kind?'<span class="chip">'+esc(t.kind)+'</span>':'')+(t.rides?'<span class="chip info rel-chip" role="button" tabindex="0" data-relopen="'+esc(t.rides)+'" title="Open the release">Moves With '+esc((S.tickets[t.rides]||{}).wr||'')+'</span>':'')+(ridersOf(t.id).length?'<span class="chip info">'+ridersOf(t.id).length+' Riding</span>':'')+subChip(t)+stateChip(t)+(pastTarget(t)?'<span class="chip bad">Past Target</span>':'')+'</div>'+
     '<div class="who" style="margin-top:6px">'+esc(t.facilitator||'No facilitator')+' · '+esc(w.label||'')+'</div>'+
     (age!=null&&t.state==='active'?'<span class="age" title="Days in this stage">'+age+'d</span>':'')+'</button>';
 }
@@ -2850,7 +2868,7 @@ function counts(){
   const set=(id,n,warn)=>{ const b=$(id); if(!b) return; b.hidden=!n; b.textContent=n; b.classList.toggle('warn',!!warn); };
   set('#nav-mine',liveTickets().filter(t=>waitingOn(t)).length,true);
   set('#nav-reviews',liveTickets().filter(t=>t.state==='active'&&['aireview','im','awg','designation'].includes(t.stage)).length);
-  set('#nav-gov',liveTickets().filter(t=>t.state==='active'&&(['gc-comment','gc-publish'].includes(t.stage)||(t.stage==='post'&&t.sub==='pubgov'))).length);
+  set('#nav-gov',liveTickets().filter(t=>t.state==='active'&&govWaiting(t)).length);
   set('#nav-media',Object.values(S.media).filter(m=>m.status!=='Done'&&m.status!=='Canceled').length);
   set('#nav-arch',Object.values(S.arch||{}).filter(a=>(a.status==='Requested'&&isRole('pm'))||(['Approved','In Progress'].includes(a.status)&&isRole('architect'))).length,true);
   /* emails that didn't send are a background problem: System Health's Email line, not this count (CN-120) */
@@ -2912,6 +2930,9 @@ document.addEventListener('keydown',e=>{ if(e.key!=='Tab'||!S.panel||($('#modal-
 function closePanel(){ S.panel=null; $('#panel').classList.remove('on'); $('#panel').setAttribute('aria-hidden','true'); $('#scrim').classList.remove('on'); document.documentElement.classList.remove('pnl-open');
   const o=pnlOpener; pnlOpener=null; if(o) setTimeout(()=>{ if(S.panel) return; const el=o.el&&o.el.isConnected?o.el:(o.open?$('#main [data-open="'+o.open+'"]'):null); if(el&&el.focus) el.focus({preventScroll:true}); },60); }
 const GOV_STAGES=['gc-comment','gc-publish'];   /* Kickoff Approval is gone (Nov 28, 2026) */
+/* waiting on Governance: its two steps, plus Post-Comment work approved for comment before approval to publish was part
+   of that (sub 'pubgov'). Dec 5, 2026: those two (WR2025_21, WR2025_22) sat in Out the Door and off the docket. */
+function govWaiting(t){ return !!t&&(GOV_STAGES.includes(t.stage)||(t.stage==='post'&&t.sub==='pubgov')); }
 
 function stageActions(t){
   const A=[], g=govName(), sub=t.sub||'';
@@ -2957,7 +2978,7 @@ function stageActions(t){
       if(sub==='setup') add('Posted: Set Comment Dates →',()=>commentSetup(t),'pri');
       else { add('End Comment Period Now',()=>move(t,'post',{text:'Comment period closed early',dates:{commentEnd:today()}})); add('Change Dates',()=>commentSetup(t)); }
       break;
-    case 'post': if(sub==='pubgov'){ if(S.isStaff) add('Record '+g+' Approval to Publish →',()=>pubGovLegacy(t),'pri'); } else add('Report What Came Back →',()=>postReport(t),'pri'); break;
+    case 'post': if(sub==='pubgov'){ if(S.isStaff||isRole('gov',S.me)) add('Record '+g+' Approval to Publish →',()=>pubGovLegacy(t),'pri'); } else add('Report What Came Back →',()=>postReport(t),'pri'); break;
     case 'gc-publish': add('Record '+g+' Decision',()=>decide(t),'pri'); break;
     case 'release': add('Mark Published →',()=>markPublished(t),'pri'); break;
     default: if(!STAGE_KEYS.includes(t.stage)) add('Done: Move On →',()=>move(t,nextStage(t),{text:stageDef(t.stage).name+' done'}),'pri');
@@ -4129,7 +4150,7 @@ function ageTxt(n){ if(n==null) return ''; if(n<60) return n+'d'; if(n<365) retu
 function heatLevel(t){ const a=stageAge(t); if(a==null||t.state!=='active') return -1; if(pastTarget(t)) return 2; if(stalled(t)) return 1;
   const lim=t.stage==='work'?((typeof sizeImDays==='function'?sizeImDays(t):SIZE_DAYS[t.size]||120)):(t.stage==='comment'?(+t.commentDays||30):21); return a>lim*.6?1:0; }
 function heat(t){ const a=stageAge(t), l=heatLevel(t); if(l<0) return ''; return '<span class="heat h'+l+'" title="'+a+' days in '+esc(stageDef(t.stage).name)+'"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>'+ageTxt(a)+'</span>'; }
-function tags(t){ return [t.kind?'<span class="chip">'+esc(t.kind)+'</span>':'', t.rides?'<span class="chip info">Moves With '+esc((S.tickets[t.rides]||{}).wr||'')+'</span>':'', ridersOf(t.id).length?'<span class="chip info">'+ridersOf(t.id).length+' Riding</span>':'', t.request?'<span class="chip warn">Asked to '+esc(t.request.kind)+'</span>':'', subChip(t), stateChip(t), pastTarget(t)?'<span class="chip bad">Past Target</span>':''].join(''); }
+function tags(t){ return [t.kind?'<span class="chip">'+esc(t.kind)+'</span>':'', t.rides?'<span class="chip info rel-chip" role="button" tabindex="0" data-relopen="'+esc(t.rides)+'" title="Open the release">Moves With '+esc((S.tickets[t.rides]||{}).wr||'')+'</span>':'', ridersOf(t.id).length?'<span class="chip info">'+ridersOf(t.id).length+' Riding</span>':'', t.request?'<span class="chip warn">Asked to '+esc(t.request.kind)+'</span>':'', subChip(t), stateChip(t), pastTarget(t)?'<span class="chip bad">Past Target</span>':''].join(''); }
 function canAct(t){ return S.canWrite && (S.isStaff || isMine(t)); }
 S._qa=S._qa||{};
 function qaBtns(t,max,all){
@@ -4192,7 +4213,7 @@ VIEWS.mine=function(){
   const facT=qSort(myFacTickets(me).filter(t=>!yours.includes(t)&&!later.includes(t)),me);
   const act=x=>x.state==='active';
   const withRev=facT.filter(t=>act(t)&&['aireview','im','awg','designation'].includes(t.stage));
-  const withGov=facT.filter(t=>act(t)&&GOV_STAGES.includes(t.stage));
+  const withGov=facT.filter(t=>act(t)&&govWaiting(t));
   const out=facT.filter(t=>act(t)&&!withRev.includes(t)&&!withGov.includes(t));
   const held=facT.filter(t=>t.state==='hold');
   const n=yours.length; S.focusIdx=Math.min(S.focusIdx||0,Math.max(0,n-1)); const ft=yours[S.focusIdx];
@@ -4252,7 +4273,7 @@ VIEWS.reviews=function(){
   const lane=(key,title,sub,c)=>{ const L=act.filter(t=>t.stage===key).sort((a,b)=>urgency(a)-urgency(b)); return {key,title,n:L.length,c,sub:esc(sub),head:subs(L),items:L.map((t,i)=>card2(t,{next:true,act:true,i})),empty:'Nothing in this review'}; };
   const sd=k=>stageDef(k).color;
   return '<div class="pagehead slim"><div><h1>Review Desk</h1><div class="sub">Editor Review, IM, AWG and License Designation side by side. The oldest and most overdue float to the top.</div></div><div class="acts">'+seg+'</div></div>'+
-    (tab==='trends'?trendsCard():lanesHtml('rev',[lane('aireview','Editor Review','Erin: editing and readiness',sd('aireview')),lane('im','IM Review','Information Management',sd('im')),lane('awg','AWG Review','Architecture Workgroup',sd('awg')),lane('designation','License Designation','Jonna approves the recommendation',sd('designation'))],'var(--lt-rev)'));
+    (tab==='trends'?trendsCard():lanesHtml('rev',[lane('aireview','Editor Review','Erin: editing and readiness',sd('aireview')),lane('im','IM Review','Information Management',sd('im')),lane('awg','AWG Review','Architecture Workgroup',sd('awg')),lane('designation','License Designation','Jonna approves the recommendation',sd('designation')),typeof rmLane==='function'?rmLane():null],'var(--lt-rev)'));
 };
 
 /* ---------------- Governance ---------------- */
@@ -4269,7 +4290,7 @@ function govNextUp(list,dkp){
 }
 VIEWS.governance=function(){
   const act=liveTickets().filter(t=>t.state==='active'), g=govName(), td=today(), yr=td.slice(0,4);
-  const list=act.filter(t=>GOV_STAGES.includes(t.stage)).sort((a,b)=>stageIndex(a.stage)-stageIndex(b.stage)||(stageAge(b)||0)-(stageAge(a)||0));
+  const list=act.filter(govWaiting).sort((a,b)=>stageIndex(a.stage)-stageIndex(b.stage)||(stageAge(b)||0)-(stageAge(a)||0));
   const decided=[], HM={'Kickoff approved':'kickoff','Approved to go to comment':'gc-comment','Approved to publish':'gc-publish'};
   allTickets().forEach(t=>{ const vs=t.votes||[]; vs.forEach(v=>decided.push([v,t])); (t.history||[]).forEach(h=>{ const k=HM[h.text]; if(k&&h.at&&!vs.some(v=>v.stage===k)) decided.push([{stage:k,outcome:'Approved',date:atDay(h.at),method:'From the Smartsheet record'},t]); }); });
   decided.sort((a,b)=>(b[0].date||'').localeCompare(a[0].date||''));
@@ -4277,7 +4298,8 @@ VIEWS.governance=function(){
   const oldest=list.reduce((m,t)=>Math.max(m,stageAge(t)||0),0);
   const figs=lens('gov',[{k:'Waiting on '+esc(g),v:list.length,s:'Decisions to record',c:'var(--c5)'},{k:'Longest Wait',v:oldest?ageTxt(oldest):'0',s:oldest?'Oldest item on the docket':'Nothing waiting',c:oldest>30?'var(--bad)':'var(--c4)'},{k:'Decided in '+yr,v:thisYr.length,s:'Recorded decisions',c:'var(--c1)'},{k:'Approved',v:thisYr.length?Math.round(appr/thisYr.length*100)+'%':'—',s:appr+' of '+thisYr.length+' this year',c:'var(--good)'}]);
   const dkp=pageOf('gov-dk',list,fitN(430,84,3)); let lastK='';
-  const grp=dkp.items.map(t=>{ const k=t.stage, s=stageDef(k); const hd=k!==lastK?'<div class="dk-gh" style="--sc:'+s.color+'"><i></i>'+esc(s.name)+'<b>'+list.filter(x=>x.stage===k).length+'</b></div>':''; lastK=k;
+  const gk=x=>x.stage==='post'?'pubgov':x.stage;
+  const grp=dkp.items.map(t=>{ const k=gk(t), s=k==='pubgov'?{name:'Approval to Publish (after comment)',color:(stageDef('gc-publish')||{}).color||stageDef('post').color}:stageDef(k); const hd=k!==lastK?'<div class="dk-gh" style="--sc:'+s.color+'"><i></i>'+esc(s.name)+'<b>'+list.filter(x=>gk(x)===k).length+'</b></div>':''; lastK=k;
     return hd+[t].map(t=>'<div class="dk" role="button" tabindex="0" data-open="'+esc(t.id)+'" style="--sc:'+s.color+'"><div class="dk-l">'+av(t.facilitator)+'</div><div class="dk-m">'+(t.stage==='gc-publish'&&typeof cmOpenFor==='function'&&cmOpenFor(t).length?'<span class="chip warn" style="float:right;margin-left:6px" title="Comments still without a disposition">'+cmOpenFor(t).length+' comment'+(cmOpenFor(t).length===1?'':'s')+' unresolved</span>':'')+'<div class="dk-wr">'+esc(t.wr)+(t.classification?' · '+esc(t.classification):'')+(t.designation&&t.designation.type?' · '+esc(t.designation.type)+(t.designation.license?' / '+esc(t.designation.license):''):'')+'</div><div class="dk-nm">'+esc(t.name)+'</div><div class="dk-s">'+esc(t.workgroup||'')+' · '+esc(t.facilitator||'')+'</div></div><div class="dk-r">'+heat(t)+(S.canWrite&&S.isStaff?'<button class="btn sm pri" data-decide="'+esc(t.id)+'" type="button">Record Decision</button>':'')+'</div></div>').join(''); }).join('');
   const lf=S.govLog||'all';
   const log=decided.filter(([v])=>lf==='all'||(lf==='yes'?v.outcome==='Approved':v.outcome!=='Approved'));
@@ -4522,7 +4544,7 @@ function relTime(iso){ if(!iso) return ''; const ms=Date.now()-new Date(iso).get
 VIEWS.home=function(){
   const live=liveTickets(), act=live.filter(t=>t.state==='active'), td=today();
   const me=viewer(), mine=live.filter(t=>waitingOn(t,me)), first=firstName(me.name);
-  const late=act.filter(pastTarget), inC=act.filter(t=>t.stage==='comment'&&t.sub!=='setup'), gov=act.filter(t=>GOV_STAGES.includes(t.stage)), hold=live.filter(t=>t.state==='hold');
+  const late=act.filter(pastTarget), inC=act.filter(t=>t.stage==='comment'&&t.sub!=='setup'), gov=act.filter(govWaiting), hold=live.filter(t=>t.state==='hold');
   const soon=inC.filter(t=>t.dates&&t.dates.commentEnd).sort((a,b)=>a.dates.commentEnd.localeCompare(b.dates.commentEnd))[0];
   const h=new Date().getHours(), g=h<12?'Good morning':(h<17?'Good afternoon':'Good evening');
   let line='<b>'+act.length+'</b> work requests are moving through the MMS';
@@ -8122,7 +8144,7 @@ function rc2Search(q){ const out=[]; q=q.toLowerCase();
   return out; }
 VIEWS.resources=function(){
   const tab=S.rcTab||'tools', q=(S.rcQ||'').trim(), live=liveTickets(), act=live.filter(t=>t.state==='active');
-  const cp=act.filter(t=>t.stage==='comment'&&t.sub!=='setup'&&t.dates&&t.dates.commentStart&&t.dates.commentStart<=today()).length, rv=act.filter(t=>['aireview','im','awg','designation'].includes(t.stage)).length, gv=act.filter(t=>['kickoff','gc-comment','gc-publish'].includes(t.stage)).length;
+  const cp=act.filter(t=>t.stage==='comment'&&t.sub!=='setup'&&t.dates&&t.dates.commentStart&&t.dates.commentStart<=today()).length, rv=act.filter(t=>['aireview','im','awg','designation'].includes(t.stage)).length, gv=act.filter(t=>t.stage==='kickoff'||govWaiting(t)).length;
   const TABS=[['tools','Tools and Links'],['flow','How Work Moves'],['gov','Governance'],['roles','Who Does What'],['terms','MISMO Terms']];
   const hero='<div class="hero rc2-hero"><div class="rc2-hl"><div class="date">Facilitator Resource Center</div><h2>Everything You Need to Run Your Workgroup</h2><p><b>'+live.length+'</b> work requests live · <b>'+rv+'</b> in review · <b>'+cp+'</b> open for comment · <b>'+gv+'</b> with Governance</p>'+
     '<div class="hx-find rc2-find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="rcq" placeholder="Search tools, steps, help and terms" value="'+esc(S.rcQ||'')+'" aria-label="Search the Resource Center"></div></div>'+
@@ -11287,6 +11309,50 @@ imPush=async function(rep){ const q=S.imq&&S.imq[rep], t=q&&S.tickets[q.ticket];
       rs.why=[rs.why,'Resubmitted while IM was reviewing: '+last.why].filter(Boolean).join(' · '); return Object.assign({},cur,{resub:rs}); });
     await imrUpdate('queue',cur=>{ const o=cur||{items:{}}; o.items=o.items||{}; const it=o.items[rep]; if(it&&it.status!=='decided'){ it.resub=true; it.replaces=last.rep; } return o; }); }catch(e){}
   return ok; };
+/* ---------- Copy the license language from the MMS (Dec 5, 2026: Kellie) ----------
+   Facilitators were opening the facilitator guide in Teams to copy the IPR language into their files. Now Your Steps
+   (and the Final Files section) has Copy the Language: it shows the language this work request needs at this stage,
+   the IPR/Comment Period language before comment, the designated license's language after it (one block per license
+   when the parts have different ones), with a Copy button that keeps the paragraphs when pasted into Word or Excel.
+   The text is the same boilerplate the MMS checks the files against (RV_BOILER), with this year's copyright. */
+function iprKeys(t,when){ if(when==='comment') return ['comment'];
+  return typeof crBoilers==='function'?crBoilers(t):[]; }
+function iprParas(k){ const yr=String(new Date().getFullYear()); return ((typeof RV_BOILER!=='undefined'&&RV_BOILER[k])||[]).map(p=>String(p).replace(/^©\d{4}/,'©'+yr)); }
+async function iprCopyText(paras){ const txt=paras.join('\n'), html='<html><body>'+paras.map(p=>'<p>'+esc(p)+'</p>').join('')+'</body></html>';
+  try{ if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){ await navigator.clipboard.write([new ClipboardItem({'text/plain':new Blob([txt],{type:'text/plain'}),'text/html':new Blob([html],{type:'text/html'})})]); return true; } }catch(e){}
+  try{ await navigator.clipboard.writeText(txt); return true; }catch(e){}
+  return false; }
+function iprShow(t,when){ const K=iprKeys(t,when);
+  if(!K.length){ modal({title:'Copy the License Language',text:esc(t.wr+' '+t.name),ok:'Done',body:'<p style="margin:0">The license isn’t designated yet, so the MMS doesn’t know which language this needs. Once License Designation is done, the language shows here.</p>'}); return; }
+  const blocks=K.map((k,i)=>{ const P=iprParas(k); return '<div class="ipr-b"><div class="ipr-h"><b>'+esc(RV_BP_LABEL[k]||k)+(k==='comment'?'':' License')+'</b><button type="button" class="btn sm pri" data-iprgo="'+i+'">Copy</button></div><div class="ipr-t" data-iprt="'+i+'">'+P.map(p=>'<p>'+esc(p)+'</p>').join('')+'</div></div>'; }).join('');
+  const how=when==='comment'?'Put this in your work product files for the comment period.':'Put this in your work product files in place of the Comment Period language.'+(K.length>1?' Each part uses the language for its own license.':'');
+  modal({title:'Copy the License Language',text:esc(t.wr+' '+t.name),ok:'Done',body:'<p style="margin:0 0 10px;font-size:13.5px">'+how+' Copy keeps the paragraphs when you paste into Word or Excel.</p>'+blocks});
+  setTimeout(()=>{ document.querySelectorAll('#modal-root [data-iprgo]').forEach(b=>b.onclick=async e=>{ e.preventDefault(); const ok=await iprCopyText(iprParas(K[+b.dataset.iprgo])); if(ok){ b.textContent='Copied ✓'; setTimeout(()=>{ b.textContent='Copy'; },2500); } else { const box=document.querySelector('#modal-root [data-iprt="'+b.dataset.iprgo+'"]'); if(box){ const r=document.createRange(); r.selectNodeContents(box); const s=getSelection(); s.removeAllRanges(); s.addRange(r); } toast('Press Ctrl+C to copy the selected text'); } }); },0); }
+function iprBtn(t,when,cls){ return '<button type="button" class="btn sm'+(cls?' '+cls:'')+'" data-iprcopy="'+esc(t.id)+'|'+when+'">Copy the Language</button>'; }
+document.addEventListener('click',e=>{ const b=e.target&&e.target.closest&&e.target.closest('[data-iprcopy]'); if(!b) return; e.preventDefault(); const [id,when]=b.dataset.iprcopy.split('|'); const t=S.tickets[id]; if(t) iprShow(t,when); });
+
+/* the Final Files section has it too, for MISMO staff and anyone without Your Steps */
+const _crSectionIPR=crSection;
+crSection=function(t){ const h=_crSectionIPR(t); return h.replace('</h4>',iprBtn(t,'final')+'</h4>'); };
+/* ---------- Reference Model releases together (Dec 5, 2026: Kellie and Erin) ----------
+   A work request with Reference Model changes is held for the Reference Model release (rmHold) while it goes through
+   its own reviews, then moves with the release (rides) once AWG approves it. Each card only said "Moves With
+   WR2026_01". Now:
+   - the Review Desk has a Reference Model Releases tab: each live release with every work request tied to it, where
+     each one is, and whether it is already moving with the release or still in its own review;
+   - the Moves With chip on any card opens the release. */
+function rmReleases(){ const L=liveTickets().filter(t=>t.state==='active'||t.state==='hold'); const ids=[...new Set(L.map(t=>t.rides||t.rmHold).filter(Boolean))];
+  return ids.map(id=>S.tickets[id]).filter(r=>r&&!['published','closed','canceled'].includes(r.state)).map(r=>({r,tied:L.filter(t=>t.id!==r.id&&(t.rides===r.id||t.rmHold===r.id)).sort((a,b)=>(a.rides?0:1)-(b.rides?0:1)||stageIndex(b.stage)-stageIndex(a.stage))}))
+    .sort((a,b)=>String(a.r.wr).localeCompare(String(b.r.wr))); }
+function rmGroupHtml(g,i){ const r=g.r, riding=g.tied.filter(t=>t.rides===r.id).length;
+  const row=t=>'<div class="rmg-r" role="button" tabindex="0" data-open="'+esc(t.id)+'"><span class="rmg-w"><b>'+esc(t.wr)+'</b> '+esc(t.name)+'<em>'+esc([t.workgroup,t.facilitator].filter(Boolean).join(' · '))+'</em></span>'+(t.state==='hold'?stateChip(t):stageChip(t))+'<span class="chip '+(t.rides===r.id?'info':'warn')+'">'+(t.rides===r.id?'Moving with it':'In its own review')+'</span></div>';
+  return '<div class="rmg">'+card2(r,{next:true,stage:true,i})+'<div class="rmg-l"><div class="rmg-h">'+g.tied.length+' tied to '+esc(r.wr)+(riding?' · '+riding+' moving with it':'')+'</div>'+g.tied.map(row).join('')+'</div></div>'; }
+
+/* the Review Desk lane (app7.js VIEWS.reviews adds it when a release has work tied to it) */
+function rmLane(){ const G=rmReleases(); return G.length?{key:'rmrel',title:'Reference Model Releases',n:G.length,c:'var(--c2)',sub:'Each release with the work requests tied to it',items:G.map(rmGroupHtml)}:null; }
+
+/* the Moves With chip opens the release */
+document.addEventListener('click',e=>{ const c=e.target&&e.target.closest&&e.target.closest('[data-relopen]'); if(!c) return; e.preventDefault(); e.stopPropagation(); openPanel(c.dataset.relopen); },true);
 /* ---------- Facilitator View (Dec 2, 2026: MMS walkthrough with the facilitators) ----------
    "There's so much to read that I don't know what I'm supposed to focus on." The Overview becomes the Facilitator View
    for facilitators, and each person decides what it shows:
@@ -11327,7 +11393,7 @@ function fvSteps(t){ if(!t||t.state!=='active'||!fvLens()) return ''; const who=
     st={title:'Your Steps for the Comment Period',items:[
       /* the MMS can't tell whether the IPR language is in, or which files on the tab are the new ones, so these two
          count as done once the files are picked (Dec 2: they showed done just because older files were on the tab) */
-      ['Put the Comment Period (IPR) language in your work product files',picked,''],
+      ['Put the Comment Period (IPR) language in your work product files',picked,typeof iprBtn==='function'?iprBtn(t,'comment'):''],
       ['Add them on the Files tab',picked,'<button type="button" class="btn sm" data-fvfiles="1">Open Files</button>'],
       ['Pick the files for comment',picked,'<button type="button" class="btn sm" data-cpsuggest="'+id+'">'+(picked?'Change the Files':'Pick the Files')+'</button>'],
       ['Draft the card: the AI writes two or three sentences, and you keep them or edit them',card,'<button type="button" class="btn sm" data-cpedit="'+id+'">'+(card?'Edit the Card':'Draft the Card')+'</button>']],
@@ -11335,7 +11401,7 @@ function fvSteps(t){ if(!t||t.state!=='active'||!fvLens()) return ''; const who=
   } else if(typeof CR_STAGES!=='undefined'&&CR_STAGES.includes(t.stage)&&!t.finalFiles&&!(t.dates&&t.dates.published)){
     const lab=typeof crLabel==='function'?crLabel(t):'the license';
     st={title:'Your Steps for the Final Files',items:[
-      ['Put the '+lab+' license language in the work product files, in place of the Comment Period language',false,''],
+      ['Put the '+lab+' license language in the work product files, in place of the Comment Period language',false,typeof iprBtn==='function'?iprBtn(t,'final'):''],
       ['Add them on the Files tab',false,'<button type="button" class="btn sm" data-fvfiles="1">Open Files</button>'],
       ['Choose the Final Files',false,'<button type="button" class="btn sm" data-crfile="'+id+'">Choose the Final Files</button>']],
       after:'The MMS checks each file for the license language, and MISMO staff publish them.'};
@@ -11584,7 +11650,7 @@ function wireMain(m){
   $$('[data-sent]',m).forEach(b=>b.onclick=async()=>{ const x=Object.assign({},S.outbox[b.dataset.sent],{status:'Sent',sentAt:new Date().toISOString()}); S.outbox[x.id]=x; await write('outbox',x.id,x); renderAll(); });
   const sa=$('#sentall',m); if(sa) sa.onclick=async()=>{ for(const x of Object.values(S.outbox).filter(o=>o.status==='Queued')){ const y=Object.assign({},x,{status:'Sent',sentAt:new Date().toISOString()}); S.outbox[y.id]=y; await write('outbox',y.id,y); } renderAll(); };
   const nt=$('#newtk',m); if(nt) nt.onclick=newTicket;
-  const ag=$('#agenda',m); if(ag) ag.onclick=async()=>{ const L=liveTickets().filter(t=>t.state==='active'&&GOV_STAGES.includes(t.stage)); const txt=govBody()+' agenda items, '+fmt(today())+'\n\n'+L.map(t=>'• '+t.wr+' '+t.name+' ('+t.workgroup+'): '+stageDef(t.stage).name+(t.classification?' · '+t.classification:'')).join('\n'); try{ await navigator.clipboard.writeText(txt); toast('Agenda copied'); }catch(e){ modal({title:'Agenda',body:'<textarea rows="10" style="width:100%">'+esc(txt)+'</textarea>',ok:'Done'}); } };
+  const ag=$('#agenda',m); if(ag) ag.onclick=async()=>{ const L=liveTickets().filter(t=>t.state==='active'&&govWaiting(t)); const txt=govBody()+' agenda items, '+fmt(today())+'\n\n'+L.map(t=>'• '+t.wr+' '+t.name+' ('+t.workgroup+'): '+(t.stage==='post'?'Approval to Publish as '+(isStandard(t)?'Candidate Recommendation':'Final'):stageDef(t.stage).name)+(t.classification?' · '+t.classification:'')).join('\n'); try{ await navigator.clipboard.writeText(txt); toast('Agenda copied'); }catch(e){ modal({title:'Agenda',body:'<textarea rows="10" style="width:100%">'+esc(txt)+'</textarea>',ok:'Done'}); } };
   $$('[data-state]',m).forEach(b=>b.onclick=()=>{ S.filters.state=b.dataset.state; renderAll(); });
   $$('th[data-sort]',m).forEach(th=>th.onclick=()=>{ const k=th.dataset.sort; if(S.filters.sort===k) S.filters.dir*=-1; else { S.filters.sort=k; S.filters.dir=1; } renderAll(); });
   const fq=$('#fq',m); if(fq){ fq.oninput=()=>{ S.filters.q=fq.value; clearTimeout(fq._t); fq._t=setTimeout(()=>{ renderAll(); const n=$('#fq'); if(n){ n.focus(); n.setSelectionRange(n.value.length,n.value.length); } },250); }; }
