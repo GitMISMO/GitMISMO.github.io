@@ -234,6 +234,17 @@ function scoreMap() {
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
     });
+    await check('Full Map: a picked system opens in a right rail and the map takes the full width (Jonna, Dec 5, 2026)', async () => {
+      const { page, errs } = await open(browser, '');
+      const w0 = await page.evaluate(() => document.querySelector('#csw .cs-mapwrap').getBoundingClientRect().width);
+      await pickSystem(page, 'Alpha Desk');
+      const r = await page.evaluate(() => { const p = document.querySelector('#csw .cs-panel'); const b = p.getBoundingClientRect(); return { pos: getComputedStyle(p).position, right: Math.round(b.right), top: Math.round(b.top), w: Math.round(b.width), vw: innerWidth }; });
+      expect(r.pos === 'fixed' && Math.abs(r.right - r.vw) <= 1 && r.top === 0 && r.w > 300, 'the panel is not a right rail: ' + JSON.stringify(r));
+      expect(w0 > 1000, 'the map is not full width: ' + w0);
+      expect(await teamPick(page) === 'Alpha Desk', 'the rail shows ' + await teamPick(page));
+      expect(!errs.length, 'page errors: ' + errs.join(' | '));
+      await page.close();
+    });
     await check('Where Work Flows: an area-by-area grid whose squares list their hand-offs', async () => {
       const { page, errs } = await open(browser, '#map/flows');
       const n = await page.evaluate(() => document.querySelectorAll('#v-focus .fm-matrix td[role="button"]').length);

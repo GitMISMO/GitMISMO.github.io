@@ -124,6 +124,13 @@ main{max-width:1360px;margin:0 auto;padding:22px 26px 48px}
 #csw.m-work .cs > .cs-foot,#csw.m-focus .cs > .cs-foot{display:none}
 #csw.m-work .cs > section.cs-band:not([hidden]){margin-top:0}
 #csw.m-focus .cs > section.cs-band,#csw.m-focus .cs > .cs-grid,#csw.m-focus .mm-rot{display:none!important}
+/* Full Map: a picked system's details open in a right rail over the page, like History's, and the map takes the full
+   width (Jonna, Dec 5, 2026: "can this box on the right come up in a right rail instead"). Phones keep their own layout. */
+@media(min-width:901px){
+#csw.m-map .cs-grid:not(.mm-on){grid-template-columns:minmax(0,1fr)!important}
+#csw.m-map .cs-grid:not(.mm-on)>.cs-panel.is-intro{display:none!important}
+#csw.m-map .cs-grid:not(.mm-on):not(.solo)>.cs-panel:not(.is-intro){position:fixed!important;top:0!important;right:0;bottom:0;left:auto;z-index:169;width:min(480px,94vw);height:auto!important;max-height:none!important;min-height:0!important;overflow:auto!important;overscroll-behavior:contain;margin:0;border:0;border-left:1px solid var(--border);border-radius:0;box-shadow:-10px 0 30px rgba(6,32,47,.22);background:var(--surface)}
+}
 #csw .cs > #mapbar{margin:14px 0 12px}
 #csw.m-focus .cs > #mapbar{margin-bottom:0}
 #csw .cs > .cs-hero,#csw .cs-stat,#csw .cs-drill{border-radius:4px}
