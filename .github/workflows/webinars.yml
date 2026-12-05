@@ -1,45 +1,65 @@
 name: MISMO Webinar Feed (Education page)
 
-# Checks MBA's public education listing once a day for upcoming MISMO
-# webinars and updates webinars/webinars.json. The website Education page
-# reads that file, so new dates appear and past ones drop off on their own.
+# Keeps webinars/webinars.json current from MBA's public Complimentary Education listing. The website Education
+# page reads that file, so new MISMO webinars appear and past ones drop off on their own. A webinar counts when its
+# title or its own event description names MISMO (Dec 3, 2026); MBA's "AI in Residential" series is left out
+# because it has its own hand-kept pop-up.
+#
+# How it stays current (Dec 5, 2026): GitHub skips many scheduled runs, so the job no longer relies on them. A run
+# "watches": every 30 minutes it reads the MBA listing and saves only when the webinar list changed (not when only
+# the "updated" time changed), so a webinar Sheila publishes on MBA.org reaches the Education page within about
+# half an hour. Each watch lasts about 2 hours and then starts the next one itself (workflow_dispatch), the same way
+# as the Mic'd Up and Summit Sponsor feeds. The schedule below is only a backup starter: a run that finds another
+# watch already going checks once and stops. 30 minutes, not 5, keeps the load on mba.org light (each check reads
+# the listing and every upcoming event page, with pauses between requests).
 
 on:
   schedule:
-    # Three times a day, so a run GitHub drops or delays is picked up by the next one (Dec 3, 2026).
-    # Times are UTC; Eastern is 5 hours behind in winter, 4 in summer. The feed only commits when the MBA.org list changed.
-    - cron: '23 10 * * *'   # about 5:23 AM ET (6:23 in summer)
-    - cron: '23 17 * * *'   # about 12:23 PM ET (1:23 in summer)
-    - cron: '23 22 * * *'   # about 5:23 PM ET (6:23 in summer)
-  workflow_dispatch:
+    - cron: '23 * * * *'     # backup starter, hourly
+    - cron: '53 * * * *'     # second backup starter each hour
+  workflow_dispatch:          # also lets you run it by hand from the Actions tab
 
 permissions:
   contents: write
-
-concurrency:
-  group: webinar-feed
-  cancel-in-progress: false
+  actions: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Read MBA listing and build webinars.json
-        run: node webinars/build-webinars.mjs
-      - name: Commit if changed
+      - name: Read the MBA listing and build webinars.json (and keep watching)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          # Skip runs where only the "updated" time changed (Dec 3, 2026), so the three daily runs do not each save a copy.
-          if ! git diff --quiet -I '"updated":' -- webinars/webinars.json; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-            git add webinars/webinars.json
-            git commit -m "Webinar feed: update from MBA listing"
-            # Other feeds push to main too; take their commits first so the push is not rejected.
-            for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
-          else
-            echo "No changes"
-          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          check_and_commit() {
+            git fetch -q origin main && git reset -q --hard origin/main || true
+            node webinars/build-webinars.mjs || { echo "::warning::Could not read the MBA listing; will try again."; return 0; }
+            # Skip saves where only the "updated" time changed.
+            if ! git diff --quiet -I '"updated":' -- webinars/webinars.json; then
+              git add webinars/webinars.json
+              git commit -q -m "Webinar feed: update from MBA listing"
+              git push -q origin HEAD:main || echo "::warning::Push failed; will try again."
+              echo "Webinar list updated ($(date -u +%H:%M) UTC)."
+            else
+              git checkout -q -- webinars/webinars.json 2>/dev/null || true
+              echo "No changes ($(date -u +%H:%M) UTC)."
+            fi
+          }
+          others=$(gh run list -R "$GITHUB_REPOSITORY" -w webinars.yml -s in_progress --json databaseId \
+            -q "[.[] | select(.databaseId != $GITHUB_RUN_ID)] | length" 2>/dev/null || echo 0)
+          check_and_commit
+          if [ "${others:-0}" -gt 0 ]; then echo "A watch is already running; checked once."; exit 0; fi
+          stop=$(( $(date +%s) + 115*60 ))
+          while [ "$(date +%s)" -lt "$stop" ]; do
+            sleep 1800
+            [ "$(date +%s)" -lt "$stop" ] || break
+            check_and_commit
+          done
+          gh workflow run webinars.yml --ref main -R "$GITHUB_REPOSITORY" && echo "Started the next watch." || echo "::warning::Could not start the next watch; the schedule will."
