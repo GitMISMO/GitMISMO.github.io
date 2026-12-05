@@ -254,7 +254,7 @@ __DEFS__
   </div>
   <nav aria-label="Connected Systems" id="nav">
     <button type="button" data-hq="overview" aria-current="page" title="Overview">__I_overview__<span>Overview</span></button>
-    <button type="button" data-hq="who" title="Who Keeps the Systems Updated">__I_who__<span>Who Keeps the Systems Updated</span></button>
+    <button type="button" data-hq="who" title="Who Keeps the Systems Updated">__I_who__<span>Who Updates What</span></button>
     <button type="button" data-hq="help" title="Help">__I_help__<span>Help</span></button>
   </nav>
   <div class="mast-right">
@@ -430,7 +430,7 @@ __DEFS__
     nav.textContent = '';
     nav.appendChild(btnFor('overview', 'Overview'));
     order.forEach(function(l){ nav.appendChild(btnFor('s:' + l, l)); });
-    nav.appendChild(btnFor('who', 'Who Keeps the Systems Updated'));
+    nav.appendChild(btnFor('who', 'Who Updates What'));   /* the menu's short name; the page keeps its full title (Jonna, Dec 5, 2026: it was cut off) */
     nav.appendChild(btnFor('help', 'Help'));
     if (page.indexOf('s:') === 0 && L.indexOf(page.slice(2)) < 0) page = 'overview';
     mark();

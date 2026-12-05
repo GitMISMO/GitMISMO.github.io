@@ -13,7 +13,7 @@ Connected Systems page, and so that giving someone access never affects or opens
 
 Left menu: **Overview** (the hero numbers and the System Map), then one page per section Team HQ's page has
 (**Follow the Work**, **Security**, **What Changed**, **On Its Own**, then **To Rock Solid**, **Change Notices**,
-**Failures**, **Coverage** when the record has them), **Who Keeps the Systems Updated** (CN-190) and **Help**. Search finds systems, stories and sections. The
+**Failures**, **Coverage** when the record has them), **Who Keeps the Systems Updated** (CN-190; "Who Updates What" in the menu, so it fits) and **Help**. Search finds systems, stories and sections. The
 foot of the menu shows **As Of** (the record's asOf date) and Dark Mode. Jonna and Vanessa (and any Team HQ admin)
 see **Edit in Team HQ**, which opens /team-hq/?page=systems.
 
