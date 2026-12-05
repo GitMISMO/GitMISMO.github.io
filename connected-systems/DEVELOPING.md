@@ -12,7 +12,7 @@ Nov 24, 2026, "like the Membership Desk or the MBA Accounting Desk", with all th
 Connected Systems page, and so that giving someone access never affects or opens Team HQ.
 
 Left menu (CN-194, CN-196, CN-200, Dec 5, 2026): six sections plus Help. **Map** (first, and the opening page: the hero,
-then Full Map, Focus Map, Where Work Flows), **Today** (Needs You and System Health), **Systems** (one page per system),
+then Full Map, Focus Map, Where Work Flows), **At a Glance** (Needs You and System Health; called Today until CN-212), **Systems** (one page per system),
 **How Work Moves** (Follow the Work), **Safety** (Readiness Scorecard, What Needs Doing, What Runs on Its Own) and
 **History** (one timeline). Items open in a right rail (`#xrail`). **Help** is a panel over any page holding Help and Who
 Keeps the Systems Updated. Search finds systems, stories and sections. The foot of the menu shows **As Of** (the record's
@@ -42,7 +42,7 @@ asOf date) and Dark Mode. Jonna and Vanessa (and any Team HQ admin) see **Edit i
 CN-033 (Jonna, Nov 25, 2026): the shared `/assets/back.js` (owned by Forms and shared pages; loaded in `<head>` right
 after session.js, never copied here) makes each change of page a step in the browser's history, so Back goes to the last
 page and Forward goes again. Since CN-194 a page is more than its menu button (a map view, a
-system), so the page names itself with `MismoBack.pages({ current, go })`: `current()` is the page key (`today`, `map`,
+system), so the page names itself with `MismoBack.pages({ current, go })`: `current()` is the page key (`today` for At a Glance, `map`,
 `map/focus`, `map/flows`, `systems/<id>`, `work`, `safety`, `history`) and `go(k)` is `show(k)`; `show()` calls
 `MismoBack.check()`. `mark()` still puts aria-current on the section's menu button. Back first closes what's open,
 registered with `MismoBack.layer` at the end of the main script, bottom first: the list under a headline number
@@ -157,7 +157,8 @@ a background-problem banner here; if the page ever needs to report one, it goes 
   once Team HQ's own words arrive. The counts and cards are Team HQ's drawing and the record, unchanged.
 - **Who Keeps the Systems Updated (CN-190):** its own page (`#v-who`, key `who`, `#who` in the address), next to Help:
   the System-Wide Editor entry (Jonna's chat for work across several systems; owner Jonna), then the four parts
-  (System-Wide Editor, Change Notices, Failure Watcher, Perry's and Vanessa's Claudes) in plain words. `touch()` (run
+  (System-Wide Editor, Change Notices, Failure Watcher, Perry's and Vanessa's Claudes) in plain words; since CN-208 a
+  fifth, the Safety Worker (below). `touch()` (run
   on every change to the drawing) adds a "Who keeps the systems updated →" link to the panel of the Change Notices,
   Failure Watcher and System-Wide Editor boxes. The System-Wide Editor box itself comes from the Connections Map
   through Team HQ's record (asked for in the map changes); until then the entry is on this page.
@@ -220,7 +221,7 @@ tab is first opened or the Safety and History search is used); nothing new is sa
 - **Help** (`openHelp()`, `closeHelp()`): a right-hand panel (full width on a phone) with two tabs, Help and Who Keeps the
   Systems Updated (the CN-190 page, unchanged). The menu's Help button and the map boxes' "Who keeps the systems updated →"
   link open it. Escape, × and the scrim close it.
-- **Phone**: the tab bar is Map, Today, Systems, Work, Safety and More (Help, Search, Dark Mode and every section). The
+- **Phone**: the tab bar is Map, At a Glance (Today until CN-212), Systems, Work, Safety and More (Help, Search, Dark Mode and every section). The
   full-screen map opens only on the Full Map (`window.__cs.isFull()`).
 
 ## Map First (CN-196, Dec 5, 2026)
@@ -255,7 +256,7 @@ better not just moved"). Same record and the same reads as before; nothing saves
   drawing, after every redraw (keep the `mapbar` variable: a redraw can take the element out of the page). On Focus Map
   and Where Work Flows the drawing shows with class `m-focus` (only the hero) above `#v-focus`. Its corners are 4px here.
   The "failed jobs need you" number opens History's failures (a capture listener; Team HQ's Failures tab isn't shown).
-- **Menu:** Map, Today, Systems, How Work Moves, Safety, History, Help. On a phone the tab bar keeps Map, Today, Systems,
+- **Menu:** Map, Today (At a Glance since CN-212), Systems, How Work Moves, Safety, History, Help. On a phone the tab bar keeps Map, Today, Systems,
   Work and Safety; History is under More (a sixth tab didn't fit 390px). Team HQ's own Security, To Rock Solid, Coverage,
   What Changed, On Its Own, Change Notices, Failures and Relay Requests bands are drawn but never shown; the old
   Safety and History tabs, their search (`#safebar`) and `goFind()` are gone.
@@ -324,3 +325,59 @@ from a health report's amber problem or a report older than 36 hours. The light'
 green light says "Nothing is failing now.", and the line under the lights and Help say so. What Runs on Its Own
 (`jobState()`) and the Systems page's failures list are unchanged. `check.mjs` and `tests/back.cjs` check it (each of the
 four outcomes, a newer Resolved row, a later `lastRun`, and an unfixed failure that stays amber).
+
+## The Safety Worker (CN-208, CN-211, Dec 5, 2026)
+
+Approved by Jonna ("yes on safety worker and add to connected systems"; "please add MISMO Money in the safety items").
+The Safety Worker is GitMISMO/mismo-connections' nightly job (2:41 AM Denver, see its README): it gives each of Jonna's
+systems up to two of its open To Rock Solid items as Change Notices (From: Safety Worker) and ticks each off once its
+notice says Done. Nothing here reads anything new; it all comes from the record's `notices` and `todos`.
+
+- **Who Keeps the Systems Updated** (`#v-who`, `#who-sw`): the fifth part, in plain words: what it does each night, that
+  MISMO Money is covered by pull request and goes live only when its check passes (CN-211), that it never touches the
+  website or items for Jonna, Perry or MBA IT, and that the Morning Summary says what it finished. `'Safety Worker'` is in
+  `WHO_BOXES` (if the map ever gets a Safety Worker box, its panel links here) and in the menu search.
+- **Started items** (`swMap()`, `swOf()`, `swWord()`): an item is started when an open notice (status not Done or Not
+  Needed; Needs Jonna counts as open) whose From starts with Safety Worker names its id, as the worker writes it in What
+  Changed ("id, title") and What to Do ("(id)"). The id must stand alone (not part of a longer id: b1 never matches b10).
+  Worked out once per copy of the record. Shown as **In Progress (Safety Worker, CN-xxx)**: a tag on What Needs Doing's
+  row (`data-sw`), in the item's rail, in a scorecard cell's rail, and on the Systems page's Needs Attention. On the
+  Readiness Scorecard such an item makes its cell amber (In Progress) with that reason (`fromItems()`; `moving()` counts it).
+- Checks: `check.mjs` (the Who entry and the marking); `tests/back.cjs` (a Waiting notice marks its item, a Done one
+  doesn't, b1 doesn't mark b10/b11, the cell turns amber).
+
+## The System Page Packs With No Gaps (CN-209, Dec 5, 2026)
+
+Approved by Jonna ("i don't like all the big blank gaps on the systems page, can you reimagine please"). The two-column
+grid of cards of uneven heights (`.sy-grid`) is gone. `paintSys()` now builds full-width rows; the list on the left is
+unchanged:
+
+1. **Header band** (`#sy-top`): area, name, then one line (status, owner, the health light and its reason, cut short with
+   the full reason on hover; it wraps on a phone), the two map buttons at the right, and the six tiles (Sends, Receives,
+   Open Change Notices, Failures in the Last 30 Days, To Rock Solid, Keys). Each tile jumps to its part: Sends and
+   Receives to Connections with that filter, Failures to History, the rest to Needs Attention; a 0 tile is disabled.
+2. **Needs Attention** (`#sy-na`): one list, a square tag for its kind. Order (`u`): failures that need Jonna (open Needs
+   You, the CN-193 rule), notices that need Jonna, keys due within 60 days or run out, Jonna's To Rock Solid items, other
+   open notices, other To Rock Solid items (Safety Worker started first), keys due later or undated; soonest due first
+   within each. Every open key item is listed (decided by Connected Systems' Claude, so the Keys tile always has a
+   part); only those within 60 days rank as urgent. Nothing open: one calm line (`p#sy-na.sy-calm`), no card.
+3. **Connections** (`#sy-conn`): one table, a row per partner in `areaOrder()` (Jonna's area order, most important first),
+   What It Sends and What It Receives side by side, each line with Automatic, By a Person or Not Live Yet; the partner
+   opens its page. Both / Sends / Receives (`syConn`, back to Both when changing system; a side with nothing is
+   disabled). At 700px and narrower the table stacks per partner (each cell labelled, empty sides hidden).
+4. **What It Does** and **Owner and Who Can Step In** (`.sy-pair`): a two-column grid with `align-items:stretch`, so both
+   are always the same height (one column below 1000px).
+5. **History** (`#sy-hist`): its failures and Done / Not Needed notices (the date in the status, else posted), one line
+   each, newest first; 5 shown, Show More adds 5 up to 20, then And N Older, in History (History filtered to the system).
+
+A part with nothing in it is left out and named on the one line at the foot (`.sy-none`). Checks: `check.mjs` (the
+layout); `tests/back.cjs` (tiles, the one-line meta, Needs Attention's order and Safety Worker tag, the table, filters
+and tiles, partner links, the pair's equal height, no empty card, the calm line, History's paging, a 390px phone).
+
+## At a Glance (CN-212, Dec 5, 2026)
+
+Approved by Jonna ("instead of Today, rename something different"). Today is called **At a Glance** everywhere: the menu,
+the page's kicker and aria-label, Help, the phone tab bar and search (searching "today" finds At a Glance). Its address
+is `#at-a-glance` (`hashOf()`); `#today` (and `#at a glance`) still open it (`fromHash()`). The page key inside the code
+stays `today` (`data-hq="today"`, `v-today`, `paintToday()`, `window.__cs.page()`), so Back and the checks are unchanged;
+decided by Connected Systems' Claude. Nothing else changed.

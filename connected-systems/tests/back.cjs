@@ -1,6 +1,8 @@
 // Connected Systems browser checks: the browser's Back button (CN-033, Jonna, Nov 25, 2026), the sections (CN-194, Dec 5,
 // 2026): Today, the three map views, Systems, old addresses and a 390px phone, and CN-200 (Dec 5, 2026): the hero on the
-// Map, Safety's Readiness Scorecard and What Needs Doing, and History's timeline, each opening in the right rail.
+// Map, Safety's Readiness Scorecard and What Needs Doing, and History's timeline, each opening in the right rail; CN-208
+// (the Safety Worker on Who Keeps the Systems Updated and its started items on Safety), CN-209 (the system page packs
+// with no gaps) and CN-212 (Today is At a Glance, #at-a-glance, #today still works).
 // Opens the page in a headless browser with a pretend sign-in and a pretend relay that hands over a small made-up map
 // (sample-map.json; never the real one). The shared Back helper (/assets/back.js) and Team HQ's drawing code
 // (/team-hq/src/systems.js) are loaded from their live copies on resources.mismo.org, as the real page loads them.
@@ -242,14 +244,99 @@ function scoreMap() {
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
     });
-    await check('Systems: one page per system with its connections, notices, failures, To Rock Solid, keys and owner', async () => {
-      const { page, errs } = await open(browser, '#systems/alpha', { map: busyMap() });
+    await check('Systems (CN-209): a header band with six tiles, Needs Attention most urgent first, Connections as one table, the pair at the same height, compact History; no card empty', async () => {
+      const map = busyMap(); map.docs.current.notices.push({ n: 'CN-903', posted: 'Dec 5, 2026', from: 'Safety Worker', what: 'Approved by Jonna Dec 5, 2026: one To Rock Solid item for Alpha Desk: a3, A task for its Claude.', for: 'Alpha Desk', todo: '1. A task for its Claude (a3): made up.', status: 'Waiting' },
+        { n: 'CN-904', posted: 'Dec 4, 2026', from: 'Alpha Desk', what: 'An older pretend change.', for: 'Alpha Desk', todo: 'Nothing.', status: 'Done Dec 4, 2026 (made up)' });
+      const { page, errs } = await open(browser, '#systems/alpha', { map });
       const t = await page.evaluate(() => document.querySelector('#v-sys .sy-main').textContent);
-      for (const w of ['Alpha Desk', 'Sends To', 'Beta Hub', 'Open Change Notices', 'CN-902', 'Alpha Desk Checks', 'Pretend task for you', 'Keys', 'Renew its pretend key', 'Owner:']) expect(t.indexOf(w) >= 0, 'the page is missing ' + w);
+      for (const w of ['Alpha Desk', 'Owner:', 'Connections', 'Beta Hub', 'Pretend hand-off', 'Automatic', 'Needs Attention', 'CN-902', 'Pretend task for you', 'Renew its pretend key', 'What It Does', 'Owner and Who Can Step In', 'History', 'Alpha Desk Checks', 'CN-904']) expect(t.indexOf(w) >= 0, 'the page is missing ' + w);
+      const tiles = await page.evaluate(() => [...document.querySelectorAll('#sy-top .sy-tiles .cs2-fig')].map(b => b.querySelector('span').textContent + '=' + b.querySelector('b').textContent).join('|'));
+      expect(tiles === 'Sends=1|Receives=0|Open Change Notices=2|Failures in the Last 30 Days=1|To Rock Solid=2|Keys=1', 'the tiles are ' + tiles);
+      const meta = await page.evaluate(() => { const m = document.querySelector('#sy-top .sy-meta'); return [m.querySelectorAll('.sy-health, .sy-why').length, Math.round(m.getBoundingClientRect().height)]; });
+      expect(meta[0] === 2 && meta[1] < 30, 'the status, owner, light and reason are not on one line: ' + meta);
+      const na = await page.evaluate(() => [...document.querySelectorAll('#sy-na .na-row')].map(r => r.dataset.kind + (r.querySelector('.cs2-tag.sw') ? '+' + r.querySelector('.cs2-tag.sw').textContent : '')));
+      expect(JSON.stringify(na) === JSON.stringify(['todo', 'cn', 'cn', 'todo+In Progress (Safety Worker, CN-903)', 'key']), 'Needs Attention is ' + JSON.stringify(na));
+      const conn = await page.evaluate(() => [...document.querySelectorAll('#sy-conn tbody tr')].map(r => r.dataset.id + ':' + r.querySelector('.c-out').textContent + ':' + r.querySelector('.c-in').textContent));
+      expect(JSON.stringify(conn) === JSON.stringify(['beta:Pretend handoffAutomatic:Nothing'.replace('handoff', 'hand-off')]), 'the connections table is ' + JSON.stringify(conn));
+      expect(await page.evaluate(() => document.querySelector('#sy-conn .sy-cf button[data-f="in"]').disabled), 'Receives can be picked though it receives nothing');
+      const pair = await page.evaluate(() => [document.getElementById('sy-what').getBoundingClientRect(), document.getElementById('sy-who').getBoundingClientRect()].map(r => [Math.round(r.top), Math.round(r.height)]));
+      expect(pair[0][0] === pair[1][0] && Math.abs(pair[0][1] - pair[1][1]) <= 1, 'What It Does and Owner and Who Can Step In are not side by side at the same height: ' + JSON.stringify(pair));
+      const emptyCards = () => page.evaluate(() => [...document.querySelectorAll('#v-sys .sy-main .cs2-card')].filter(c => { const k = [...c.children].filter(x => !x.classList.contains('cs2-ch')); return !k.length || !k.some(x => x.textContent.trim()); }).map(c => c.id));
+      expect(!(await emptyCards()).length, 'empty cards: ' + (await emptyCards()).join(','));
+      const hist = await page.evaluate(() => [...document.querySelectorAll('#sy-hist .sy-hrow')].map(r => r.dataset.kind).join(','));
+      expect(hist === 'fail,cn', 'History is ' + hist);
+      await page.click('#sy-na .na-row[data-kind="cn"]'); await page.waitForTimeout(300);
+      expect(await railOpen(page) && /CN-90/.test(await railTitle(page)), 'the notice did not open in the right rail'); await back(page);
       await page.click('#v-sys .sy-it[data-id="beta"]'); await page.waitForTimeout(300);
       expect(await current(page) === 'systems/beta', 'the list opened ' + await current(page));
+      const rowsOf = () => page.evaluate(() => [...document.querySelectorAll('#sy-conn tbody tr')].map(r => r.dataset.id).join(','));
+      expect(await rowsOf() === 'alpha,relay', 'Beta Hub partners in area order: ' + await rowsOf());
+      await page.click('#sy-conn .sy-cf button[data-f="out"]'); await page.waitForTimeout(150); expect(await rowsOf() === 'relay', 'Sends shows ' + await rowsOf());
+      await page.click('#sy-top .sy-tiles .cs2-fig[data-k="in"]'); await page.waitForTimeout(300); expect(await rowsOf() === 'alpha', 'the Receives tile shows ' + await rowsOf());
+      const na2 = await page.evaluate(() => [...document.querySelectorAll('#sy-na .na-row')].map(r => r.dataset.kind)[0]); expect(na2 === 'fail', 'a failure that needs Jonna is not first: ' + na2);
+      await page.click('#sy-conn tbody tr[data-id="alpha"] .sy-pn'); await page.waitForTimeout(300); expect(await current(page) === 'systems/alpha', 'the partner name opened ' + await current(page));
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
+      /* nothing open: one calm line, no Needs Attention card and no History card; History shows 5, Show More, then And N Older */
+      const quiet = await open(browser, '#systems/alpha');
+      const q = await quiet.page.evaluate(() => [!!document.querySelector('#sy-na.sy-calm'), !!document.querySelector('.sy-na'), !!document.getElementById('sy-hist'), document.querySelectorAll('#v-sys .sy-main .cs2-card').length]);
+      expect(q.join(',') === 'true,false,false,3', 'a system with nothing open: ' + q);
+      await quiet.page.close();
+      const many = JSON.parse(JSON.stringify(MAP)); many.docs.current.failures = Array.from({ length: 23 }, (_, i) => ({ at: new Date(Date.now() - (i + 30) * 864e5).toISOString(), failed: new Date(Date.now() - (i + 30) * 864e5).toISOString(), system: 'Alpha Desk', workflow: 'Alpha Job ' + i, wf: 'x|' + i, outcome: 'Resolved', cause: 'c' }));
+      const m = await open(browser, '#systems/alpha', { map: many });
+      const hs = () => m.page.evaluate(() => [document.querySelectorAll('#sy-hist .sy-hrow').length, [...document.querySelectorAll('#sy-hist .sy-hft button')].map(b => b.textContent).join('|')]);
+      let x = await hs(); expect(x[0] === 5 && x[1] === 'Show More|And 18 Older, in History', 'History first shows ' + x);
+      for (let i = 0; i < 3; i++) { await m.page.click('#sy-hist .sy-hft button:has-text("Show More")'); await m.page.waitForTimeout(100); }
+      x = await hs(); expect(x[0] === 20 && x[1] === 'And 3 Older, in History', 'after Show More, History shows ' + x);
+      await m.page.click('#sy-hist .sy-hft button:has-text("Older")'); await m.page.waitForTimeout(400);
+      expect(await current(m.page) === 'history' && await m.page.evaluate(() => document.querySelector('#v-hist .tl-bar select').value) === 'alpha', 'And N Older did not open History for the system');
+      expect(!m.errs.length, 'page errors: ' + m.errs.join(' | ')); await m.page.close();
+    });
+    await check('Systems at 390px (CN-209): the connections table stacks per partner, nothing wider than the phone', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      const orig = browser.newPage; browser.newPage = o => ctx.newPage(o && o.viewport ? {} : o);
+      const { page, errs } = await open(browser, '#systems/beta', { map: busyMap() }); browser.newPage = orig;
+      const d = await page.evaluate(() => [getComputedStyle(document.querySelector('#sy-conn tbody tr')).display, getComputedStyle(document.querySelector('#sy-conn thead')).display, document.documentElement.scrollWidth]);
+      expect(d[0] === 'block' && d[1] === 'none' && d[2] <= 392, 'the table does not stack: ' + d);
+      expect(!errs.length, 'page errors: ' + errs.join(' | ')); await ctx.close();
+    });
+    await check('Safety (CN-208): an item the Safety Worker has started is In Progress (Safety Worker, CN-xxx) in What Needs Doing and on the scorecard', async () => {
+      const map = scoreMap(), sw = (n, sys, id, title, status) => ({ n, posted: 'Dec 5, 2026', from: 'Safety Worker', what: 'Approved by Jonna Dec 5, 2026: one To Rock Solid item for ' + sys + ': ' + id + ', ' + title + '.', for: sys, todo: '1. ' + title + ' (' + id + '): made up.', status });
+      map.docs.current.notices.push(sw('CN-903', 'Alpha Desk', 'a3', 'Add a page safety list (Content-Security-Policy)', 'Waiting'), sw('CN-904', 'Beta Hub', 'b2', 'Pretend chore 3', 'Done Dec 5, 2026 (made up)'), sw('CN-905', 'Beta Hub', 'b1', 'Pretend chore 2', 'Waiting'));
+      const { page, errs } = await open(browser, '#safety', { map });
+      const csp = await page.evaluate(() => { const c = document.querySelector('#v-safe .sc-c[data-k="alpha|csp"]'); return c.dataset.lv + ' ' + c.textContent; });
+      expect(csp === 'amber In Progress', 'the scorecard cell is ' + csp);
+      await page.click('#v-safe .sc-c[data-k="alpha|csp"]'); await page.waitForTimeout(300);
+      expect(/In Progress \(Safety Worker, CN-903\)/.test(await page.evaluate(() => document.getElementById('xr-b').textContent)), 'the rail does not say the Safety Worker started it'); await back(page);
+      await page.selectOption('#v-safe .wd-pg select', '20'); await page.waitForTimeout(200);
+      const rows = await page.evaluate(() => [...document.querySelectorAll('#v-safe .wd-row[data-sw]')].map(r => r.querySelector('b').textContent + '=' + r.dataset.sw + '=' + r.querySelector('.cs2-tag.sw').textContent));
+      expect(JSON.stringify(rows) === JSON.stringify(['Add a page safety list (Content-Security-Policy)=CN-903=In Progress (Safety Worker, CN-903)', 'Pretend chore 2=CN-905=In Progress (Safety Worker, CN-905)']), 'started items: ' + JSON.stringify(rows));
+      expect(!errs.length, 'page errors: ' + errs.join(' | ')); await page.close();
+    });
+    await check('Who Keeps the Systems Updated (CN-208, CN-211): the Safety Worker is the fifth part, MISMO Money by pull request, never the website or Jonna’s, Perry’s or MBA IT’s items', async () => {
+      const { page, errs } = await open(browser, '#who');
+      const w = await page.evaluate(() => document.getElementById('v-who').textContent.replace(/\s+/g, ' '));
+      expect(/Five parts/.test(w) && /Safety Worker/.test(w) && /MISMO Money is covered too/.test(w) && /pull request/.test(w) && /check passes/.test(w) && /never touches the website/.test(w) && /Jonna, Perry or MBA IT/.test(w) && /Morning Summary/.test(w), 'the page does not describe the Safety Worker: ' + w.slice(0, 200));
+      expect(!errs.length, 'page errors: ' + errs.join(' | ')); await page.close();
+    });
+    await check('At a Glance (CN-212): the menu, kicker, phone tab and search say At a Glance; #at-a-glance is its address and #today still opens it', async () => {
+      for (const h of ['#today', '#at-a-glance']) { const { page, errs } = await open(browser, h);
+        expect(await current(page) === 'today' && await page.evaluate(() => location.hash) === '#at-a-glance', h + ' opened ' + await current(page) + ' at ' + await page.evaluate(() => location.hash));
+        const words = await page.evaluate(() => [document.querySelector('#nav button[data-hq="today"]').textContent.trim(), document.querySelector('#v-today .cs2-k').textContent, document.getElementById('v-today').getAttribute('aria-label')].join('|'));
+        expect(words === 'At a Glance|At a Glance|At a Glance', 'the names are ' + words);
+        expect(!errs.length, 'page errors: ' + errs.join(' | ')); await page.close(); }
+      const { page } = await open(browser);
+      await go(page, 'today'); expect(await page.evaluate(() => location.hash) === '#at-a-glance', 'the menu button went to ' + await page.evaluate(() => location.hash));
+      await page.fill('#rail-q', 'today'); await page.waitForTimeout(400);
+      const hits = await page.evaluate(() => document.getElementById('rail-hits').textContent);
+      expect(/At a Glance/.test(hits) && !/Today/.test(hits), 'searching today finds ' + hits);
+      expect(!/\bToday\b/.test(await page.evaluate(() => document.getElementById('v-help').textContent.replace(/it was called Today, and old links to Today open it/, ''))), 'Help still calls it Today');
+      await page.close();
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      const orig = browser.newPage; browser.newPage = o => ctx.newPage(o && o.viewport ? {} : o);
+      const ph = await open(browser, ''); browser.newPage = orig;
+      const tabs = await ph.page.evaluate(() => [...document.querySelectorAll('#mtab button span')].map(s => s.textContent).join('|'));
+      expect(tabs === 'Map|At a Glance|Systems|Work|Safety|More', 'the phone tabs are ' + tabs); await ctx.close();
     });
     await check('Safety: the Readiness Scorecard, a row per system and a cell per item, each opening in the right rail; What Needs Doing by who, 10 a page (CN-200)', async () => {
       const { page, errs } = await open(browser, '#safety', { map: scoreMap() });
