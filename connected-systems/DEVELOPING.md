@@ -13,7 +13,7 @@ Connected Systems page, and so that giving someone access never affects or opens
 
 Left menu: **Overview** (the hero numbers and the System Map), then one page per section Team HQ's page has
 (**Follow the Work**, **Security**, **What Changed**, **On Its Own**, then **To Rock Solid**, **Change Notices**,
-**Failures**, **Coverage** when the record has them), and **Help**. Search finds systems, stories and sections. The
+**Failures**, **Coverage** when the record has them), **Who Keeps the Systems Updated** (CN-190) and **Help**. Search finds systems, stories and sections. The
 foot of the menu shows **As Of** (the record's asOf date) and Dark Mode. Jonna and Vanessa (and any Team HQ admin)
 see **Edit in Team HQ**, which opens /team-hq/?page=systems.
 
@@ -111,6 +111,11 @@ a few calls a run when nothing changed) was left as it is. Checks: `check.mjs` l
 `tests/back.cjs` forces a 429 (one read during the pause, the waiting line, then the page loads on its own) and counts
 reads on focus and on showing the tab.
 
+Relay Requests (CN-181) are read through `__S.readBytes`, which Team HQ's systems.js calls as soon as it draws. Since
+CN-188 (Dec 5, 2026) `readBytes` holds every call until the **Relay Requests** page is first opened (`rrGo()` in
+`show()`), so opening the page reads the relay once, as CN-117 requires; what people see is the same. Don't loosen the
+two CN-117 browser checks; if Team HQ's drawing starts reading anything else on its own, hold it the same way.
+
 ## No Pop-Ups About Background Problems (CN-120, Nov 30, 2026)
 
 Jonna's rule for every MISMO tool: no pop-up, banner or toast tells staff about a problem in the background (a flow, a
@@ -129,4 +134,17 @@ a background-problem banner here; if the page ever needs to report one, it goes 
 - Full-screen map (`html.mapmode`, `.cs-grid.mm-on`): opens on its own when a phone turns sideways on Overview (not again until it is turned upright, if you leave it), or from Full Screen. The map is fitted with a width on `.cs-mapin`; pinch, drag and double-tap set a CSS transform on it. A drag never counts as a tap on a box. The panel (a box's story) becomes a side drawer, or a bottom sheet upright. Both the sheet and the full-screen map are MismoBack layers.
 - The masthead stays the shared phone size (CN-053); only the Edit in Team HQ button is hidden on a phone.
 - The defs slice is now found by its opening line, like the CSS and the rail script, because the Accounting Desk's lines above it move.
+
+## Failures Intro and Who Keeps the Systems Updated (CN-183, CN-190, Dec 5, 2026)
+
+- **Failures intro (CN-183):** the words are Team HQ's (CN-182): "Every 30 minutes the Failure Watcher looks at failed
+  jobs, Power Automate flows and every system's own health check. …" They come from Team HQ's systems.js; until its
+  CN-182 is live, `touch()` swaps the old intro ("reruns or fixes it, and you get one email") for them, and does nothing
+  once Team HQ's own words arrive. The counts and cards are Team HQ's drawing and the record, unchanged.
+- **Who Keeps the Systems Updated (CN-190):** its own page (`#v-who`, key `who`, `#who` in the address), next to Help:
+  the System-Wide Editor entry (Jonna's chat for work across several systems; owner Jonna), then the four parts
+  (System-Wide Editor, Change Notices, Failure Watcher, Perry's and Vanessa's Claudes) in plain words. `touch()` (run
+  on every change to the drawing) adds a "Who keeps the systems updated →" link to the panel of the Change Notices,
+  Failure Watcher and System-Wide Editor boxes. The System-Wide Editor box itself comes from the Connections Map
+  through Team HQ's record (asked for in the map changes); until then the entry is on this page.
 

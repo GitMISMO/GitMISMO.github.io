@@ -57,6 +57,7 @@ ICONS={
  'What Changed':I('<path d="M4 8h13l-3-3M20 16H7l3 3"/>'),
  'On Its Own':I('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
  'Relay Requests':I('<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01M11 7h6M11 17h6"/>'),
+ 'who':I('<path d="M20 11a8 8 0 00-14.6-4.5M4 4v3h3"/><path d="M4 13a8 8 0 0014.6 4.5M20 20v-3h-3"/><circle cx="12" cy="12" r="2.2"/>'),
  'help':I('<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 014.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 17.2v.1"/>'),
 }
 import json
@@ -110,6 +111,10 @@ main{max-width:1360px;margin:0 auto;padding:22px 26px 48px}
 #csw.sec .cs > section.cs-band:not([hidden]){margin-top:0}
 .help{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:22px 26px;max-width:860px;line-height:1.55}
 .help h1{margin:0 0 4px;font-size:24px}.help h2{font-size:16px;margin:20px 0 4px}.help p,.help li{color:var(--ink-2);font-size:14px}.help ul{padding-left:20px;margin:6px 0}
+.who-card{border:1px solid var(--border);border-left:4px solid var(--sky,#74bfeb);border-radius:8px;padding:12px 16px;margin:10px 0 4px}
+.who-card h3{margin:0 0 4px;font-size:15px}.who-card p{margin:4px 0}
+.cs-who{all:unset;box-sizing:border-box;cursor:pointer;display:inline-block;margin-top:10px;font-size:13px;font-weight:600;color:var(--link,#2477b8)}
+.cs-who:hover{text-decoration:underline}.cs-who:focus-visible{outline:2px solid var(--sky,#74bfeb);outline-offset:2px}
 .help .k{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);font-weight:700}
 .vstamp{margin-top:22px;font-size:11.5px;color:var(--ink-3)}
 
@@ -249,6 +254,7 @@ __DEFS__
   </div>
   <nav aria-label="Connected Systems" id="nav">
     <button type="button" data-hq="overview" aria-current="page" title="Overview">__I_overview__<span>Overview</span></button>
+    <button type="button" data-hq="who" title="Who Keeps the Systems Updated">__I_who__<span>Who Keeps the Systems Updated</span></button>
     <button type="button" data-hq="help" title="Help">__I_help__<span>Help</span></button>
   </nav>
   <div class="mast-right">
@@ -264,6 +270,26 @@ __DEFS__
 
 <main>
   <section class="view" id="v-map"><div id="csw" class="ov"><div class="msg"><b>Opening Connected Systems…</b>Reading the latest map.</div></div></section>
+  <section class="view" id="v-who" hidden>
+    <div class="help">
+      <div class="k">Change Notices, System-Wide Editor and Failure Watcher</div>
+      <h1>Who Keeps the Systems Updated</h1>
+      <p>Four parts keep MISMO’s systems up to date and working, so Jonna isn’t the go-between.</p>
+      <div class="who-card" id="who-swe">
+        <h3>System-Wide Editor</h3>
+        <p>Jonna’s own chat for work that spans several systems. It makes changes across systems, posts the Change Notices for them, looks after the save relay and its IT requests, and keeps the Connections Map current.</p>
+        <p><b>Owner:</b> Jonna</p>
+      </div>
+      <h2>System-Wide Editor</h2>
+      <p>Jonna’s chat. It makes changes that cross several systems and posts a Change Notice for each system that has a part to do.</p>
+      <h2>Change Notices</h2>
+      <p>The moment a notice is posted, each of Jonna’s systems makes its part in GitHub, checks it and goes live, usually in 5 to 30 minutes. A notice for every system takes 2 to 3 hours, three systems at a time. MISMO Money and the website wait for Jonna. The list shows on Connected Systems (the Change Notices page) within a minute or two.</p>
+      <h2>Failure Watcher</h2>
+      <p>Every 30 minutes it looks into failed jobs and health checks, fixes what is routine, and emails Jonna only when she has to decide or do something. Anything it couldn’t check, it tries again before asking her.</p>
+      <h2>Perry’s and Vanessa’s Claudes</h2>
+      <p>Their own chats for their own systems. They read the same list of notices: Perry through a GitHub issue for each notice, Vanessa when she starts a session.</p>
+    </div>
+  </section>
   <section class="view" id="v-help" hidden>
     <div class="help">
       <div class="k">Help</div>
@@ -276,6 +302,7 @@ __DEFS__
         <li><b>Security</b>: each layer that protects the data, and where it lives.</li>
         <li><b>What Changed</b>: what each system replaced.</li>
         <li><b>On Its Own</b>: the jobs that run on a schedule or the moment something changes.</li>
+        <li><b>Who Keeps the Systems Updated</b>: the System-Wide Editor, Change Notices, the Failure Watcher and Perry’s and Vanessa’s Claudes, and how they fit together. The Change Notices, Failure Watcher and System-Wide Editor boxes on the map link to it too.</li>
         <li>The other pages show what’s still being finished on each system, the notices systems send each other when something changes, any jobs that failed, and who keeps each system running.</li>
       </ul>
       <h2>On a Phone</h2>
@@ -376,7 +403,12 @@ __DEFS__
     onSnapshot: function(ok){ subs.push(ok); if (lastData) ok(snap(lastData)); return function(){}; },
     doc: function(){ return { set: function(){ return Promise.reject(new Error('Connected Systems is view only here.')); } }; } }; } } };
   /* Relay Requests (CN-181, Dec 5, 2026): the copy job brings data/relay-requests/ over too; read it as bytes */
+  /* CN-188 (Dec 5, 2026): Team HQ's drawing asks for them as soon as it draws, which made opening the page read the relay
+     twice (CN-117 allows one). They are held here until the Relay Requests page is first opened, then read. */
+  var RR_OPEN = false, RR_WAIT = [];
+  function rrGo(){ if (RR_OPEN) return; RR_OPEN = true; RR_WAIT.splice(0).forEach(function(f){ f(); }); }
   window.__S.readBytes = function(path){
+    if (!RR_OPEN) return new Promise(function(ok){ RR_WAIT.push(ok); }).then(function(){ return window.__S.readBytes(path); });
     if (Date.now() < RL_UNTIL) return Promise.reject(rlError());
     var rs = window.ResourcesSession, t = rs && rs.token();
     return fetch(RELAY + '/' + KEY + '/file/' + String(path).split('/').map(encodeURIComponent).join('/'), { headers: { Authorization: 'Bearer ' + t }, cache: 'no-store' }).then(function(r){
@@ -398,6 +430,7 @@ __DEFS__
     nav.textContent = '';
     nav.appendChild(btnFor('overview', 'Overview'));
     order.forEach(function(l){ nav.appendChild(btnFor('s:' + l, l)); });
+    nav.appendChild(btnFor('who', 'Who Keeps the Systems Updated'));
     nav.appendChild(btnFor('help', 'Help'));
     if (page.indexOf('s:') === 0 && L.indexOf(page.slice(2)) < 0) page = 'overview';
     mark();
@@ -409,14 +442,15 @@ __DEFS__
     if (sec) { var b = wrap.querySelector('.cs-nav button[data-tab="' + page.slice(2).replace(/"/g, '') + '"]'); if (b && b.getAttribute('aria-selected') !== 'true') b.click(); }
   }
   function show(k, keepScroll){
-    page = k; mark();
-    document.getElementById('v-map').hidden = k === 'help'; document.getElementById('v-help').hidden = k !== 'help';
-    if (k !== 'help') apply();
-    try { history.replaceState(null, '', k === 'overview' ? location.pathname : '#' + encodeURIComponent(k === 'help' ? 'help' : k.slice(2))); } catch (e) {}
+    page = k; mark(); var own = k === 'help' || k === 'who';
+    document.getElementById('v-map').hidden = own; document.getElementById('v-help').hidden = k !== 'help'; document.getElementById('v-who').hidden = k !== 'who';
+    if (k === 's:Relay Requests') rrGo();
+    if (!own) apply();
+    try { history.replaceState(null, '', k === 'overview' ? location.pathname : '#' + encodeURIComponent(own ? k : k.slice(2))); } catch (e) {}
     if (!keepScroll) window.scrollTo(0, 0);
     if (window.matchMedia('(max-width:900px)').matches && window.__rail) window.__rail.hide();
   }
-  function fromHash(){ var h = decodeURIComponent(location.hash.slice(1)); if (!h) return 'overview'; if (h === 'help') return 'help'; return 's:' + h; }
+  function fromHash(){ var h = decodeURIComponent(location.hash.slice(1)); if (!h) return 'overview'; if (h === 'help' || h === 'who') return h; return 's:' + h; }
 
   /* ---------- search: systems and stories ---------- */
   window.__deskFind = function(t, push, go){
@@ -427,6 +461,20 @@ __DEFS__
       push('Stories', j.title || j.name, 'Follow the Work', function(){ show('s:Follow the Work'); }); });
     sections().forEach(function(l){ if (l.toLowerCase().indexOf(t) >= 0) push('Sections', l, '', function(){ show('s:' + l); }); });
   };
+
+  /* CN-183 (Dec 5, 2026): the Failures intro in the same words as Team HQ's (CN-182). Team HQ's drawing brings them once
+     its CN-182 is live; until then the old intro is swapped for them here (only that exact old wording is touched).
+     CN-190: the Change Notices, Failure Watcher and System-Wide Editor boxes link to Who Keeps the Systems Updated. */
+  var FAIL_OLD = /reruns or fixes it, and you get one email/;
+  var FAIL_NEW = 'Every 30 minutes the Failure Watcher looks at failed jobs, Power Automate flows and every system’s own health check. It fixes what is routine on its own and emails you only when something needs your approval, in plain words, and you can reply yes to approve. Everything else is in your Morning Summary each day.';
+  var WHO_BOXES = ['Change Notices', 'Failure Watcher', 'System-Wide Editor'];
+  function touch(){
+    [].forEach.call(wrap.querySelectorAll('section.cs-band > .cs-sh p'), function(p){ if (FAIL_OLD.test(p.textContent)) p.textContent = FAIL_NEW; });
+    var pn = wrap.querySelector('.cs-panel'), h3 = pn && pn.querySelector('.cs-ph h3'), pb = pn && pn.querySelector('.cs-pb');
+    if (!h3 || !pb || WHO_BOXES.indexOf(h3.textContent.trim()) < 0 || pb.querySelector('.cs-who')) return;
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'cs-who'; b.textContent = 'Who keeps the systems updated →';
+    b.addEventListener('click', function(){ show('who'); }); pb.appendChild(b);
+  }
 
   function boot(){
     var rs = window.ResourcesSession;
@@ -440,7 +488,8 @@ __DEFS__
       var s = document.createElement('script'); s.src = '/team-hq/src/systems.js?v=' + BUILD + '-' + Math.floor(Date.now() / 36e5);
       s.onload = function(){ var CS = window.__hqSystems; if (!CS) { msg('Connected Systems Couldn’t Load', 'Reload the page to try again.'); return; }
         wrap.textContent = ''; wrap.appendChild(CS.page());
-        CS.onChange(function(){ buildNav(); if (page !== 'help') apply(); });
+        CS.onChange(function(){ buildNav(); if (page !== 'help' && page !== 'who') apply(); });
+        touch(); new MutationObserver(touch).observe(wrap, { childList: true, subtree: true });
         buildNav(); show(fromHash(), true);
         setInterval(tick, 60000); };
       s.onerror = function(){ msg('Connected Systems Couldn’t Load', 'Check your connection, then reload the page.'); };
@@ -453,7 +502,7 @@ __DEFS__
       msg('Connected Systems Couldn’t Load', 'The map didn’t open this time. Reload the page to try again.');
     });
   }
-  document.getElementById('nav').addEventListener('click', function(e){ var b = e.target.closest('button[data-hq]'); if (b && !b.onclick && (b.dataset.hq === 'overview' || b.dataset.hq === 'help') && !built) show(b.dataset.hq); });
+  document.getElementById('nav').addEventListener('click', function(e){ var b = e.target.closest('button[data-hq]'); if (b && !b.onclick && (b.dataset.hq === 'overview' || b.dataset.hq === 'help' || b.dataset.hq === 'who') && !built) show(b.dataset.hq); });
   window.addEventListener('hashchange', function(){ var k = fromHash(); if (k !== page) show(k); });
   /* a story played from Follow the Work plays on the System Map, so go to the map to watch it (Jonna, Nov 24, 2026) */
   wrap.addEventListener('click', function(e){
@@ -667,6 +716,6 @@ __RAIL__
 '''
 import sys, datetime
 build=sys.argv[1] if len(sys.argv)>1 else datetime.datetime.utcnow().strftime('%Y%m%d-%H%M')
-out=page.replace('__ICONS__',json.dumps(ICONS)).replace('__META__',head_meta).replace('__CSS__',css_shell).replace('__DEFS__',defs).replace('__RAIL__',rail_js).replace('__BUILD__',build).replace('__ICONS__',json.dumps(ICONS)).replace('__I_overview__',ICONS['overview']).replace('__I_help__',ICONS['help'])
+out=page.replace('__ICONS__',json.dumps(ICONS)).replace('__META__',head_meta).replace('__CSS__',css_shell).replace('__DEFS__',defs).replace('__RAIL__',rail_js).replace('__BUILD__',build).replace('__ICONS__',json.dumps(ICONS)).replace('__I_overview__',ICONS['overview']).replace('__I_help__',ICONS['help']).replace('__I_who__',ICONS['who'])
 open(sys.argv[2] if len(sys.argv)>2 else __import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'..','index.html'),'w').write(out)
 print('built',build,len(out))
