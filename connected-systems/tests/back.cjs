@@ -1,5 +1,6 @@
-// Connected Systems browser checks: the browser's Back button (CN-033, Jonna, Nov 25, 2026), and the five sections
-// (CN-194, Dec 5, 2026): Today, the three map views, Systems, Safety and History's search, old addresses and a 390px phone.
+// Connected Systems browser checks: the browser's Back button (CN-033, Jonna, Nov 25, 2026), the sections (CN-194, Dec 5,
+// 2026): Today, the three map views, Systems, old addresses and a 390px phone, and CN-200 (Dec 5, 2026): the hero on the
+// Map, Safety's Readiness Scorecard and What Needs Doing, and History's timeline, each opening in the right rail.
 // Opens the page in a headless browser with a pretend sign-in and a pretend relay that hands over a small made-up map
 // (sample-map.json; never the real one). The shared Back helper (/assets/back.js) and Team HQ's drawing code
 // (/team-hq/src/systems.js) are loaded from their live copies on resources.mismo.org, as the real page loads them.
@@ -48,6 +49,7 @@ async function open(browser, hash, opts) {
       /* opts.limit: answer the first N reads with GitHub's hourly limit (CN-117), resetting opts.resetMs from now */
       if (relay.calls <= (opts.limit || 0)) return r.fulfill({ status: 429, contentType: 'application/json',
         body: JSON.stringify({ error: 'RATE_LIMITED', message: 'API rate limit exceeded', resetAt: new Date(relay.t0 + (opts.resetMs || 4000)).toISOString() }) });
+      if (u.includes('relay-requests')) { relay.rr = (relay.rr || 0) + 1; return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: Buffer.from(JSON.stringify({ requests: opts.rr || [] })).toString('base64') }) }); }
       return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: Buffer.from(JSON.stringify(opts.map || MAP)).toString('base64') }) });
     }
     if (u.startsWith('http://cs.test')) return r.fulfill({ status: 404, body: '' });
@@ -59,12 +61,13 @@ async function open(browser, hash, opts) {
   await page.waitForTimeout(900); // back.js settles on the opening page
   return { page, errs, relay };
 }
-/* CN-194: a page is a key (today, map, map/focus, map/flows, systems/<id>, work, safety/<tab>) */
+/* CN-194, CN-200: a page is a key (map, map/focus, map/flows, today, systems/<id>, work, safety, history) */
 const current = page => page.evaluate(() => window.__cs.page());
 const panelOpen = page => page.evaluate(() => { const p = document.querySelector('#csw .cs-panel'); return !!p && !p.classList.contains('is-intro') && !p.parentNode.classList.contains('solo'); });
 const helpOpen = page => page.evaluate(() => !document.getElementById('hdrawer').hidden);
 const go = async (page, k) => { await page.click('#nav button[data-hq="' + k + '"]'); await page.waitForTimeout(400); };
-const tab = async (page, t) => { await page.click('#safebar button[data-t="' + t + '"]'); await page.waitForTimeout(400); };
+const railOpen = page => page.evaluate(() => !document.getElementById('xrail').hidden);
+const railTitle = page => page.evaluate(() => document.getElementById('xr-h').textContent);
 const view = async (page, v) => { await page.click('#mapbar button[data-mv="' + v + '"]'); await page.waitForTimeout(500); };
 const back = async page => { await page.evaluate(() => history.back()); await page.waitForTimeout(700); };
 const forward = async page => { await page.evaluate(() => history.forward()); await page.waitForTimeout(700); };
@@ -82,6 +85,21 @@ function busyMap() {
   return map;
 }
 
+/* CN-200: a made-up map for the scorecard and timeline: Alpha Desk has a missing safety list, a scan under way, a done
+   guide and a key due within 60 days; Beta Hub has nothing open on its safety items but 12 tasks for its Claude */
+function scoreMap() {
+  const map = busyMap(), c = map.docs.current, soon = new Date(Date.now() + 20 * 864e5), fmt = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  c.todos = [{ sys: 'alpha', items: [{ id: 'a1', t: 'Pretend task for you', d: 'Made up.', who: 'You', kind: 'Testing' },
+    { id: 'a2', t: 'Renew its pretend key before ' + fmt(soon), who: 'You', kind: 'Security' },
+    { id: 'a3', t: 'Add a page safety list (Content-Security-Policy)', who: 'claude', kind: 'Safety net' },
+    { id: 'a4', t: 'Add an automatic accessibility scan to its browser tests', d: 'Started; in progress.', who: 'claude', kind: 'Safety net' },
+    { id: 'a5', t: 'Write a full how-it-works guide', who: 'claude', kind: 'Safety net', done: true },
+    { id: 'a6', t: 'Renew its other pretend key before Jan 5, 2099', who: 'You', kind: 'Security' }] },
+    { sys: 'beta', items: Array.from({ length: 12 }, (_, i) => ({ id: 'b' + i, t: 'Pretend chore ' + (i + 1), who: 'claude', kind: 'Speed' })) }];
+  c.progress = [{ id: 'p1', sys: 'alpha', on: '2026-11-01', t: 'Alpha Desk did a pretend thing', src: 'Made up' }];
+  return map;
+}
+
 (async () => {
   const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
   try {
@@ -90,11 +108,11 @@ function busyMap() {
       expect(await current(page) === 'map', 'it did not open on the Map but on ' + await current(page)); /* CN-196 */
       expect(await page.evaluate(() => document.querySelector('#nav button[data-hq]').dataset.hq) === 'map', 'Map is not first in the menu (CN-196)');
       expect(await page.evaluate(() => (document.querySelector('#mapbar button[aria-pressed="true"]') || {}).textContent) === 'Full Map', 'the Map did not open on the Full Map (CN-196)');
-      await go(page, 'today'); await go(page, 'map'); await view(page, 'map/focus'); await go(page, 'safety'); await tab(page, 'What Changed');
+      await go(page, 'today'); await go(page, 'map'); await view(page, 'map/focus'); await go(page, 'safety'); await go(page, 'history');
       await go(page, 'help'); expect(await helpOpen(page), 'Help did not open as a panel');
-      expect(await current(page) === 'safety/What Changed', 'Help changed the page underneath to ' + await current(page));
-      await back(page); expect(!(await helpOpen(page)), 'Back did not close Help'); expect(await current(page) === 'safety/What Changed', 'closing Help left the page: ' + await current(page));
-      await back(page); expect(await current(page) === 'safety/Security', 'Back from a tab went to ' + await current(page));
+      expect(await current(page) === 'history', 'Help changed the page underneath to ' + await current(page));
+      await back(page); expect(!(await helpOpen(page)), 'Back did not close Help'); expect(await current(page) === 'history', 'closing Help left the page: ' + await current(page));
+      await back(page); expect(await current(page) === 'safety', 'Back from History went to ' + await current(page));
       await back(page); expect(await current(page) === 'map/focus', 'Back went to ' + await current(page));
       await back(page); expect(await current(page) === 'map', 'Back went to ' + await current(page));
       await forward(page); expect(await current(page) === 'map/focus', 'Forward went to ' + await current(page));
@@ -108,7 +126,7 @@ function busyMap() {
       await back(page);
       expect(!(await panelOpen(page)), 'Back did not close the panel');
       expect(await current(page) === 'map', 'Back left the map while closing the panel (went to ' + await current(page) + ')');
-      await back(page); expect(await current(page) === 'safety/Security', 'the next Back went to ' + await current(page));
+      await back(page); expect(await current(page) === 'safety', 'the next Back went to ' + await current(page));
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
     });
@@ -118,30 +136,33 @@ function busyMap() {
       await pickSystem(page, 'Alpha Desk'); expect(await panelOpen(page), 'selecting a system did not open its panel');
       await page.click('#csw .cs-panel .cs-ph > button.x'); await page.waitForTimeout(500);
       expect(!(await panelOpen(page)), 'the × did not close the panel');
-      await back(page); expect(await current(page) === 'safety/Security', 'Back after the × went to ' + await current(page));
+      await back(page); expect(await current(page) === 'safety', 'Back after the × went to ' + await current(page));
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
     });
-    await check('The headline numbers sit at the top of Safety and History, and Back closes the list under one', async () => {
+    await check('The hero tops the Map, above Full Map, Focus Map and Where Work Flows, and Back closes the list under a number (CN-200)', async () => {
       const { page, errs } = await open(browser);
-      await go(page, 'map'); await go(page, 'safety');
       const order = await page.evaluate(() => { const h = document.querySelector('#csw .cs > .cs-hero'); return !!h && h.offsetHeight > 0 && h.nextElementSibling && h.nextElementSibling.id; });
-      expect(order === 'safebar', 'the headline numbers are not right above the tabs (' + order + ')');
+      expect(order === 'mapbar', 'the view switch is not right under the hero (' + order + ')');
       await page.click('#csw .cs-stat[data-k="apps"]'); await page.waitForTimeout(400);
       const shown = () => page.evaluate(() => !document.querySelector('#csw .cs-drill').hidden);
       expect(await shown(), 'the headline number did not open its list');
       await back(page); expect(!(await shown()), 'Back did not close the list');
-      expect(await current(page) === 'safety/Security', 'Back left Safety and History while closing the list');
-      const elsewhere = await page.evaluate(() => { window.__cs.show('map'); return document.querySelector('#csw .cs-hero').offsetHeight; });
-      expect(elsewhere === 0, 'the headline numbers still show on the Full Map');
+      expect(await current(page) === 'map', 'Back left the Map while closing the list');
+      for (const v of ['map/focus', 'map/flows']) { await view(page, v);
+        const st = await page.evaluate(() => ({ hero: document.querySelector('#csw .cs-hero').offsetHeight, bar: document.getElementById('mapbar').offsetHeight, grid: document.querySelector('#csw .cs-mapwrap').offsetHeight, focus: document.getElementById('v-focus').offsetHeight }));
+        expect(st.hero > 0 && st.bar > 0 && st.grid === 0 && st.focus > 0, v + ': hero, switch and view not as expected ' + JSON.stringify(st)); }
+      for (const k of ['work', 'safety', 'history']) { await page.evaluate(k => window.__cs.show(k), k); await page.waitForTimeout(200);
+        expect(await page.evaluate(() => document.querySelector('#csw .cs-hero').offsetHeight) === 0, 'the hero shows on ' + k); }
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
     });
     await check('Old addresses open the section and tab they moved to (CN-194)', async () => {
-      const want = [['', 'map'], ['#today', 'today'], ['#overview', 'map'], ['#Security', 'safety/Security'], ['#Follow%20the%20Work', 'work'], ['#What%20Changed', 'safety/What Changed'], ['#On%20Its%20Own', 'safety/On Its Own'], ['#map/flows', 'map/flows'], ['#systems/beta', 'systems/beta']];
-      for (const [h, k] of want) { const { page, errs } = await open(browser, h);
+      const want = [['', 'map'], ['#today', 'today'], ['#overview', 'map'], ['#Security', 'safety'], ['#Coverage', 'safety'], ['#To%20Rock%20Solid', 'safety'], ['#Follow%20the%20Work', 'work'], ['#On%20Its%20Own', 'safety'],
+        ['#What%20Changed', 'history', 'chg'], ['#Change%20Notices', 'history', 'cn'], ['#safety/Failures', 'history', 'fail'], ['#Relay%20Requests', 'history', 'rr'], ['#Safety%20and%20History', 'safety'], ['#history', 'history', 'all'], ['#map/flows', 'map/flows'], ['#systems/beta', 'systems/beta']];
+      for (const [h, k, kind] of want) { const { page, errs } = await open(browser, h);
         expect(await current(page) === k, h + ' opened ' + await current(page));
-        if (k.indexOf('safety/') === 0) { const shown = await page.evaluate(t => { const b = document.querySelector('#safebar button[aria-selected="true"]'); return b && b.dataset.t; }, k); expect(shown === k.slice(7), h + ' shows the tab ' + shown); }
+        if (kind) { const on = await page.evaluate(() => { const b = document.querySelector('#v-hist .tl-bar button[aria-pressed="true"]'); return b && b.dataset.k; }); expect(on === kind, h + ' shows ' + on + ' instead of ' + kind); }
         expect(!errs.length, 'page errors: ' + errs.join(' | ')); await page.close(); }
       for (const [h, t] of [['#help', 'help'], ['#who', 'who']]) { const { page } = await open(browser, h);
         expect(await helpOpen(page), h + ' did not open the Help panel');
@@ -156,8 +177,12 @@ function busyMap() {
       const lights = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#v-today .hs-l')].map(b => [b.dataset.id, b.className.split(' ')[1]])));
       expect(lights.beta === 'red' && lights.alpha === 'amber' && lights.relay === 'green', 'the lights say ' + JSON.stringify(lights));
       await page.click('#v-today .ny-row.cn .cs2-btn'); await page.waitForTimeout(500);
-      expect(await current(page) === 'safety/Change Notices', 'the notice opened ' + await current(page));
-      await go(page, 'today'); await page.click('#v-today .hs-l[data-id="beta"]'); await page.waitForTimeout(300);
+      expect(await current(page) === 'history', 'the notice opened ' + await current(page));
+      expect(await railOpen(page) && /CN-901/.test(await railTitle(page)), 'the notice did not open in the right rail: ' + await railTitle(page));
+      await back(page); expect(!(await railOpen(page)) && await current(page) === 'history', 'Back did not close the right rail first');
+      await go(page, 'today'); await page.click('#v-today .ny-row.todo .cs2-btn'); await page.waitForTimeout(400);
+      expect(await current(page) === 'safety' && await railTitle(page) === 'Pretend task for you', 'the To Rock Solid item opened ' + await current(page) + ' / ' + await railTitle(page));
+      await back(page); await go(page, 'today'); await page.click('#v-today .hs-l[data-id="beta"]'); await page.waitForTimeout(300);
       expect(await current(page) === 'systems/beta', 'the light opened ' + await current(page));
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
@@ -199,13 +224,51 @@ function busyMap() {
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
     });
-    await check('Safety and History: one search across every tab', async () => {
-      const { page, errs } = await open(browser, '#Security');
-      await page.fill('#safebar input', 'no more copying'); await page.waitForTimeout(400);
-      const hits = await page.evaluate(() => [...document.querySelectorAll('#safebar .sb-hit small')].map(s => s.textContent));
-      expect(hits.indexOf('What Changed') >= 0, 'the search did not find What Changed: ' + JSON.stringify(hits));
-      await page.click('#safebar .sb-hit'); await page.waitForTimeout(400);
-      expect(await current(page) === 'safety/What Changed', 'the result opened ' + await current(page));
+    await check('Safety: the Readiness Scorecard, a row per system and a cell per item, each opening in the right rail; What Needs Doing by who, 10 a page (CN-200)', async () => {
+      const { page, errs } = await open(browser, '#safety', { map: scoreMap() });
+      const cells = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#v-safe tr[data-id="alpha"] .sc-c')].map(c => [c.dataset.k.split('|')[1], c.dataset.lv + ' ' + c.textContent])));
+      expect(cells.csp === 'red Missing' && cells.a11y === 'amber In Progress' && cells.guide === 'green In Place' && /^amber /.test(cells.keys) && Object.keys(cells).length === 10, 'Alpha Desk cells: ' + JSON.stringify(cells));
+      const head = await page.evaluate(() => [...document.querySelectorAll('#v-safe .sc-t thead th')].map(t => t.textContent).join('|'));
+      expect(head === 'System|Ready|Sign-In Roles|Safety List|Checks Before Live|Automatic Tests|Guide|Change Log|Accessibility Scan|Copy Outside GitHub|Keys Valid Until|Who Can Step In', 'the columns are ' + head);
+      const pct = await page.evaluate(() => [document.querySelector('#v-safe tr[data-id="alpha"] .sc-pct').textContent, document.querySelector('#v-safe tr[data-id="beta"] .sc-pct').textContent, document.querySelector('#sc-figs .cs2-fig b').textContent]);
+      expect(pct.join(' ') === '80% 100% 90%', 'the percentages are ' + pct.join(' '));
+      const rowsOrder = await page.evaluate(() => [...document.querySelectorAll('#v-safe tbody tr[data-id]')].map(r => r.dataset.id).join(','));
+      expect(rowsOrder === 'alpha,beta', 'the rows are ' + rowsOrder);
+      await page.click('#v-safe .sc-c[data-k="alpha|csp"]'); await page.waitForTimeout(300);
+      expect(await railOpen(page) && await railTitle(page) === 'Page Safety List', 'the cell did not open its item: ' + await railTitle(page));
+      expect(/Add a page safety list/.test(await page.evaluate(() => document.getElementById('xr-b').textContent)), 'the rail does not show the open item');
+      await back(page); expect(!(await railOpen(page)) && await current(page) === 'safety', 'Back did not close the rail and stay on Safety');
+      const groups = await page.evaluate(() => [...document.querySelectorAll('#v-safe .wd-g')].map(g => g.firstChild.textContent));
+      expect(groups.join('|') === 'Jonna|Alpha Desk’s Claude|Beta Hub’s Claude', 'What Needs Doing groups: ' + groups.join('|'));
+      const n = () => page.evaluate(() => [document.querySelectorAll('#v-safe .wd-row').length, document.querySelector('#v-safe .wd-pn').textContent]);
+      let x = await n(); expect(x[0] === 10 && x[1] === 'Page 1 of 2', 'first page: ' + x);
+      await page.selectOption('#v-safe .wd-pg select', '5'); await page.waitForTimeout(200); x = await n(); expect(x[0] === 5 && x[1] === 'Page 1 of 4', 'five a page: ' + x);
+      await page.click('#v-safe .wd-pg button:has-text("Next")'); await page.waitForTimeout(200); x = await n(); expect(x[1] === 'Page 2 of 4', 'Next: ' + x);
+      const later = await page.evaluate(() => document.getElementById('sf-todo').textContent); expect(/1 more item is due more than 60 days/.test(later), 'the item due later is not mentioned');
+      const job = await page.evaluate(() => document.querySelector('#sf-auto .ro-row') && document.querySelector('#sf-auto .ro-row').textContent); expect(/Pretend job/.test(job || ''), 'What Runs on Its Own does not list the job');
+      expect(!errs.length, 'page errors: ' + errs.join(' | '));
+      await page.close();
+    });
+    await check('History: one timeline, newest first, filtered by kind and system and searched; counts for 7 days; each entry opens in the right rail with its Word document (CN-200)', async () => {
+      const today = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+      const { page, errs, relay } = await open(browser, '#history', { map: scoreMap(), rr: [{ id: '1', request: 1, title: 'A Pretend Request', date: today, deployed: '2026-12-01', status: 'Deployed by pretend IT', file: 'IT-Relay-Request-1.docx', intro: 'Made up.' }] });
+      await page.waitForTimeout(600);
+      const kinds = await page.evaluate(() => [...document.querySelectorAll('#v-hist .tl-row')].map(r => r.dataset.kind).join(','));
+      expect(kinds === 'cn,cn,rr,fail,fail,chg', 'the timeline is ' + kinds);
+      const figs = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#tl-figs .cs2-fig')].map(f => [f.dataset.k, f.querySelector('b').textContent])));
+      expect(JSON.stringify(figs) === JSON.stringify({ all: '5', chg: '0', cn: '2', fail: '2', rr: '1' }), 'the 7-day counts are ' + JSON.stringify(figs));
+      await page.click('#v-hist .tl-bar button[data-k="cn"]'); await page.waitForTimeout(200);
+      expect(await page.evaluate(() => document.querySelectorAll('#v-hist .tl-row').length) === 2, 'the Change Notices filter');
+      await page.click('#v-hist .tl-bar button[data-k="all"]'); await page.selectOption('#v-hist .tl-bar select', 'alpha'); await page.waitForTimeout(200);
+      const a = await page.evaluate(() => [...document.querySelectorAll('#v-hist .tl-row')].map(r => r.dataset.kind).join(','));
+      expect(a === 'cn,fail,chg', 'Alpha Desk shows ' + a);
+      await page.selectOption('#v-hist .tl-bar select', ''); await page.fill('#v-hist .tl-bar input', 'pretend request'); await page.waitForTimeout(400);
+      expect(await page.evaluate(() => [...document.querySelectorAll('#v-hist .tl-row')].map(r => r.dataset.kind).join(',')) === 'rr', 'the search did not find the relay request');
+      await page.click('#v-hist .tl-row'); await page.waitForTimeout(300);
+      expect(await railOpen(page) && /A Pretend Request/.test(await railTitle(page)), 'the relay request did not open: ' + await railTitle(page));
+      expect(await page.evaluate(() => [...document.querySelectorAll('#xr-b button')].some(b => b.textContent === 'Download the Word Document')), 'the Word document is missing');
+      expect(relay.rr === 1, 'the relay requests were read ' + relay.rr + ' times (once, shared with Team HQ’s drawing)');
+      await back(page); expect(!(await railOpen(page)) && await current(page) === 'history', 'Back did not close the rail');
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
     });
@@ -213,8 +276,8 @@ function busyMap() {
       for (const scheme of ['light', 'dark']) {
         const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
         const orig = browser.newPage; browser.newPage = o => ctx.newPage(o && o.viewport ? {} : o);
-        const { page, errs } = await open(browser, '', { map: busyMap() }); browser.newPage = orig;
-        for (const k of ['today', 'map', 'map/focus', 'map/flows', 'systems/alpha', 'work', 'safety/Security']) {
+        const { page, errs } = await open(browser, '', { map: scoreMap() }); browser.newPage = orig;
+        for (const k of ['today', 'map', 'map/focus', 'map/flows', 'systems/alpha', 'work', 'safety', 'history']) {
           await page.evaluate(k => window.__cs.show(k), k); await page.waitForTimeout(300);
           const w = await page.evaluate(() => document.documentElement.scrollWidth); expect(w <= 392, scheme + ' ' + k + ' is ' + w + 'px wide'); }
         expect(!errs.length, 'page errors: ' + errs.join(' | ')); await ctx.close(); }
@@ -253,11 +316,10 @@ function busyMap() {
       expect(tile === '2 failed jobs need you', 'the Overview tile says ' + tile);
       const today = await page.evaluate(() => document.querySelectorAll('#v-today .ny-row.fail').length);
       expect(today === 2, 'Today lists ' + today + ' failed jobs');
-      await page.evaluate(() => window.__cs.show('safety/Failures')); await page.waitForTimeout(400);
-      const f = await page.evaluate(() => ({ big: document.querySelector('.cs-fsum .big').textContent, you: document.querySelector('.cs-fsum [data-k="__jonna"] b').textContent,
-        rows: document.querySelectorAll('.cs-fr[data-k="__jonna"]').length }));
-      expect(f.big === '2need you' && f.you === '2', 'Failures says ' + JSON.stringify(f));
-      expect(f.rows === 4, 'every Needs You row should still show, saw ' + f.rows);
+      await page.evaluate(() => window.__cs.show('map')); await page.waitForTimeout(300); await page.click('.cs-stat[data-k="fails"]'); await page.waitForTimeout(400);
+      expect(await current(page) === 'history', 'the tile opened ' + await current(page));
+      const rows = await page.evaluate(() => [...document.querySelectorAll('#v-hist .tl-row')].filter(r => /Needs Jonna/.test(r.textContent)).length);
+      expect(rows === 4, 'every Needs Jonna row should still show in History, saw ' + rows);
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
     });

@@ -11,13 +11,13 @@ people who should see it without being in Team HQ (for example MBA staff and lea
 Nov 24, 2026, "like the Membership Desk or the MBA Accounting Desk", with all the same information as Team HQ's
 Connected Systems page, and so that giving someone access never affects or opens Team HQ.
 
-Left menu (CN-194, CN-196, Dec 5, 2026): five sections plus Help. **Map** (first, and the opening page: Full Map, Focus
-Map, Where Work Flows), **Today** (Needs You and System Health), **Systems** (one page per system), **How Work Moves** (Follow the Work)
-and **Safety and History** (the hero numbers, then tabs for Security, To Rock Solid, Coverage, What Changed, On Its Own,
-Change Notices, Failures and Relay Requests, with one search). **Help** is a panel over any page holding Help and Who
+Left menu (CN-194, CN-196, CN-200, Dec 5, 2026): six sections plus Help. **Map** (first, and the opening page: the hero,
+then Full Map, Focus Map, Where Work Flows), **Today** (Needs You and System Health), **Systems** (one page per system),
+**How Work Moves** (Follow the Work), **Safety** (Readiness Scorecard, What Needs Doing, What Runs on Its Own) and
+**History** (one timeline). Items open in a right rail (`#xrail`). **Help** is a panel over any page holding Help and Who
 Keeps the Systems Updated. Search finds systems, stories and sections. The foot of the menu shows **As Of** (the record's
 asOf date) and Dark Mode. Jonna and Vanessa (and any Team HQ admin) see **Edit in Team HQ**, which opens
-/team-hq/?page=systems. See "The Five Sections" at the end.
+/team-hq/?page=systems. See "The Five Sections" and "Safety and History Rebuilt" at the end.
 
 ## Where Everything Lives
 
@@ -41,13 +41,15 @@ asOf date) and Dark Mode. Jonna and Vanessa (and any Team HQ admin) see **Edit i
 
 CN-033 (Jonna, Nov 25, 2026): the shared `/assets/back.js` (owned by Forms and shared pages; loaded in `<head>` right
 after session.js, never copied here) makes each change of page a step in the browser's history, so Back goes to the last
-page and Forward goes again. Since CN-194 a page is more than its menu button (a map view, a Safety and History tab, a
+page and Forward goes again. Since CN-194 a page is more than its menu button (a map view, a
 system), so the page names itself with `MismoBack.pages({ current, go })`: `current()` is the page key (`today`, `map`,
-`map/focus`, `map/flows`, `systems/<id>`, `work`, `safety/<tab>`) and `go(k)` is `show(k)`; `show()` calls
+`map/focus`, `map/flows`, `systems/<id>`, `work`, `safety`, `history`) and `go(k)` is `show(k)`; `show()` calls
 `MismoBack.check()`. `mark()` still puts aria-current on the section's menu button. Back first closes what's open,
 registered with `MismoBack.layer` at the end of the main script, bottom first: the list under a headline number
 (`.cs-drill`, closed with its ×), the system or story panel beside the Full Map (`.cs-panel`, closed with its × or the
-story's Close ×), then the Help panel (`#hdrawer`). The page keeps its key in the address with `history.replaceState`;
+story's Close ×), the right rail (`#xrail`, CN-200), then the Help panel (`#hdrawer`). Opening an item on another page
+(`goItem()`, from Today) changes page first and opens the rail 160ms later, so they are two steps and Back closes the
+rail before it leaves the page. The page keeps its key in the address with `history.replaceState`;
 back.js keeps its note on the entry when it does. Never add a `history.pushState` of our own. If Team HQ's systems.js
 renames those classes, the browser check fails.
 
@@ -87,12 +89,15 @@ lowers it for people given Connected Systems on its own (they keep it).
 
 - Checks: `.github/workflows/connected-systems-checks.yml` runs `tools/check.mjs` on every change (scripts parse,
   safety list, no keys, its own key and file only, never saves, version stamp, 15-minute reads and the rate-limit pause,
-  and since CN-194 the five sections, the three map views, old addresses, no new reads, Help as a panel and square corners).
+  since CN-194 the sections, the three map views, old addresses, no new reads, Help as a panel and square corners, and
+  since CN-200 the hero above the view switch, the scorecard's ten columns in order, What Needs Doing's paging, History's
+  timeline and right rail, and the one shared read of the relay requests).
 - Browser check: `connected-systems/tests/back.cjs` (same workflow) opens the page in headless Chrome with a pretend
   sign-in and a made-up map (`tests/sample-map.json`, never the real one, plus a made-up busy version built in the test),
   loading back.js and Team HQ's systems.js from their live copies, and checks the Back button (below) and, since CN-194,
-  Today, the Focus Map, Where Work Flows, Systems, the Safety and History search, old addresses and a 390px phone in
-  both themes. Locally: `npm install --prefix /tmp/pw playwright`, then
+  Today, the Focus Map, Where Work Flows, Systems, old addresses and a 390px phone in both themes, and since CN-200 the
+  hero on every Map view, the Readiness Scorecard (cells, percentages, the rail, What Needs Doing's groups and paging)
+  and History (order, 7-day counts, kind, system and search filters, the relay request's Word document, one read). Locally: `npm install --prefix /tmp/pw playwright`, then
   `NODE_PATH=/tmp/pw/node_modules CHROME_PATH=/usr/bin/google-chrome node connected-systems/tests/back.cjs`.
 - Version stamp: `BUILD` in the page, shown at the foot of Help.
 - Nothing saves: the stand-in db refuses every save, and the key has no writable folder.
@@ -120,7 +125,9 @@ reads on focus and on showing the tab.
 
 Relay Requests (CN-181) are read through `__S.readBytes`, which Team HQ's systems.js calls as soon as it draws. Since
 CN-188 (Dec 5, 2026) `readBytes` holds every call until the **Relay Requests** page is first opened (`rrGo()` in
-`show()`), so opening the page reads the relay once, as CN-117 requires; what people see is the same. Don't loosen the
+`show()`), so opening the page reads the relay once, as CN-117 requires; what people see is the same. Since CN-200
+it is History that releases them (Relay Requests is a kind of History), and `readBytes` keeps the one
+`data/relay-requests/history.json` answer for 15 minutes (`RB`), so History's timeline and Team HQ's drawing share one read. Don't loosen the
 two CN-117 browser checks; if Team HQ's drawing starts reading anything else on its own, hold it the same way.
 
 ## No Pop-Ups About Background Problems (CN-120, Nov 30, 2026)
@@ -236,4 +243,57 @@ and Today's System Health strip (`areaOrder()`: red, then amber, then green, and
 important first; it was alphabetical). Keeping problems first on the strip was decided by Connected Systems' Claude.
 The Full Map is Team HQ's drawing and follows Team HQ's part of CN-199. When a system is added, add it to `RANK` where
 Jonna wants it.
+
+## Safety and History Rebuilt, the Hero Back on the Map (CN-200, Dec 5, 2026)
+
+Approved by Jonna ("the header for mismo connected systems should go back with the map, and safety and history needs to be
+better not just moved"). Same record and the same reads as before; nothing saves.
+
+- **The hero** (Team HQ's `.cs-hero`: One connected operation, built in-house, its numbers and the status bar) tops every
+  Map view. `placeBar()` moves `#mapbar` (Full Map, Focus Map, Where Work Flows) in right after it, inside Team HQ's
+  drawing, after every redraw (keep the `mapbar` variable: a redraw can take the element out of the page). On Focus Map
+  and Where Work Flows the drawing shows with class `m-focus` (only the hero) above `#v-focus`. Its corners are 4px here.
+  The "failed jobs need you" number opens History's failures (a capture listener; Team HQ's Failures tab isn't shown).
+- **Menu:** Map, Today, Systems, How Work Moves, Safety, History, Help. On a phone the tab bar keeps Map, Today, Systems,
+  Work and Safety; History is under More (a sixth tab didn't fit 390px). Team HQ's own Security, To Rock Solid, Coverage,
+  What Changed, On Its Own, Change Notices, Failures and Relay Requests bands are drawn but never shown; the old
+  Safety and History tabs, their search (`#safebar`) and `goFind()` are gone.
+- **Old addresses** (`OLD` next to `SAFE`): `#Security`, `#Coverage` (or the record's keyperson.nav), `#Depends on Jonna`
+  and `#To Rock Solid` open Safety; `#On Its Own` opens Safety at What Runs on Its Own; `#What Changed`, `#Change Notices`,
+  `#Failures` and `#Relay Requests` open History filtered to that kind; the same after `#safety/`. `#Safety and History`
+  opens Safety. `goAt(k, part)` does this for search results too.
+- **Readiness Scorecard** (`SC_COLS`, `cell()`, `score()`): rows are the MISMO apps (zone `apps`) in `groupsOf()` order
+  (areas, CN-198/CN-199 order within each), with area rows between. Columns: separate sign-in roles, page safety list,
+  publishes only after checks pass, automatic tests, guide, change log, accessibility scan, copy outside GitHub, keys valid
+  until, who can step in. How a cell is decided (decided by Connected Systems' Claude, since the record has no per-system
+  safety fields; the Readiness Scorecard of Nov 7 and the Rock Solid audit of Dec 5 put each missing item on To Rock Solid):
+  - To Rock Solid items for that system whose title matches the column (`re`, or the item's `net`): none, or all done,
+    is **green**; an open one is **red**, or **amber** when its words say it is under way (`moving()`: in progress,
+    started, partly, short today, in a relay request).
+  - Sign-in roles also reads Security's "One sign-in, separate roles": anything but In Place makes a green cell amber.
+  - Copy outside GitHub: the system's own item, else the one item for every system on GitHub's or the relay's list
+    ("A nightly copy of every data repository outside GitHub"), so today every row is red until that is done.
+  - Keys valid until: the earliest date in the system's open "Renew … key … before <date>" items (`dueOf()`); green, amber
+    within 60 days, red once passed; None Due when there is no open renewal.
+  - Who can step in (Coverage, `coverFor()`): green when nothing leans on one person, or someone has a "can step in" item
+    or a second person holds items for it; otherwise amber if its guide is in place, red if not.
+  - Ready: green 1, amber ½, red 0, averaged over the ten; overall is the average of the systems. Selecting a cell opens
+    the rail with what the item means, what the record says and the items behind it. Under the table, Across Every
+    System lists Security's shared protections.
+- **What Needs Doing** (`openItems()`): every open To Rock Solid item and open item of the `requests` doc (Jonna's relay
+  and AWS requests), except those due more than 60 days out (Team HQ's Coming Up Later; counted in a note). Grouped Jonna
+  (`You`), each system's Claude (`claude`, in area order), Perry, MBA IT, then anyone else; soonest due first in each.
+  10 a page, 5, 10, 15 or 20 to choose.
+- **What Runs on Its Own**: the record's `automations`, by cadence. Whether a job worked comes from the Failure Watcher's
+  log (`jobFails()`: rows of the same system whose job name matches): failed in the last 24 hours and not fixed is amber
+  (red when it needs Jonna). The record carries no last run per job; `lastRun` (a date) and `ok` (false when the last run
+  failed) on an automation item are used as soon as Team HQ adds them (asked in CN-201, optional).
+- **History** (`histAll()`, `paintHist()`): What Changed (`progress`), Change Notices (`notices`, by posted date), Failures
+  (`failures`, by failed time) and Relay Requests (the history.json list), newest first; entries with only a date lead
+  their day, notices by number. One line each: time (failures), kind, system, what happened. Kind buttons, a system list
+  and one search (over every text field). The figures are the last 7 days (today and the six before). 60 at a time, then
+  Show More. Each line opens the rail: a notice's What Changed, What to Do and Status; a failure's cause, what was done,
+  For Jonna and its links; a relay request's details and its Word document (read through `__S.readBytes` when asked for).
+- **Right rail** (`openRail()`, `closeRail()`): `#xrail`, 520px (full width on a phone), × / Escape / the scrim / Back
+  close it; links in the text become links. Changing page closes it.
 
