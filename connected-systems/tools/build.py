@@ -282,7 +282,10 @@ html.xr-on,html.xr-on body{overflow:hidden}
 :root{--fm-in:#2477b8;--fm-out:#d9592b}
 :root[data-theme="dark"]{--fm-in:#5aa8e6;--fm-out:#f08a5d}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--fm-in:#5aa8e6;--fm-out:#f08a5d}}
-.fm-lede{margin:0 0 12px;color:var(--ink-2);max-width:900px;line-height:1.5;font-size:14px}
+/* the Focus Map and Where Work Flows line up with the map's own edges (Team HQ's .cs: max 1680px, side padding
+   clamp(16px,2.4vw,32px)), with room between the view switch and the line under it (Jonna, Dec 5, 2026) */
+#v-focus{max-width:1680px;margin:0 auto;padding:0 clamp(16px,2.4vw,32px);box-sizing:border-box}
+.fm-lede{margin:16px 0 14px;color:var(--ink-2);max-width:900px;line-height:1.5;font-size:14px}
 .fm-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 12px}
 .fm-q{margin-left:auto;width:240px}
 .fm-lay{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}
@@ -1419,6 +1422,9 @@ __DEFS__
   var FOCUS = (function(){
     var host = $('v-focus'), sig = '', mode = 'map', D = null, S = {}, C = [], T = {}, stage, wg, rail, legend, q, flow;
     var howWord = { auto: 'automatic', hand: 'by a person', soon: 'not live yet' };
+    /* one short line for the view that is showing (Jonna, Dec 5, 2026: the old line ran for both views and sat out of line) */
+    var LEDE = { map: 'Pick any system to see everything it sends and receives. The rest steps back; the shared plumbing every app uses sits in the Engine Room underneath.',
+      flow: 'Each square counts the hand-offs from the area on the left to the area across the top. Select a square to list them.' };
     function areaColor(a){ var A = D.areas || {}; return A[a] && A[a].c ? 'var(' + A[a].c + ')' : 'var(--ink-3)'; }
     function build(){
       var cur = rec(); if (!cur) return false;
@@ -1426,7 +1432,7 @@ __DEFS__
       D = cur; S = {}; (cur.systems || []).forEach(function(s){ S[s.id] = s; });
       C = (cur.connections || []).filter(function(c){ return c && S[c.from] && S[c.to]; });
       host.textContent = '';
-      var lede = el('p', 'fm-lede'); lede.innerHTML = 'Pick any system to see everything it sends and receives, Engine Room connections included; the rest steps back. Shared plumbing every app uses (sign-in, the save relay, GitHub, the robots) sits in the Engine Room band underneath. <b>Where Work Flows</b> shows the whole picture at once, area by area.';
+      var lede = el('p', 'fm-lede'); lede.id = 'fm-lede'; lede.textContent = LEDE.map;
       host.appendChild(lede);
       var bar = el('div', 'fm-bar');
       var sl = el('label', 'cs2-find fm-q'); sl.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>'; q = el('input'); q.type = 'search'; q.placeholder = 'Find a system'; q.setAttribute('aria-label', 'Find a system'); sl.appendChild(q); bar.appendChild(sl);
@@ -1546,6 +1552,7 @@ __DEFS__
     function pick(id){ SEL = id && S[id] ? id : null; draw(SEL); railFor(SEL); if (SEL && T[SEL] && T[SEL].scrollIntoView) { try { T[SEL].scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} } }
     function open(m){
       if (!build()) return; mode = m; stage.classList.toggle('flowview', m === 'flow'); legend.hidden = m === 'flow';
+      var ld = $('fm-lede'); if (ld) ld.textContent = m === 'flow' ? LEDE.flow : LEDE.map;
       if (m === 'flow') { flowView(); railFor(null); draw(null); }
       else requestAnimationFrame(function(){ draw(SEL); railFor(SEL); });
     }
