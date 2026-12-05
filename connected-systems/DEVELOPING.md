@@ -11,11 +11,13 @@ people who should see it without being in Team HQ (for example MBA staff and lea
 Nov 24, 2026, "like the Membership Desk or the MBA Accounting Desk", with all the same information as Team HQ's
 Connected Systems page, and so that giving someone access never affects or opens Team HQ.
 
-Left menu: **Overview** (the hero numbers and the System Map), then one page per section Team HQ's page has
-(**Follow the Work**, **Security**, **What Changed**, **On Its Own**, then **To Rock Solid**, **Change Notices**,
-**Failures**, **Coverage** when the record has them), **Who Keeps the Systems Updated** (CN-190; "Who Updates What" in the menu, so it fits) and **Help**. Search finds systems, stories and sections. The
-foot of the menu shows **As Of** (the record's asOf date) and Dark Mode. Jonna and Vanessa (and any Team HQ admin)
-see **Edit in Team HQ**, which opens /team-hq/?page=systems.
+Left menu (CN-194, Dec 5, 2026): five sections plus Help. **Today** (the opening page: Needs You and System Health),
+**Map** (Full Map, Focus Map, Where Work Flows), **Systems** (one page per system), **How Work Moves** (Follow the Work)
+and **Safety and History** (the hero numbers, then tabs for Security, To Rock Solid, Coverage, What Changed, On Its Own,
+Change Notices, Failures and Relay Requests, with one search). **Help** is a panel over any page holding Help and Who
+Keeps the Systems Updated. Search finds systems, stories and sections. The foot of the menu shows **As Of** (the record's
+asOf date) and Dark Mode. Jonna and Vanessa (and any Team HQ admin) see **Edit in Team HQ**, which opens
+/team-hq/?page=systems. See "The Five Sections" at the end.
 
 ## Where Everything Lives
 
@@ -38,14 +40,16 @@ see **Edit in Team HQ**, which opens /team-hq/?page=systems.
 ## The Back Button
 
 CN-033 (Jonna, Nov 25, 2026): the shared `/assets/back.js` (owned by Forms and shared pages; loaded in `<head>` right
-after session.js, never copied here) makes each change of page in the left menu a step in the browser's history, so
-Back goes to the last page and Forward goes again. Help is in the menu itself (`nav button[data-hq="help"]`), and
-`mark()` puts aria-current on the page showing. Back first closes what's open, registered with `MismoBack.layer` at
-the end of the main script, bottom first: the list under a headline number (`.cs-drill`, closed with its ×), then the
-system or story panel beside the map (`.cs-panel`, closed with its × or the story's Close ×). The page still keeps the
-page name in the address (`#Security`, `#help`) with `history.replaceState`, as before; back.js keeps its note on the
-entry when it does. Never add a `history.pushState` of our own. If Team HQ's systems.js renames those classes, the
-browser check fails.
+after session.js, never copied here) makes each change of page a step in the browser's history, so Back goes to the last
+page and Forward goes again. Since CN-194 a page is more than its menu button (a map view, a Safety and History tab, a
+system), so the page names itself with `MismoBack.pages({ current, go })`: `current()` is the page key (`today`, `map`,
+`map/focus`, `map/flows`, `systems/<id>`, `work`, `safety/<tab>`) and `go(k)` is `show(k)`; `show()` calls
+`MismoBack.check()`. `mark()` still puts aria-current on the section's menu button. Back first closes what's open,
+registered with `MismoBack.layer` at the end of the main script, bottom first: the list under a headline number
+(`.cs-drill`, closed with its ×), the system or story panel beside the Full Map (`.cs-panel`, closed with its × or the
+story's Close ×), then the Help panel (`#hdrawer`). The page keeps its key in the address with `history.replaceState`;
+back.js keeps its note on the entry when it does. Never add a `history.pushState` of our own. If Team HQ's systems.js
+renames those classes, the browser check fails.
 
 ## The Masthead
 
@@ -82,10 +86,13 @@ lowers it for people given Connected Systems on its own (they keep it).
 ## Safety Net
 
 - Checks: `.github/workflows/connected-systems-checks.yml` runs `tools/check.mjs` on every change (scripts parse,
-  safety list, no keys, its own key and file only, never saves, version stamp, 15-minute reads and the rate-limit pause).
+  safety list, no keys, its own key and file only, never saves, version stamp, 15-minute reads and the rate-limit pause,
+  and since CN-194 the five sections, the three map views, old addresses, no new reads, Help as a panel and square corners).
 - Browser check: `connected-systems/tests/back.cjs` (same workflow) opens the page in headless Chrome with a pretend
-  sign-in and a made-up map (`tests/sample-map.json`, never the real one), loading back.js and Team HQ's systems.js
-  from their live copies, and checks the Back button (below). Locally: `npm install --prefix /tmp/pw playwright`, then
+  sign-in and a made-up map (`tests/sample-map.json`, never the real one, plus a made-up busy version built in the test),
+  loading back.js and Team HQ's systems.js from their live copies, and checks the Back button (below) and, since CN-194,
+  Today, the Focus Map, Where Work Flows, Systems, the Safety and History search, old addresses and a 390px phone in
+  both themes. Locally: `npm install --prefix /tmp/pw playwright`, then
   `NODE_PATH=/tmp/pw/node_modules CHROME_PATH=/usr/bin/google-chrome node connected-systems/tests/back.cjs`.
 - Version stamp: `BUILD` in the page, shown at the foot of Help.
 - Nothing saves: the stand-in db refuses every save, and the key has no writable folder.
@@ -158,3 +165,52 @@ counted once per job (`wf`, or repo|workflow for older rows without one), leavin
 closed (a newer Resolved row for the same job; the watcher also rewrites such rows to Resolved). Every row still shows
 where it did; only the numbers change. If Team HQ's drawing starts counting the same way, it sets the same numbers and
 this does nothing. `tests/back.cjs` checks it with a made-up log (two rows for one job, one closed job).
+
+## The Five Sections (CN-194, Dec 5, 2026)
+
+Approved by Jonna ("i like the reorganization but i like the dyanmicness of the original map can you give me both"). The
+page had 12 sections with overlapping names, the same facts in several places, and a map drawing all 242 connections at
+once. Same data and the same reads as before (the map once on opening, then every 15 minutes; Relay Requests when that
+tab is first opened or the Safety and History search is used); nothing new is saved.
+
+- **Page keys** (`show(k)`, `norm(k)`, `fromHash()`): `today`, `map` (Full Map), `map/focus`, `map/flows`,
+  `systems/<id>`, `work`, `safety/<tab>`. The address shows the key (`#map/focus`, `#safety/Failures`). **Old links:**
+  `#Follow the Work` opens `work`; `#Security`, `#To Rock Solid`, `#Coverage` (or the record's keyperson.nav),
+  `#What Changed`, `#On Its Own`, `#Change Notices`, `#Failures` and `#Relay Requests` open that tab of Safety and History;
+  `#help` and `#who` open the Help panel on Today; no address opens Today.
+- **Team HQ's drawing** is still one piece (`#csw`); `apply()` sets a class: `m-map` shows only the System Map band,
+  `m-work` only Follow the Work, `m-safe` the hero, `#safebar` (moved in right after the hero by `placeSafe()`, put back
+  after every redraw) and the chosen band. Team HQ's own tab row stays hidden; our tabs click it. Clicking an item that
+  shows a system on the map (in How Work Moves or Safety and History) opens the Full Map with it picked, as playing a story
+  always did.
+- **On Its Own** isn't named in the notice's list of tabs; it is a tab of Safety and History (after What Changed), so its
+  old address still has a home. Decided by Connected Systems' Claude, Dec 5, 2026.
+- **Today** (`needs()`, `paintToday()`): Change Notices whose status says Needs Jonna (open in Change Notices, found by
+  number); Failure Watcher Needs You rows counted once per job (`openFails()`, the CN-193 rule; opens the Needs You issue,
+  `link`, in a new tab, with See in Failures beside it); To Rock Solid items whose who is `You`, leaving out those Team HQ
+  puts in Coming Up Later (due more than 60 days out); and open items of the record's `requests` doc (the Relay and AWS
+  Requests (Jonna) list, not done and not `later`; open in To Rock Solid, where that list shows). `goFind()` opens the tab
+  and scrolls to the item. The figure boxes filter the list.
+- **System Health** (`healthOf()`): one light per system on the map. Red: an open Needs You failure of that system, or a red
+  problem in its health report. Amber: a failure of it in the last 24 hours (not Not an Issue), an amber problem, or a
+  health report older than 36 hours. The record carries no health reports today, so the lights come from the Failure
+  Watcher's log; if Team HQ's record ever carries them (`current.health` as a list or map in the README's health-report
+  shape, or `systems[].health`), they are used without a change here. `failSys()` matches a log row to a system by its
+  system name, the part before or inside brackets ("Member 360 (Power Automate)", "MISMO Connections (Change Notices)"),
+  or the start of its job's name ("Connected Systems Page Checks"); rows that match nothing don't light anything.
+- **Systems** (`paintSys()`): list grouped by area and zone (a select on narrow screens). Owner: `systems[].owner` if the
+  record has it, else the Coverage people whose items for it are on their account, else MBA / an outside service / Jonna.
+  Connections in and out by partner; open Change Notices whose For names it (`sameName()`); its failures; To Rock Solid
+  items (and its Relay and AWS Requests) not done, with keys (titles naming a key or token) on their own; who can step in
+  from Coverage. Empty parts are left out and named on one line at the foot (no empty wells).
+- **Focus Map and Where Work Flows** (`FOCUS`): built from mismo-connections `designs/connected-systems-focus-map.html`,
+  with the record's area colors and IBM Plex Sans (no monospace). No lines until a system is picked; orange sends, blue
+  receives, dashed by a person, dotted not live, one line per partner and direction. Engine Room lines only when one of
+  them is picked or Show Engine Room Lines is ticked. **The pick (`SEL`) is shared**: the Focus Map sets it; the Full Map
+  reads it from Team HQ's panel (`teamSel()`) and `syncFull()` clicks that box (or closes the panel) when switching back.
+  Opening a system page picks it too.
+- **Help** (`openHelp()`, `closeHelp()`): a right-hand panel (full width on a phone) with two tabs, Help and Who Keeps the
+  Systems Updated (the CN-190 page, unchanged). The menu's Help button and the map boxes' "Who keeps the systems updated →"
+  link open it. Escape, × and the scrim close it.
+- **Phone**: the tab bar is Today, Map, Systems, Work, Safety and More (Help, Search, Dark Mode and every section). The
+  full-screen map opens only on the Full Map (`window.__cs.isFull()`).

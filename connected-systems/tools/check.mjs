@@ -1,6 +1,6 @@
 // Connected Systems checks: run on every change to connected-systems/ (.github/workflows/connected-systems-checks.yml).
 // The page parses, has its safety list, carries no keys, reads only its own relay key, never saves, re-reads no more
-// than every 15 minutes and waits out GitHub's hourly limit (CN-117).
+// than every 15 minutes and waits out GitHub's hourly limit (CN-117); and the five sections are there (CN-194).
 import fs from 'node:fs';
 import vm from 'node:vm';
 const f = new URL('../index.html', import.meta.url);
@@ -17,4 +17,11 @@ if (scripts.length >= 2) ok(scripts.length + ' scripts parse');
 /var BUILD = '\d{8}-\d{4}'/.test(s) ? ok('version stamp') : no('No version stamp.');
 /var EVERY = 15 \* 60000/.test(s) && !/setInterval\([^)]*5 \* 60000/.test(s) ? ok('re-reads the map no more than every 15 minutes (CN-117)') : no('The map must be re-read no more often than every 15 minutes (CN-117).');
 /r\.status === 429 \|\| \(j && j\.error === 'RATE_LIMITED'\) \|\| \/rate limit exceeded\/i/.test(s) && /if \(Date\.now\(\) < RL_UNTIL\) return Promise\.reject/.test(s) ? ok('waits out GitHub’s hourly limit (CN-117)') : no('A rate-limit answer must pause every relay read (CN-117).');
+/* CN-194 (Dec 5, 2026): five sections plus Help, the three map views, old addresses, and still only the same two reads */
+['today', 'map', 'systems', 'work', 'safety', 'help'].every(k => s.includes('data-hq="' + k + '"')) ? ok('the menu has Today, Map, Systems, How Work Moves, Safety and History and Help (CN-194)') : no('The menu must have the five sections and Help (CN-194).');
+['data-mv="map"', 'data-mv="map/focus"', 'data-mv="map/flows"'].every(k => s.includes(k)) && /aria-pressed="true">Full Map</.test(s) ? ok('Full Map (the default), Focus Map and Where Work Flows (CN-194)') : no('The map needs its three views, Full Map first (CN-194).');
+/l === 'follow the work'/.test(s) && /var SAFE = \['Security', 'To Rock Solid', 'Coverage', 'What Changed', 'On Its Own', 'Change Notices', 'Failures', 'Relay Requests'\]/.test(s) && /l === 'help'/.test(s) && /l === 'who'/.test(s) ? ok('old #section addresses open where they moved (CN-194)') : no('Old #section addresses must keep working (CN-194).');
+(s.match(/\bfetch\(/g) || []).length === 2 ? ok('reads only the map and the relay requests, as before (CN-194: same data, same reads)') : no('The page must read nothing new (CN-194).');
+/id="hdrawer"/.test(s) && /MismoBack\.layer\(\{ isOpen: function\(\)\{ return !hd\.hidden; \}/.test(s) ? ok('Help is a panel on every page, closed by Back (CN-194)') : no('Help must be a panel that Back closes (CN-194).');
+/border-radius:(8|10|12|14)px/.test(s.replace(/#msheet[^\n]*|\.mm-[^\n]*|html\.ph[^\n]*|\.cs-grid\.mm-on[^\n]*/g, '')) ? no('New pieces must keep square 4px corners (CN-194).') : ok('square corners outside the phone layer (CN-194)');
 console.log(bad ? bad + ' problem(s).' : 'No problems.'); process.exit(bad ? 1 : 0);

@@ -1,4 +1,5 @@
-// Connected Systems browser check: the browser's Back button (CN-033, Jonna, Nov 25, 2026).
+// Connected Systems browser checks: the browser's Back button (CN-033, Jonna, Nov 25, 2026), and the five sections
+// (CN-194, Dec 5, 2026): Today, the three map views, Systems, Safety and History's search, old addresses and a 390px phone.
 // Opens the page in a headless browser with a pretend sign-in and a pretend relay that hands over a small made-up map
 // (sample-map.json; never the real one). The shared Back helper (/assets/back.js) and Team HQ's drawing code
 // (/team-hq/src/systems.js) are loaded from their live copies on resources.mismo.org, as the real page loads them.
@@ -54,75 +55,175 @@ async function open(browser, hash, opts) {
   });
   await page.goto('http://cs.test/connected-systems/' + (hash || ''));
   if (opts.noWait) return { page, errs, relay };
-  await page.waitForSelector('#nav button[data-hq="s:Security"]', { timeout: 20000 });
+  await page.waitForSelector('html[data-cs-ready]', { timeout: 20000 });
   await page.waitForTimeout(900); // back.js settles on the opening page
   return { page, errs, relay };
 }
-const current = page => page.evaluate(() => { const b = document.querySelector('#nav button[aria-current]'); return b ? b.dataset.hq : ''; });
+/* CN-194: a page is a key (today, map, map/focus, map/flows, systems/<id>, work, safety/<tab>) */
+const current = page => page.evaluate(() => window.__cs.page());
 const panelOpen = page => page.evaluate(() => { const p = document.querySelector('#csw .cs-panel'); return !!p && !p.classList.contains('is-intro') && !p.parentNode.classList.contains('solo'); });
+const helpOpen = page => page.evaluate(() => !document.getElementById('hdrawer').hidden);
 const go = async (page, k) => { await page.click('#nav button[data-hq="' + k + '"]'); await page.waitForTimeout(400); };
+const tab = async (page, t) => { await page.click('#safebar button[data-t="' + t + '"]'); await page.waitForTimeout(400); };
+const view = async (page, v) => { await page.click('#mapbar button[data-mv="' + v + '"]'); await page.waitForTimeout(500); };
 const back = async page => { await page.evaluate(() => history.back()); await page.waitForTimeout(700); };
 const forward = async page => { await page.evaluate(() => history.forward()); await page.waitForTimeout(700); };
 const pickSystem = async (page, name) => { await page.click('#csw .cs-n[aria-label^="' + name + ',"]'); await page.waitForTimeout(400); };
+const teamPick = page => page.evaluate(() => { const p = document.querySelector('#csw .cs-panel'); if (!p || p.classList.contains('is-intro') || p.parentNode.classList.contains('solo')) return ''; const h = p.querySelector('.cs-ph h3'); return h ? h.textContent.trim() : ''; });
+/* a made-up map with something waiting on Jonna in every kind Today lists */
+function busyMap() {
+  const map = JSON.parse(JSON.stringify(MAP)), c = map.docs.current;
+  c.notices = [{ n: 'CN-901', posted: 'Dec 5, 2026', from: 'Alpha Desk', what: 'Approved by Jonna Dec 5, 2026: a pretend change.', for: 'Beta Hub', todo: 'Do the pretend part.', status: 'Needs Jonna: press the pretend button' },
+    { n: 'CN-902', posted: 'Dec 5, 2026', from: 'Alpha Desk', what: 'Another pretend change.', for: 'Alpha Desk', todo: 'Nothing real.', status: 'Waiting' }];
+  c.todos = [{ sys: 'alpha', items: [{ id: 'a1', t: 'Pretend task for you', d: 'Made up.', who: 'You', kind: 'Testing' }, { id: 'a2', t: 'Renew its pretend key before Jan 5, 2099', who: 'You', kind: 'Security' }, { id: 'a3', t: 'A task for its Claude', who: 'claude', kind: 'Safety net' }] }];
+  c.failures = [{ at: new Date(Date.now() - 36e5).toISOString(), failed: new Date(Date.now() - 4e6).toISOString(), system: 'Beta Hub', repo: 'GitMISMO/x', workflow: 'Beta Hub Checks', url: '', times: 1, wf: 'GitMISMO/x|Beta Hub Checks|main', outcome: 'Needs Jonna', cause: 'Pretend.', done: 'Nothing.', forJonna: "What's wrong: pretend.", link: 'https://example.org/issue/1' },
+    { at: new Date(Date.now() - 2 * 36e5).toISOString(), failed: new Date(Date.now() - 2 * 36e5).toISOString(), system: 'Alpha Desk', repo: 'GitMISMO/y', workflow: 'Alpha Desk Checks', url: '', times: 1, wf: 'GitMISMO/y|Alpha Desk Checks|main', outcome: 'Fixed Itself', cause: 'Pretend.', done: 'Rerun.', forJonna: '', link: '' }];
+  map.docs.requests = { items: [{ id: 'r1', t: 'A pretend relay request', d: 'Why: made up.', sys: 'relay', area: 'relay', on: '2026-11-08' }, { id: 'r2', t: 'A done one', sys: 'relay', done: true }] };
+  return map;
+}
 
 (async () => {
   const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
   try {
-    await check('Back returns to the last page from the menu, Forward goes again', async () => {
+    await check('Back returns to the last section, view and tab; Forward goes again; Back closes Help first (CN-033, CN-194)', async () => {
       const { page, errs } = await open(browser);
-      expect(await current(page) === 'overview', 'it did not open on Overview');
-      await go(page, 's:Security'); await go(page, 's:What Changed'); await go(page, 'help');
-      await back(page); expect(await current(page) === 's:What Changed', 'Back from Help went to ' + await current(page));
-      await back(page); expect(await current(page) === 's:Security', 'second Back went to ' + await current(page));
-      await forward(page); expect(await current(page) === 's:What Changed', 'Forward went to ' + await current(page));
+      expect(await current(page) === 'today', 'it did not open on Today but on ' + await current(page));
+      await go(page, 'map'); await view(page, 'map/focus'); await go(page, 'safety'); await tab(page, 'What Changed');
+      await go(page, 'help'); expect(await helpOpen(page), 'Help did not open as a panel');
+      expect(await current(page) === 'safety/What Changed', 'Help changed the page underneath to ' + await current(page));
+      await back(page); expect(!(await helpOpen(page)), 'Back did not close Help'); expect(await current(page) === 'safety/What Changed', 'closing Help left the page: ' + await current(page));
+      await back(page); expect(await current(page) === 'safety/Security', 'Back from a tab went to ' + await current(page));
+      await back(page); expect(await current(page) === 'map/focus', 'Back went to ' + await current(page));
+      await back(page); expect(await current(page) === 'map', 'Back went to ' + await current(page));
+      await forward(page); expect(await current(page) === 'map/focus', 'Forward went to ' + await current(page));
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
     });
-    await check('Back closes an open system panel first and stays on the page', async () => {
+    await check('Back closes an open system panel on the Full Map first and stays on the page', async () => {
       const { page, errs } = await open(browser);
-      await go(page, 's:Security'); await go(page, 'overview');
+      await go(page, 'safety'); await go(page, 'map');
       await pickSystem(page, 'Alpha Desk'); expect(await panelOpen(page), 'selecting a system did not open its panel');
       await back(page);
       expect(!(await panelOpen(page)), 'Back did not close the panel');
-      expect(await current(page) === 'overview', 'Back left Overview while closing the panel (went to ' + await current(page) + ')');
-      await back(page); expect(await current(page) === 's:Security', 'the next Back went to ' + await current(page));
+      expect(await current(page) === 'map', 'Back left the map while closing the panel (went to ' + await current(page) + ')');
+      await back(page); expect(await current(page) === 'safety/Security', 'the next Back went to ' + await current(page));
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
     });
     await check('A panel closed with its × leaves no extra step: Back goes straight to the page before', async () => {
       const { page, errs } = await open(browser);
-      await go(page, 's:Security'); await go(page, 'overview');
+      await go(page, 'safety'); await go(page, 'map');
       await pickSystem(page, 'Alpha Desk'); expect(await panelOpen(page), 'selecting a system did not open its panel');
       await page.click('#csw .cs-panel .cs-ph > button.x'); await page.waitForTimeout(500);
       expect(!(await panelOpen(page)), 'the × did not close the panel');
-      await back(page); expect(await current(page) === 's:Security', 'Back after the × went to ' + await current(page));
+      await back(page); expect(await current(page) === 'safety/Security', 'Back after the × went to ' + await current(page));
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
     });
-    await check('Back closes the list under a headline number', async () => {
+    await check('The headline numbers sit at the top of Safety and History, and Back closes the list under one', async () => {
       const { page, errs } = await open(browser);
-      await go(page, 's:Security'); await go(page, 'overview');
+      await go(page, 'map'); await go(page, 'safety');
+      const order = await page.evaluate(() => { const h = document.querySelector('#csw .cs > .cs-hero'); return !!h && h.offsetHeight > 0 && h.nextElementSibling && h.nextElementSibling.id; });
+      expect(order === 'safebar', 'the headline numbers are not right above the tabs (' + order + ')');
       await page.click('#csw .cs-stat[data-k="apps"]'); await page.waitForTimeout(400);
       const shown = () => page.evaluate(() => !document.querySelector('#csw .cs-drill').hidden);
       expect(await shown(), 'the headline number did not open its list');
       await back(page); expect(!(await shown()), 'Back did not close the list');
-      expect(await current(page) === 'overview', 'Back left Overview while closing the list');
+      expect(await current(page) === 'safety/Security', 'Back left Safety and History while closing the list');
+      const elsewhere = await page.evaluate(() => { window.__cs.show('map'); return document.querySelector('#csw .cs-hero').offsetHeight; });
+      expect(elsewhere === 0, 'the headline numbers still show on the Full Map');
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
     });
-    await check('Still opens where it always opens (a page named in the address)', async () => {
-      const { page, errs } = await open(browser, '#Security');
-      expect(await current(page) === 's:Security', 'opened on ' + await current(page));
+    await check('Old addresses open the section and tab they moved to (CN-194)', async () => {
+      const want = [['', 'today'], ['#Security', 'safety/Security'], ['#Follow%20the%20Work', 'work'], ['#What%20Changed', 'safety/What Changed'], ['#On%20Its%20Own', 'safety/On Its Own'], ['#map/flows', 'map/flows'], ['#systems/beta', 'systems/beta']];
+      for (const [h, k] of want) { const { page, errs } = await open(browser, h);
+        expect(await current(page) === k, h + ' opened ' + await current(page));
+        if (k.indexOf('safety/') === 0) { const shown = await page.evaluate(t => { const b = document.querySelector('#safebar button[aria-selected="true"]'); return b && b.dataset.t; }, k); expect(shown === k.slice(7), h + ' shows the tab ' + shown); }
+        expect(!errs.length, 'page errors: ' + errs.join(' | ')); await page.close(); }
+      for (const [h, t] of [['#help', 'help'], ['#who', 'who']]) { const { page } = await open(browser, h);
+        expect(await helpOpen(page), h + ' did not open the Help panel');
+        expect(await page.evaluate(t => !document.getElementById('v-' + t).hidden, t), h + ' opened the wrong Help tab'); await page.close(); }
+    });
+    await check('Today lists what needs Jonna, each job once, and opens where she acts; one light per system', async () => {
+      const { page, errs } = await open(browser, '', { map: busyMap() });
+      const rows = await page.evaluate(() => [...document.querySelectorAll('#v-today .ny-row')].map(r => r.dataset.kind));
+      expect(JSON.stringify(rows) === JSON.stringify(['cn', 'fail', 'todo', 'relay']), 'Needs You lists ' + JSON.stringify(rows));
+      const link = await page.evaluate(() => { const a = document.querySelector('#v-today .ny-row.fail a'); return a && a.href + '|' + a.target; });
+      expect(link === 'https://example.org/issue/1|_blank', 'the failed job does not open its Needs You issue: ' + link);
+      const lights = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#v-today .hs-l')].map(b => [b.dataset.id, b.className.split(' ')[1]])));
+      expect(lights.beta === 'red' && lights.alpha === 'amber' && lights.relay === 'green', 'the lights say ' + JSON.stringify(lights));
+      await page.click('#v-today .ny-row.cn .cs2-btn'); await page.waitForTimeout(500);
+      expect(await current(page) === 'safety/Change Notices', 'the notice opened ' + await current(page));
+      await go(page, 'today'); await page.click('#v-today .hs-l[data-id="beta"]'); await page.waitForTimeout(300);
+      expect(await current(page) === 'systems/beta', 'the light opened ' + await current(page));
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
+    });
+    await check('Focus Map: no lines until a system is picked, then only its own; Engine Room lines only when asked; the pick carries to the Full Map and back', async () => {
+      const { page, errs } = await open(browser, '#map/focus');
+      const lines = () => page.evaluate(() => [...document.querySelectorAll('#v-focus .fm-wires path.fm-line')].map(p => p.getAttribute('class')));
+      expect((await lines()).length === 0, 'lines are drawn before anything is picked');
+      await page.click('#v-focus .fm-tile[data-id="beta"]'); await page.waitForTimeout(300);
+      let L = await lines(); expect(L.length === 1 && /\bin\b/.test(L[0]), 'Beta Hub should show one receive line (its Engine Room line hidden), saw ' + JSON.stringify(L));
+      const rail = await page.evaluate(() => document.querySelector('#v-focus .fm-rail h2').textContent); expect(rail === 'Beta Hub', 'the right rail shows ' + rail);
+      await page.check('#v-focus .fm-chk input'); await page.waitForTimeout(200);
+      L = await lines(); expect(L.length === 2 && L.some(x => /\bout\b/.test(x)), 'Show Engine Room Lines did not add its send line: ' + JSON.stringify(L));
+      await view(page, 'map'); expect(await teamPick(page) === 'Beta Hub', 'the Full Map did not keep Beta Hub picked (' + await teamPick(page) + ')');
+      await pickSystem(page, 'Alpha Desk'); await view(page, 'map/focus');
+      const self = await page.evaluate(() => { const t = document.querySelector('#v-focus .fm-tile.self'); return t && t.dataset.id; });
+      expect(self === 'alpha', 'the Focus Map did not keep Alpha Desk picked (' + self + ')');
+      await page.fill('#v-focus .fm-q input', 'beta'); await page.waitForTimeout(150);
+      expect(await page.evaluate(() => document.querySelector('#v-focus .fm-tile[data-id="beta"]').classList.contains('hit')), 'search did not find Beta Hub');
+      expect(!errs.length, 'page errors: ' + errs.join(' | '));
+      await page.close();
+    });
+    await check('Where Work Flows: an area-by-area grid whose squares list their hand-offs', async () => {
+      const { page, errs } = await open(browser, '#map/flows');
+      const n = await page.evaluate(() => document.querySelectorAll('#v-focus .fm-matrix td[role="button"]').length);
+      expect(n === 2, 'expected 2 squares with hand-offs, saw ' + n);
+      await page.click('#v-focus .fm-matrix td[role="button"]'); await page.waitForTimeout(200);
+      const r = await page.evaluate(() => document.querySelector('#v-focus .fm-rail').textContent);
+      expect(/hand-off/.test(r) && /Pretend/.test(r), 'the square did not list its hand-offs: ' + r.slice(0, 120));
+      expect(!errs.length, 'page errors: ' + errs.join(' | '));
+      await page.close();
+    });
+    await check('Systems: one page per system with its connections, notices, failures, To Rock Solid, keys and owner', async () => {
+      const { page, errs } = await open(browser, '#systems/alpha', { map: busyMap() });
+      const t = await page.evaluate(() => document.querySelector('#v-sys .sy-main').textContent);
+      for (const w of ['Alpha Desk', 'Sends To', 'Beta Hub', 'Open Change Notices', 'CN-902', 'Alpha Desk Checks', 'Pretend task for you', 'Keys', 'Renew its pretend key', 'Owner:']) expect(t.indexOf(w) >= 0, 'the page is missing ' + w);
+      await page.click('#v-sys .sy-it[data-id="beta"]'); await page.waitForTimeout(300);
+      expect(await current(page) === 'systems/beta', 'the list opened ' + await current(page));
+      expect(!errs.length, 'page errors: ' + errs.join(' | '));
+      await page.close();
+    });
+    await check('Safety and History: one search across every tab', async () => {
+      const { page, errs } = await open(browser, '#Security');
+      await page.fill('#safebar input', 'no more copying'); await page.waitForTimeout(400);
+      const hits = await page.evaluate(() => [...document.querySelectorAll('#safebar .sb-hit small')].map(s => s.textContent));
+      expect(hits.indexOf('What Changed') >= 0, 'the search did not find What Changed: ' + JSON.stringify(hits));
+      await page.click('#safebar .sb-hit'); await page.waitForTimeout(400);
+      expect(await current(page) === 'safety/What Changed', 'the result opened ' + await current(page));
+      expect(!errs.length, 'page errors: ' + errs.join(' | '));
+      await page.close();
+    });
+    await check('Every section fits a 390px phone, in light and dark', async () => {
+      for (const scheme of ['light', 'dark']) {
+        const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
+        const orig = browser.newPage; browser.newPage = o => ctx.newPage(o && o.viewport ? {} : o);
+        const { page, errs } = await open(browser, '', { map: busyMap() }); browser.newPage = orig;
+        for (const k of ['today', 'map', 'map/focus', 'map/flows', 'systems/alpha', 'work', 'safety/Security']) {
+          await page.evaluate(k => window.__cs.show(k), k); await page.waitForTimeout(300);
+          const w = await page.evaluate(() => document.documentElement.scrollWidth); expect(w <= 392, scheme + ' ' + k + ' is ' + w + 'px wide'); }
+        expect(!errs.length, 'page errors: ' + errs.join(' | ')); await ctx.close(); }
     });
     await check("GitHub's hourly limit: a forced 429 pauses reads, says it is waiting, then the page loads on its own (CN-117)", async () => {
       const { page, errs, relay } = await open(browser, '', { limit: 1, resetMs: 4000, noWait: true });
       await page.waitForTimeout(1500);
-      const say = await page.evaluate(() => (document.querySelector('#csw .msg') || {}).textContent || '');
+      const say = await page.evaluate(() => (document.querySelector('.msg') || {}).textContent || '');
       expect(/few minutes/.test(say) && /on its own/.test(say) && !/GitHub|relay|limit|HTTP/i.test(say), 'no calm waiting line: ' + say);
       expect(relay.calls === 1, 'it read the relay ' + relay.calls + ' times during the pause');
-      await page.waitForSelector('#nav button[data-hq="s:Security"]', { timeout: 15000 });
+      await page.waitForSelector('html[data-cs-ready]', { timeout: 15000 });
       expect(relay.calls === 2, 'expected one read after the pause, saw ' + (relay.calls - 1));
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
@@ -148,7 +249,9 @@ const pickSystem = async (page, name) => { await page.click('#csw .cs-n[aria-lab
       await page.waitForTimeout(1500);
       const tile = await page.evaluate(() => { const s = document.querySelector('.cs-stat[data-k="fails"]'); return s && !s.hidden ? s.querySelector('b').textContent + ' ' + s.querySelector('span').textContent : 'none'; });
       expect(tile === '2 failed jobs need you', 'the Overview tile says ' + tile);
-      await page.click('#nav button[data-hq="s:Failures"]'); await page.waitForTimeout(400);
+      const today = await page.evaluate(() => document.querySelectorAll('#v-today .ny-row.fail').length);
+      expect(today === 2, 'Today lists ' + today + ' failed jobs');
+      await page.evaluate(() => window.__cs.show('safety/Failures')); await page.waitForTimeout(400);
       const f = await page.evaluate(() => ({ big: document.querySelector('.cs-fsum .big').textContent, you: document.querySelector('.cs-fsum [data-k="__jonna"] b').textContent,
         rows: document.querySelectorAll('.cs-fr[data-k="__jonna"]').length }));
       expect(f.big === '2need you' && f.you === '2', 'Failures says ' + JSON.stringify(f));
