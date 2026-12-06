@@ -41,6 +41,14 @@ membership start and end dates.
 - **Browser checks:** `membership-desk/tests/` (`run.js` and `harness.js`; `npm test` there). They open the page the test
   copy would publish in a headless browser with a pretend sign-in and a pretend relay holding made-up records (nothing
   real is read or changed), and serve `/assets/back.js` from the live copy. Add a check there when you add a feature.
+  They include an **accessibility scan** (Dec 6, 2026, CN-241): axe-core (pinned in `tests/package.json`) checks every
+  page, a set-up's panel and the Contact Updates form, in light and dark, against WCAG 2.1 A and AA (labels, contrast,
+  names, roles, keyboard rules), and a keyboard check opens the menu, a set-up and its X with Enter alone. Any problem
+  fails the checks. WCAG 2.2's touch-target size is left out on purpose: the Case Management bars are sized by their
+  numbers. A new page, panel or form gets a step in the scan in `tests/run.js`.
+- **Data inventory:** `membership-desk/DATA-INVENTORY.md` lists the personal data the desk holds, where, what counts as
+  activity, how long it's kept and what MISMO's retention rule would clear (counts only). Update it when a file or a
+  field with personal data is added.
 - **Versions:** `membership-desk/releases/` keeps every version made live (never deleted), listed in
   `releases/index.json` with who published it, when, a note and its fingerprint.
 - **Automatic checks and publishing:** `.github/workflows/membership-desk-checks.yml` and
@@ -68,7 +76,7 @@ Never upload `index.html` by hand: Page Checks fails when the live page isn't th
 said the Claude working on the desk may publish once Page Checks pass, then tell her what went live.
 
 Page Checks also runs the browser checks in `tests/` (Publish a Version runs them too before making the test copy live).
-Page Checks fails when: a browser check fails; a script on either page doesn't parse; something that looks like a key or token is in a page;
+Page Checks fails when: a browser check fails (the accessibility scan included); a script on either page doesn't parse; something that looks like a key or token is in a page;
 the page safety list (Content-Security-Policy) is missing; the test copy could save, or the live page couldn't; the test
 copy is more than the live page plus its two test-only parts; or the live page isn't a published version.
 
@@ -151,11 +159,17 @@ The desk sends no email of its own.
   shows against the 1 MB limit as one quiet line at the foot of the menu, to Jonna only (the desk has no System Health
   page; CN-120). It turns pink at 80% or more. It adds no relay reads.
 - Plain language and Title Case headings; squared-off buttons and tags, never pills; no big empty spaces.
+- Readable text (Dec 6, 2026, CN-241): the brand's muted text colour `--ink-3` #7794aa is too faint for small text (3.2:1
+  on white; 4.5:1 is the minimum), so the desk's light mode uses #547086, the same navy-tinted shade, darker (4.6:1 or more on
+  every light surface). Dark mode keeps the brand's #7a9db4. The Still Needed heading uses `--need-ink` (#8a5c10 light,
+  #e0a83c dark). Every input has a name a screen reader can read (the read-only Set Up By, Added By and Sent By boxes use
+  `aria-label`). Case Management shows zeros, not an error, before the first weekly case report arrives.
 
 ## Safety Net
 
 - Source in this repo; this guide; `CHANGELOG.md` (one line per change people would notice, newest first).
-- Automatic checks on every change (Membership Desk Page Checks) and before every publish.
+- Automatic checks on every change (Membership Desk Page Checks) and before every publish, with an accessibility scan.
+- `DATA-INVENTORY.md`: the personal data the desk holds and what the retention rule would clear.
 - Publishing only through Membership Desk: Publish a Version, with every version kept for rollback.
 - Version stamp on the page (fingerprint and time), with a notice when a newer version is out.
 - Page safety list (Content-Security-Policy) naming the only places the page may load from or send to.

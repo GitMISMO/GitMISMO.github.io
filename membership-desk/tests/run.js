@@ -2,6 +2,7 @@
 // Every check opens the page against a pretend relay with made-up records, so nothing real is read or changed.
 // The run fails (exit code 1) if any check fails. Page Checks (tools/desk.js check) run alongside these.
 const { chromium } = require('playwright');
+const fs = require('fs');
 const { open, backJs } = require('./harness');
 const { pieced, stored } = require('./pieces');
 const harnessSample = () => require('./harness').sample();
@@ -150,6 +151,56 @@ const noErrors = (errs) => expect(!errs.length, 'Page errors:\n' + errs.join('\n
     const r = await s.page.evaluate(() => ({ size: !!document.getElementById('rail-size'), apt: !!document.getElementById('rail-apt'), line: window.__deskSizeLine ? window.__deskSizeLine() : null }));
     expect(!r.size && r.line === null, 'the Largest Saved File line is back: ' + JSON.stringify(r));
     expect(r.apt, 'the Aptify data date is missing from the foot of the menu');
+    noErrors(s.errs); await s.close();
+  });
+
+  /* 9. Accessibility scan (Dec 6, 2026, CN-241 desk-a11y): axe-core checks every page, the set-up panel and the Contact Updates
+     form, in light and dark, against WCAG 2.1 A and AA (labels, contrast, names, roles, keyboard rules) and fails on any problem.
+     WCAG 2.2's touch-target size is left out: the Case Management bars are sized by their numbers, by design */
+  const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+  const axeScan = async (s, where) => {
+    const r = await s.page.evaluate(() => axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } }));
+    return r.violations.map(v => where + ': ' + v.id + ' (' + v.help + ') on ' + v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ') + (v.nodes.length > 3 ? ' and ' + (v.nodes.length - 3) + ' more' : ''));
+  };
+  /* a made-up weekly case report, the same shape as the real cases file, so Case Management is scanned with its tiles and list */
+  const madeUpCases = () => { const d = new Date(), y = d.getFullYear(), mm = String(d.getMonth() + 1).padStart(2, '0'), ymd = y + '-' + mm + '-01', short = String(y).slice(2) + mm + '01';
+    return { asOf: ymd, total: 3, months: { [y + '-' + mm]: 3, [(y - 1) + '-' + mm]: 2 }, topicsY: { 'Join MISMO': 2, 'Invoice': 1 }, channelY: { Phone: 1, Email: 2 }, byY: { 'Pat Example': 3 },
+      sameDay: 2, closed: 3, latest: ymd, list: { T: ['Join MISMO', 'Invoice'], C: ['Phone', 'Email'], B: ['Pat Example'],
+        R: [[1, short, 0, 0, 0, 'Example Lending Co', 'Join MISMO', { co: 'Example Lending Co', ct: 'Sam Sample', cl: ymd, st: 'Completed', ti: 'Join MISMO' }],
+            [2, short, 0, 1, 0, 'Sample Tech LLC', 'Join MISMO', { co: 'Sample Tech LLC', cl: ymd, st: 'Completed', ti: 'Join MISMO' }],
+            [3, short, 1, 1, 0, 'Example Lending Co', 'Invoice', { co: 'Example Lending Co', cl: '', st: 'Open', ti: 'Invoice' }]] } }; };
+  for (const theme of ['light', 'dark']) {
+    await check('Accessibility scan (' + theme + '): every page, the set-up panel and the Contact Updates form', async () => {
+      const s = await open({ browser, store: Object.assign(harnessSample(), { cases: madeUpCases() }) });
+      await s.page.evaluate(t => document.documentElement.setAttribute('data-theme', t), theme);
+      await s.page.evaluate(AXE);
+      const found = [];
+      for (const t of ['home', 'pip', 'contacts', 'cases', 'done', 'help']) {
+        await s.page.click('.hq nav button[data-hq="' + t + '"]'); await s.page.waitForTimeout(600);
+        found.push(...await axeScan(s, t));
+      }
+      await s.page.click('.hq nav button[data-hq="home"]'); await s.page.waitForTimeout(500);
+      await s.page.click('#v-home button.row'); await s.page.waitForTimeout(800);
+      found.push(...await axeScan(s, 'set-up panel'));
+      await s.page.click('#pane-x'); await s.page.waitForTimeout(500);
+      await s.page.evaluate(() => window.__desk.openCU()); await s.page.waitForTimeout(800);
+      found.push(...await axeScan(s, 'Contact Updates form'));
+      expect(!found.length, found.length + ' accessibility problem(s):\n' + found.join('\n'));
+      noErrors(s.errs); await s.close();
+    });
+  }
+
+  /* 10. Keyboard use (CN-241): the left menu, a set-up and the panel's X all work with Tab and Enter alone */
+  await check('Keyboard: the menu and a set-up work without a mouse', async () => {
+    const s = await open({ browser });
+    await s.page.focus('.hq nav button[data-hq="pip"]'); await s.page.keyboard.press('Enter'); await s.page.waitForTimeout(600);
+    let tab = await s.page.evaluate(() => (document.querySelector('.hq nav button[aria-current]') || {}).dataset?.hq);
+    expect(tab === 'pip', 'Enter on Payment in Process in the menu did not open it: ' + tab);
+    await s.page.focus('.hq nav button[data-hq="home"]'); await s.page.keyboard.press('Enter'); await s.page.waitForTimeout(600);
+    await s.page.focus('#v-home button.row'); await s.page.keyboard.press('Enter'); await s.page.waitForTimeout(800);
+    expect(await s.page.evaluate(() => document.getElementById('pane').classList.contains('on')), 'Enter on a set-up did not open its panel');
+    await s.page.focus('#pane-x'); await s.page.keyboard.press('Enter'); await s.page.waitForTimeout(600);
+    expect(!(await s.page.evaluate(() => document.getElementById('pane').classList.contains('on'))), 'Enter on the X did not close the panel');
     noErrors(s.errs); await s.close();
   });
 
