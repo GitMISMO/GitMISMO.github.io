@@ -416,6 +416,12 @@ function scoreMap() {
       expect(/A made-up ask for the next request/.test(await page.evaluate(() => document.getElementById('xr-h').textContent)), 'the ask does not open in the right rail');
       expect(!errs.length, 'page errors: ' + errs.join(' | ')); await page.close();
     });
+    await check('Safety: What Each Column Means lists every scorecard column with its meaning (Dec 6, 2026)', async () => {
+      const { page, errs } = await open(browser, '#safety', { map: scoreMap() });
+      const d = await page.evaluate(() => { const x = document.getElementById('sc-defs'); return x && [x.open, x.querySelectorAll('dt').length, document.querySelectorAll('#v-safe .sc-t thead th').length - 2, /Copy Outside GitHub/.test(x.textContent)]; });
+      expect(d && d[0] === false && d[1] === d[2] && d[3], 'the definitions are ' + JSON.stringify(d));
+      expect(!errs.length, 'page errors: ' + errs.join(' | ')); await page.close();
+    });
     await check('Menu: two sections, Help at the foot just above As Of (Dec 6, 2026)', async () => {
       const { page, errs } = await open(browser, '');
       const m = await page.evaluate(() => { const nav = document.getElementById('nav'), h = nav.querySelector('[data-hq="help"]').getBoundingClientRect(),

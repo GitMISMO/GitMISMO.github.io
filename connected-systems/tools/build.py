@@ -429,6 +429,11 @@ svg.fm-wires{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-
 body.railmini .hq nav .navgrp{display:none}
 .hq nav#nav{flex:1 1 auto}
 .hq nav#nav button.nav-foot{margin-top:auto}
+.sc-defs{margin:12px 16px 4px;border:1px solid var(--border);border-radius:4px;background:var(--surface-2)}
+.sc-defs summary{cursor:pointer;padding:9px 12px;font-size:13.5px;font-weight:600;color:var(--ink)}
+.sc-defs dl{margin:0;padding:2px 14px 12px;display:grid;grid-template-columns:minmax(160px,220px) 1fr;gap:6px 16px;font-size:13px;line-height:1.45}
+.sc-defs dt{font-weight:600;color:var(--ink)}.sc-defs dd{margin:0;color:var(--ink-2)}
+@media(max-width:700px){.sc-defs dl{grid-template-columns:1fr}.sc-defs dd{margin-bottom:6px}}
 .gs-list{margin:0;padding:0 0 0 18px;display:grid;gap:6px;font-size:13.5px;color:var(--ink-2)}.gs-list b{color:var(--ink)}
 .dx-wrap{margin-top:12px}
 .dx-page{background:#fff;color:#1d2b3a;border:1px solid var(--border);border-radius:4px;padding:34px 40px;font-family:Calibri,'Segoe UI',Arial,sans-serif;font-size:10.5pt;line-height:1.45;box-shadow:0 6px 18px -12px rgba(13,49,76,.35);overflow-wrap:anywhere}
@@ -1319,6 +1324,9 @@ __DEFS__
         tb.appendChild(row); }); });
     t.appendChild(tb); wr.appendChild(t); card.appendChild(wr);
     var lg = el('div', 'sc-lg'); [['green', 'In place'], ['amber', 'In progress (keys: valid for 60 days or less)'], ['red', 'Missing (keys: run out)']].forEach(function(z){ var sp = el('span'); sp.appendChild(el('i', z[0])); sp.append(z[1]); lg.appendChild(sp); }); card.appendChild(lg);
+    /* what each column means, in one place (Jonna, Dec 6, 2026: "is there a definitions list of what each of those are?") */
+    var defs = el('details', 'sc-defs'); defs.id = 'sc-defs'; defs.appendChild(el('summary', null, 'What Each Column Means'));
+    var dl = el('dl'); SC_COLS.forEach(function(c){ dl.appendChild(el('dt', null, c.n)); dl.appendChild(el('dd', null, c.about)); }); defs.appendChild(dl); card.appendChild(defs);
     card.appendChild(el('p', 'cs2-note', 'From To Rock Solid (an open item is missing, or in progress once it is under way or the Safety Worker has started it; nothing open counts as in place), Security, and Coverage (who can step in). Ready counts in place as 1 and in progress as half.'));
     var P = ((rec() || {}).protection || []).filter(Boolean);
     if (P.length) { var al = el('div', 'sc-all'); al.appendChild(el('h3', null, 'Across Every System')); var gr = el('div', 'sc-alls');
