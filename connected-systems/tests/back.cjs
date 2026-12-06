@@ -383,6 +383,18 @@ function scoreMap() {
       expect(JSON.stringify(rows) === JSON.stringify(['Add a page safety list (Content-Security-Policy)=CN-903=In Progress (Safety Worker, CN-903)', 'Pretend chore 2=CN-905=In Progress (Safety Worker, CN-905)']), 'started items: ' + JSON.stringify(rows));
       expect(!errs.length, 'page errors: ' + errs.join(' | ')); await page.close();
     });
+    await check('Safety: the scorecard says In Progress only while someone is working on it; otherwise who it waits on (Dec 6, 2026)', async () => {
+      const map = scoreMap(), sw = (n, sys, id, title, status) => ({ n, posted: 'Dec 6, 2026', from: 'Safety Worker', what: 'Approved by Jonna Dec 6, 2026: one To Rock Solid item for ' + sys + ': ' + id + ', ' + title + '.', for: sys, todo: '1. ' + title + ' (' + id + '): made up.', status });
+      map.docs.current.notices.push(sw('CN-906', 'Alpha Desk', 'a3', 'Add a page safety list (Content-Security-Policy)', 'Needs Jonna: please switch the made-up Pages setting.'));
+      const { page, errs } = await open(browser, '#safety', { map });
+      const csp = await page.evaluate(() => { const c = document.querySelector('#v-safe .sc-c[data-k="alpha|csp"]'); return c.dataset.lv + ' ' + c.textContent; });
+      expect(csp === 'amber Waiting on You', 'the scorecard cell is ' + csp);
+      const figs = await page.evaluate(() => [...document.querySelectorAll('#sc-figs .cs2-fig span')].map(x => x.textContent));
+      expect(figs.includes('Waiting on Someone') && figs.includes('In Progress') && figs.includes('Partly In Place'), 'tiles: ' + figs);
+      await page.click('#v-safe .sc-c[data-k="alpha|csp"]'); await page.waitForTimeout(300);
+      expect(/did its part \(CN-906\)\. It waits on you: please switch/.test(await page.evaluate(() => document.getElementById('xr-b').textContent)), 'the rail does not say what it waits on'); await back(page);
+      expect(!errs.length, 'page errors: ' + errs.join(' | ')); await page.close();
+    });
     await check('Needs You: the Pages setting that turns on checks before publishing shows once, listing each repository (Dec 6, 2026)', async () => {
       const map = busyMap(), c = map.docs.current;
       const pg = (sys, repo) => 'Needs Jonna: the gate is built but takes over once GitMISMO/' + repo + ' Settings > Pages > Source is set to GitHub Actions.';

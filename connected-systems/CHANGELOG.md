@@ -1,5 +1,6 @@
 # Connected Systems: Changes
 
+- **Dec 6, 2026** — Safety: the Readiness Scorecard says In Progress only while someone is working on an item. An item done up to the point where it needs a person says Waiting on You (or Waiting on MBA IT), and one someone could pick up from its guide but with nobody named to step in says Partly In Place. The tiles count each one, and Help says so.
 - **Dec 6, 2026** — Page errors reach the Failure Watcher (CN-299, csys-errs): an error on someone's screen is noted quietly in Connected Systems' own health report (data/health-report.json in its storage, the one file it may save, CN-298), so the Failure Watcher sees it like every other system's problems. Nothing shows on the screen and no names are kept; an error clears after 3 days, and the daily Storage Watch keeps the report current. The checks still fail on any other save. Help says so.
 - **Dec 6, 2026** — Safety: What Each Column Means, under the Readiness Scorecard, lists every column with what it means.
 - **Dec 6, 2026** — One writer per shared file (CN-295, CN-326): the Change Notices, the Failure Log and To Rock Solid are read from their own files (each kept by the one job that writes it) as soon as that job has saved them, and from the map until then, so nothing goes missing when they leave the map on Dec 20. Help says so.
