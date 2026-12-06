@@ -2266,7 +2266,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-12-06T16:51:03Z',fp:'ce662ef9'};
+window.__mmsBuild={at:'2026-12-06T18:20:47Z',fp:'60e87691'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -7929,7 +7929,7 @@ const HELP_TOPICS={
      'To move a single work request, change Facilitator on its Details tab and click Save Changes.',
      'Notifications: the email flow link, the sender, Hold All Email Until, reminder timing, and who hears when work arrives at each step.',
      'Daily Digest: who gets it, which days and time, who is copied, which sections are on, who gets the digest instead of individual emails, and who has access with no MMS emails.',
-     'Website: the feed of open comment periods to mismo.org. Work products and their public files are listed on the website from Mark Published (resources.mismo.org/work-products/catalog.json); a published work request can be updated there with Update on the Website.',
+     'Website: the feed of open comment periods to mismo.org. Work products and their public files are listed on the website from Mark Published (resources.mismo.org/work-products/catalog.json). The download files themselves are kept on GitHub Releases (one release per work product, github.com/GitMISMO/work-products/releases), because the website copy has a 1 GB limit; the license and Before You Download step on mismo.org are the same, and old download links still work. A published work request can be updated there with Update on the Website.',
      'Import and Backup: bring in or save a copy of the records.',
      'The facilitator list here is also published, names only, for other MISMO systems such as Summit HQ (resources.mismo.org/mms/facilitators.json). It updates within half an hour of a change.'],
     ['Who can sign in is set in People and Access on resources.mismo.org, not here. A new facilitator needs both: added here, and given access there.','Editing a facilitator’s name also updates the work requests that show it, and logs the change in their History.','If Meeting Trackers lists a different facilitator for a workgroup, the row says Meeting Trackers says, with that name, and the Hand Over button is highlighted.'],
@@ -8030,7 +8030,7 @@ const HELP_TOPICS={
     'One page that says whether every part the MMS depends on is working, in plain words, with who fixes it. Staff only.',
     ['Click System Health in the left rail, under Settings. For Jonna, a number on it means something is red or yellow; other staff see no number.',
      'Problems in the background (a flow off or late, a feed or another system’s file that couldn’t be read, a GitHub job, GitHub’s hourly limit, storage nearly full) show only here, never as pop-ups or banners on the screens you work in. Messages about your own change (it will save in a moment, sign in again, you’re offline) still show at the bottom of the page.',
-     'Each line is green (working), gray (nothing to check yet), yellow (watch it) or red (needs fixing): saving, loading, GitHub’s hourly limit, storage, email, the Daily Digest, the MMS Robot (a Problem if it hasn’t run for two hours), the Initiative Hub, public comments, the website feed, SharePoint files, the IM and AWG portals, Leadership HQ, Meeting Trackers and AI review.',
+     'Each line is green (working), gray (nothing to check yet), yellow (watch it) or red (needs fixing): saving, loading, GitHub’s hourly limit, storage (red when any MMS, IM Review or AWG Review data file passes 716,800 bytes, 70% of the 1 MB a file can hold; the MMS Robot measures them all every run), email, the Daily Digest, the MMS Robot (a Problem if it hasn’t run for two hours), the Initiative Hub, public comments, the website feed, SharePoint files, the IM and AWG portals, Leadership HQ, Meeting Trackers and AI review.',
      'Errors on This Page lists anything that went wrong since you opened the MMS; the Team Error Log shows everyone’s errors for the last 7 days.',
      'It checks again every 5 minutes while the MMS is open. Check Again runs it now; Copy Report copies it to paste into an email or a chat with Claude.',
      'The MMS Robot runs the same checks, and the MMS’s automatic steps (reminders, retrying emails, bringing in approved Hub requests, IM and AWG hand-offs), every 30 minutes even when nobody has the MMS open. It signs its changes “MMS Robot”.',
@@ -9824,12 +9824,20 @@ function rlTitleTip(t){ return esc('No entry yet? Title it '+rlNameOnly(pubTitle
    files the result as health/latest (when it changes, or every 6 hours). The MMS Robot runs the same check every 30 minutes and writes
    its problems to data/health-report.json for the Failure Watcher, which decides what reaches Jonna (CN-180, Dec 5, 2026). Errors anyone hits are kept for 14 days in the Team Error Log. */
 const H_MAX=940000;
+/* CN-282 (Dec 6, 2026, Jonna): the storage watch. Every file saved through the relay (and into mms-data, im-review-data and
+   awg-review-data data/) is checked against 70% of the relay's 1 MB limit. A file over it is a Problem here, so the MMS
+   Robot's health report gives it to the Failure Watcher. The MMS Robot measures every data file in the three repositories
+   each run and keeps the result in mms-data data/storage.json (S.storeScan); this tab adds the files it has loaded. */
+const H_WATCH=716800;
+const hBytes=n=>Number(n||0).toLocaleString('en-US');
 function hWhen(iso){ if(!iso) return ''; const d=new Date(iso); if(isNaN(d)) return ''; const t=d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
   return atDay(iso)===today()?t:fmtS(atDay(iso))+' at '+t; }
 function hAgoMin(iso){ return iso?(Date.now()-Date.parse(iso))/60000:Infinity; }
 const H_RANK={ok:0,info:0,warn:1,bad:2};
 S.ghRun=S.ghRun||null; let ghRunAt=0;
 async function hGhRun(){ if(Date.now()-ghRunAt<30*60000) return; ghRunAt=Date.now();
+  /* CN-282: the MMS Robot's measure of every data file (mms-data data/storage.json) */
+  try{ if(typeof rGet==='function'){ const st=await rGet('mms','storage'); if(st&&st.data&&Array.isArray(st.data.files)) S.storeScan=st.data; } }catch(e){}
   /* the website's work products list: its own checks (Nov 18) */
   try{ const w=await fetch('https://resources.mismo.org/work-products/checks.json',{cache:'no-store'}); S.wpChecks=w.ok?await w.json():null; }catch(e){}
   try{ const r=await fetch('https://api.github.com/repos/GitMISMO/GitMISMO.github.io/actions/workflows/mms-digest.yml/runs?per_page=5',{cache:'no-store'});
@@ -9844,7 +9852,11 @@ async function hRobotRun(){ if(Date.now()-robotRunAt<30*60000) return; robotRunA
     const okI=runs.findIndex(x=>x.conclusion==='success'), streak=okI<0?runs:runs.slice(0,okI);   /* newest first: the failures since the last good run */
     S.robotRun={okAt:okI<0?'':runs[okI].updated_at,failAt:streak.length?streak[0].updated_at:'',failSince:streak.length?streak[streak.length-1].updated_at:''}; }catch(e){} }
 const _hGhRun0=hGhRun; hGhRun=async function(){ await Promise.all([_hGhRun0(),hRobotRun()]); };
-function hFiles(){ const hr=window.__hqRelay; if(!hr) return []; return Object.values(hr.files||{}).filter(f=>f.loaded&&f.server).map(f=>({n:f.name,p:Math.round(JSON.stringify(f.server,null,2).length/H_MAX*100)})).sort((a,b)=>b.p-a.p); }
+function hFiles(){ const hr=window.__hqRelay, by={};
+  const add=(n,b)=>{ if(!n||!(b>=0)) return; if(!by[n]||by[n].b<b) by[n]={n,b,p:Math.round(b/H_WATCH*100)}; };
+  if(hr) Object.values(hr.files||{}).filter(f=>f.loaded&&f.server).forEach(f=>add(f.name,JSON.stringify(f.server,null,2).length));
+  ((S.storeScan&&S.storeScan.files)||[]).concat((S.storeScan&&S.storeScan.over)||[]).forEach(f=>add((f.repo&&f.repo!=='mms-data'?f.repo+' ':'')+String(f.path||'').replace(/^data\/|\.json$/g,''),Number(f.bytes)));
+  return Object.values(by).sort((a,b)=>b.b-a.b); }
 function hRows(){
   const R=[], N=S.notify||{}, NET=window.__mmsNet||{}, row=(k,label,level,text,who)=>R.push({k,label,level,text,who:who||''});
   const relay=S.mode==='relay', hr=window.__hqRelay;
@@ -9859,7 +9871,8 @@ function hRows(){
   const lim=hr&&hr.status&&hr.status.limitedUntil;
   if(relay&&lim&&lim>Date.now()) row('limit','GitHub Hourly Limit','warn','GitHub’s hourly limit on reads and saves was reached'+(hr.status.limitedAt?' at '+hWhen(new Date(hr.status.limitedAt).toISOString()):'')+'. Reading and saving pause a few minutes and pick up on their own; nothing is lost.','No one (if it keeps happening, Perry: the relay’s limit)');
   const fs=hFiles(), top=fs[0];
-  row('store','Storage',top&&top.p>=90?'bad':top&&top.p>=70?'warn':'ok',top?(top.p>=70?'The '+top.n+' file is '+top.p+'% full. It needs splitting before it fills.':'Every file has room. The fullest is '+top.n+', '+top.p+'% full.'):'Every file has room.',top&&top.p>=70?'Jonna (ask Claude)':'');
+  const over=fs.filter(f=>f.b>H_WATCH);
+  row('store','Storage',over.length?'bad':'ok',over.length?over.map(f=>'The '+f.n+' file is '+hBytes(f.b)+' bytes').join('; ')+', over the 716,800-byte line (70% of the 1 MB limit). It needs splitting, or rolling into one file per month, before it fills.':top?'Every file has room. The fullest is '+top.n+', '+hBytes(top.b)+' bytes ('+top.p+'% of the 716,800-byte line).':'Every file has room.',over.length?'Jonna (ask Claude)':'');
   /* email */
   const ob=Object.values(S.outbox||{}), wk=Date.now()-7*864e5;
   const failed=ob.filter(m=>m&&mailGroup(m)==='Failed'&&Date.parse(m.triedAt||m.at||0)>wk);
@@ -9962,7 +9975,7 @@ VIEWS.health=function(){
   const dot={ok:'good',info:'info',warn:'warn',bad:'bad'};
   const rowH=r=>'<div class="hh-row '+r.level+'"><span class="hh-d '+dot[r.level]+'"></span><div><div class="hh-t">'+esc(r.label)+'</div><div class="hh-l">'+esc(r.text)+'</div>'+(r.who&&(r.level==='bad'||r.level==='warn')?'<div class="hh-who">Who fixes it: '+esc(r.who)+'</div>':'')+'</div></div>';
   const fs=hFiles().slice(0,6);
-  const bars=fs.length?fs.map(f=>'<div class="hh-bar"><span>'+esc(f.n)+'</span><i><b style="width:'+Math.max(2,Math.min(100,f.p))+'%" class="'+(f.p>=90?'bad':f.p>=70?'warn':'')+'"></b></i><em>'+f.p+'%</em></div>').join(''):'<p class="muted" style="margin:0">No files loaded yet.</p>';
+  const bars=fs.length?fs.map(f=>'<div class="hh-bar"><span>'+esc(f.n)+'</span><i><b style="width:'+Math.max(2,Math.min(100,f.p))+'%" class="'+(f.p>100?'bad':f.p>=85?'warn':'')+'"></b></i><em>'+f.p+'%</em></div>').join(''):'<p class="muted" style="margin:0">No files loaded yet.</p>';
   const E=(window.__mmsErrs||[]).slice().reverse();
   const errs=E.length?'<ol class="hh-log">'+E.slice(0,10).map(e=>'<li><b>'+esc(hWhen(e.at))+'</b> '+esc(e.msg)+(e.n>1?' <span class="muted">×'+e.n+'</span>':'')+'</li>').join('')+'</ol>':'<p class="muted" style="margin:0">None since this page was opened.</p>';
   const wk=addDays(today(),-7), team=Object.values(S.errlog||{}).filter(d=>d&&d.date>=wk).flatMap(d=>(d.items||[]).map(i=>Object.assign({who:d.who},i))).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
@@ -9970,7 +9983,7 @@ VIEWS.health=function(){
   return '<div class="pagehead slim"><div><h1>System Health</h1><div class="sub">Checked '+esc(hWhen(H.at))+'; it checks again every 5 minutes while the MMS is open.'+(window.__mmsBuild?' <span class="hh-ver" title="When this version of the MMS was built, and its fingerprint">Version '+esc(hWhen(window.__mmsBuild.at))+' · '+esc(window.__mmsBuild.fp)+'</span>':'')+'</div></div><div class="acts"><button class="btn" id="hh-copy" type="button">Copy Report</button><button class="btn pri" id="hh-again" type="button">Check Again</button></div></div>'+
     '<div class="card hh-sum '+(bad?'bad':warn?'warn':'ok')+'"><span class="hh-big">'+esc(head)+'</span><span class="muted">'+(bad||warn?'Each line below says what’s wrong and who fixes it.':'Every part the MMS depends on answered normally.')+'</span></div>'+
     '<div class="hh-grid">'+R.filter(r=>r.k!=='errs').map(rowH).join('')+'</div>'+
-    '<div class="hh-two"><div class="card"><h3>Storage</h3>'+bars+'<p class="muted hh-note">Each file can hold about 1 MB. Emails are filed by month, so none fills up.</p></div>'+
+    '<div class="hh-two"><div class="card"><h3>Storage</h3>'+bars+'<p class="muted hh-note">Each file can hold about 1 MB. The bar shows how close it is to 716,800 bytes (70% of that), where it turns red and the Failure Watcher hears about it. The MMS Robot measures every MMS, IM Review and AWG Review data file each run. Emails are filed by month, so none fills up.</p></div>'+
     '<div class="card"><h3>Errors on This Page'+(E.length?'<span class="sp chip warn">'+E.length+'</span>':'')+'</h3>'+errs+'</div></div>'+
     '<div class="hh-two"><div class="card"><h3>Team Error Log (Last 7 Days)</h3>'+teamH+'</div>'+
     '<div class="card"><h3>What Isn’t Watched from Here</h3><p class="hh-note" style="margin-top:0">These only show up once their work lands, so a stop can’t be seen from the MMS: the public comment form flow, the MMS Comments flow into GitHub, and the website pages themselves. Power Automate emails a flow’s owner when it keeps failing.</p><p class="hh-note" style="margin:0">The MMS Robot runs these checks every 30 minutes, so they stay fresh even when nobody has the MMS open, and hands anything red or yellow to the Failure Watcher. The watcher fixes what is routine and emails Jonna only when she needs to approve or do something.</p></div></div>';
