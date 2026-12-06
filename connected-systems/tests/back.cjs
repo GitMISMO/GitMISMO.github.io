@@ -59,7 +59,14 @@ async function open(browser, hash, opts) {
     if (u.includes('/assets/back.js')) return r.fulfill({ contentType: 'application/javascript', body: await fromLive('/assets/back.js', process.env.MISMO_BACK) });
     if (u.includes('/team-hq/src/systems.js')) return r.fulfill({ contentType: 'application/javascript', body: await fromLive('/team-hq/src/systems.js') });
     if (u.includes('lambda-url')) {
-      expect(r.request().method() === 'GET', 'the page tried to save');
+      /* CN-299: the one save allowed is the page errors to data/health-report.json; anything else is recorded as a bad save */
+      if (r.request().method() !== 'GET') {
+        let b = null; try { b = JSON.parse(r.request().postData() || ''); } catch (e) {}
+        const one = r.request().method() === 'POST' && /\/connected-systems\/commit$/.test(u) && b && Array.isArray(b.files) && b.files.length === 1 && b.files[0].path === 'data/health-report.json';
+        if (one) { (relay.saves = relay.saves || []).push(JSON.parse(b.files[0].content)); return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, commit: 'pretend' }) }); }
+        relay.badSaves = (relay.badSaves || 0) + 1; return r.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ error: 'NOT_WRITABLE' }) });
+      }
+      if (/data\/health-report\.json/.test(u)) { relay.hrReads = (relay.hrReads || 0) + 1; return opts.hr ? r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: Buffer.from(JSON.stringify(opts.hr)).toString('base64') }) }) : r.fulfill({ status: 404, contentType: 'application/json', body: '{}' }); }
       relay.calls++;
       /* opts.limit: answer the first N reads with GitHub's hourly limit (CN-117), resetting opts.resetMs from now */
       if (relay.calls <= (opts.limit || 0)) return r.fulfill({ status: 429, contentType: 'application/json',
@@ -621,6 +628,35 @@ function scoreMap() {
         await page.close();
       });
     }
+    /* Page errors (CN-299 csys-errs): an error on the screen goes into data/health-report.json, nothing else is saved,
+       nothing shows on the screen, an old page error past 3 days drops off and another system's problem is not kept */
+    await check('Page errors: an error on the screen is saved to data/health-report.json only, with nothing shown (CN-299)', async () => {
+      const old = new Date(Date.now() - 4 * 864e5).toISOString(), recent = new Date(Date.now() - 864e5).toISOString();
+      const hr = { system: 'Connected Systems', checkedAt: recent, problems: [
+        { key: 'page-error-old', name: 'Page Error', level: 'amber', note: 'Old.', since: old, last: old },
+        { key: 'page-error-recent', name: 'Page Error', level: 'amber', note: 'Recent.', since: recent, last: recent, times: 2 }] };
+      const { page, errs, relay } = await open(browser, '', { hr });
+      const before = await page.evaluate(() => document.body.innerText);
+      await page.evaluate(() => { setTimeout(() => { throw new Error('Pretend page error'); }, 0); });
+      await page.waitForTimeout(300);
+      await page.evaluate(() => window.__cs.hrNow()); await page.waitForTimeout(800);
+      expect(!relay.badSaves, relay.badSaves + ' save(s) to somewhere else');
+      expect((relay.saves || []).length === 1, 'saves: ' + (relay.saves || []).length);
+      const rep = relay.saves[0], keys = rep.problems.map(p => p.key);
+      expect(rep.system === 'Connected Systems' && Math.abs(Date.parse(rep.checkedAt) - Date.now()) < 120000, 'report header ' + rep.system + ' ' + rep.checkedAt);
+      const mine = rep.problems.find(p => /Pretend page error/.test(p.note));
+      expect(mine && /^page-error-[a-z0-9]+$/.test(mine.key) && mine.level === 'amber' && mine.times === 1 && mine.since, 'the new problem: ' + JSON.stringify(mine));
+      expect(keys.includes('page-error-recent') && !keys.includes('page-error-old'), 'kept ' + keys.join(', '));
+      expect(!/@/.test(JSON.stringify(rep)), 'the report holds an email address');
+      expect(errs.length === 1 && /Pretend page error/.test(errs[0]), 'page errors: ' + errs.join(' | '));
+      expect(await page.evaluate(() => document.body.innerText) === before, 'something showed on the screen');
+      /* the same error again keeps the same key and counts it */
+      await page.evaluate(() => { setTimeout(() => { throw new Error('Pretend page error'); }, 0); });
+      await page.waitForTimeout(300);
+      await page.evaluate(() => window.__cs.hrNow()); await page.waitForTimeout(800);
+      expect((relay.saves || []).length === 2, 'second save missing');
+      await page.close();
+    });
     /* Keyboard use (CN-244): the left menu, a scorecard item and the right rail's × work with the keyboard alone */
     await check('Keyboard: the menu, a scorecard item and the right rail work without a mouse (CN-244)', async () => {
       const { page, errs } = await open(browser, '', { map: scoreMap() });

@@ -12,7 +12,15 @@ if (scripts.length >= 2) ok(scripts.length + ' scripts parse');
 /<meta http-equiv="Content-Security-Policy"[^>]*connect-src 'self' https:\/\/rgvdi67cg27o5kcmiytcqbqnrm0hmztx\.lambda-url\.us-east-1\.on\.aws/.test(s) ? ok('safety list is there and names the relay') : no('The Content-Security-Policy is missing or changed.');
 /(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-ant-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16})/.test(s) ? no('Something that looks like a key is in the page.') : ok('no keys in the page');
 /var KEY = 'connected-systems', FILE = '\/file\/data\/systemsmap\.json'/.test(s) ? ok('reads only its own key and file') : no('The relay key or file changed.');
-/method:\s*'(PUT|POST)'/.test(s) || /\/commit\b/.test(s) ? no('The page must never save.') : ok('never saves');
+/* CN-299 (Dec 6, 2026): the page's one save is its page errors to data/health-report.json (CN-298 allows only that file);
+   any other save, any PUT, a second POST or commit, or a save naming another file fails the checks */
+(() => { const posts = (s.match(/method:\s*'POST'/g) || []).length, puts = (s.match(/method:\s*'(PUT|PATCH|DELETE)'/gi) || []).length,
+    commits = (s.match(/\/commit\b/g) || []).length, paths = [...s.matchAll(/\bpath:\s*([^,}\s]+)/g)].map(m => m[1]);
+  posts === 1 && puts === 0 && commits === 1 && /var HR = 'data\/health-report\.json'/.test(s) && paths.length === 1 && paths[0] === 'HR'
+    && /fetch\(RELAY \+ '\/' \+ KEY \+ '\/commit', \{ method: 'POST'/.test(s) && /var body = \{ files: \[\{ path: HR, content: /.test(s) && /system: 'Connected Systems', checkedAt: now/.test(s)
+    && /window\.__csErrs=\[\]/.test(s) && !/\bby:\s*me\b|\.email/.test(s.slice(s.indexOf('var HR ='), s.indexOf('window.__csErrSend =')))
+    ? ok('saves nothing but its page errors to data/health-report.json (CN-299)') : no('The page may save only its page errors, to data/health-report.json, once (CN-299): posts ' + posts + ', other writes ' + puts + ', commits ' + commits + ', paths ' + paths.join(' '));
+})();
 /<script src="\/team-hq\/src\/systems\.js|\/team-hq\/src\/systems\.js\?v=/.test(s) ? ok('draws with Team HQ’s systems.js') : no('The drawing code address changed.');
 /var BUILD = '\d{8}-\d{4}'/.test(s) ? ok('version stamp') : no('No version stamp.');
 /var EVERY = 15 \* 60000/.test(s) && !/setInterval\([^)]*5 \* 60000/.test(s) ? ok('re-reads the map no more than every 15 minutes (CN-117)') : no('The map must be re-read no more often than every 15 minutes (CN-117).');
@@ -21,7 +29,7 @@ if (scripts.length >= 2) ok(scripts.length + ' scripts parse');
 ['today', 'map', 'systems', 'work', 'safety', 'history', 'help'].every(k => s.includes('data-hq="' + k + '"')) ? ok('the menu has Map, At a Glance, Systems, How Work Moves, Safety, History and Help (CN-194, CN-200)') : no('The menu must have its sections and Help (CN-194, CN-200).');
 ['data-mv="map"', 'data-mv="map/focus"', 'data-mv="map/flows"'].every(k => s.includes(k)) && /aria-pressed="true">Full Map</.test(s) ? ok('Full Map (the default), Focus Map and Where Work Flows (CN-194)') : no('The map needs its three views, Full Map first (CN-194).');
 /l === 'follow the work'/.test(s) && /var SAFE = \['Security', 'To Rock Solid', 'Coverage', 'What Changed', 'On Its Own', 'Change Notices', 'Failures', 'Relay Requests'\]/.test(s) && /'on its own': \['safety', 'auto'\]/.test(s) && /'relay requests': \['history', 'rr'\]/.test(s) && /l === 'help'/.test(s) && /l === 'who'/.test(s) ? ok('old #section addresses open where they moved (CN-194)') : no('Old #section addresses must keep working (CN-194).');
-(s.match(/\bfetch\(/g) || []).length === 2 ? ok('reads only the map and the relay requests, as before (CN-194: same data, same reads)') : no('The page must read nothing new (CN-194).');
+(s.match(/\bfetch\(/g) || []).length === 3 ? ok('reads only the map and the relay requests, as before (CN-194: same data, same reads), plus the one page-error save (CN-299)') : no('The page must read nothing new (CN-194).');
 /<section class="view" id="hdrawer"/.test(s) && /if \(t === 'help'\) return k === 'help\/who'/.test(s) && /class="hp-secs"/.test(s) ? ok('Help is its own page in the menu, with a card for each section (Jonna, Dec 5, 2026)') : no('Help must be its own page with a card for each section.');
 /border-radius:(8|10|12|14)px/.test(s.replace(/#msheet[^\n]*|\.mm-[^\n]*|html\.ph[^\n]*|\.cs-grid\.mm-on[^\n]*/g, '')) ? no('New pieces must keep square 4px corners (CN-194).') : ok('square corners outside the phone layer (CN-194)');
 /* CN-196 (Dec 5, 2026): Map is first in the menu and the opening page; an address with no #section opens it */

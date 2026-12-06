@@ -86,7 +86,8 @@ asserts stop the build if anything else shifted. Rebuilding with the same stamp 
 ## Access
 
 Relay key `connected-systems` in `_internal/projects.json`: repo GitMISMO/connected-systems-data, `readable:
-["data/"]`, `writable: []`. That repository holds nothing but the copy, so the key reaches nothing else. People &
+["data/"]`, `writable: ["data/health-report.json"]` (CN-298, Dec 6, 2026: the page's page-error report, its only save).
+That repository holds nothing but the copy and that report, so the key reaches nothing else. People &
 Access: the Connected Systems row in `assets/tools.json` (View is enough). It is also in Team HQ's `also` (CN-119, Nov 30, 2026):
 People & Access gives people with Team HQ Connected Systems at Team HQ's level, and since CN-027 it never removes or
 lowers it for people given Connected Systems on its own (they keep it).
@@ -108,7 +109,8 @@ lowers it for people given Connected Systems on its own (they keep it).
   Since CN-244 the install is `npm install --prefix /tmp/pw playwright axe-core` (the workflow pins playwright@1.63.0 and
   axe-core@4.14.1). See "Accessibility Scan" below.
 - Version stamp: `BUILD` in the page, shown at the foot of Help.
-- Nothing saves: the stand-in db refuses every save, and the key has no writable folder.
+- Nothing saves but the page-error report (CN-299, below): the stand-in db refuses every save, and the key may write only
+  `data/health-report.json`.
 - System Health and incoming-data warnings live in Team HQ's Connected Systems (the record's own data); the copy job's
   failures reach the Failure Watcher like every other GitHub job.
 
@@ -135,20 +137,33 @@ name ("Pretend Relay, Live") leaves out its visible "used by every app" line, an
 `#csw ol.cs-sbs` (`TEAM_HQ` in `tests/back.cjs`); CN-245 asks Team HQ to fix them. Remove the entries once that is live.
 `check.mjs` checks the colors and that the scan is still there, in both themes, with axe-core in the workflow.
 
-## Page Errors and the Health Report (CN-244 csys-errs, Dec 6, 2026: approved, waiting on CN-298)
+## Page Errors and the Health Report (CN-244 csys-errs, CN-299, Dec 6, 2026: live)
 
-To Rock Solid item csys-errs asks for errors on people's screens to go into the system's health report
-(`data/health-report.json` in connected-systems-data) so the Failure Watcher sees them. Not built: the page has no way to
-save. Its relay key `connected-systems` is read only (`writable: []`, in Forms and shared pages' `_internal/projects.json`),
-`check.mjs` fails the page if it ever saves, and everything in connected-systems-data can be read by everyone given
-Connected Systems (MBA staff included). Doing it needs Jonna to decide whether this view-only page may write one file
-(a writable `data/health-report.json` on its key, or a separate write-only key), which is a key permission change made by
-Forms and shared pages. Until then a page error goes to the browser console only, and the browser checks fail on any
-page error in the made-up runs.
+To Rock Solid item csys-errs: errors on people's screens go into the system's health report, `data/health-report.json` in
+GitMISMO/connected-systems-data, in the README's health-report shape, so the Failure Watcher sees them (it reads that file
+for every system). Jonna approved this one save on Dec 6, 2026 (CN-299), and Forms and shared pages let the
+`connected-systems` relay key write exactly that file (CN-298: `writable: ["data/health-report.json"]`, matched as a path
+prefix; every other path is refused, and readable is still `data/`).
 
-Jonna said yes on Dec 6, 2026 (CN-299): the page may write that one file. It is built once Forms and shared pages
-finishes CN-298 (the key may write `data/health-report.json` only) and says the exact path; until then nothing changes
-here and `check.mjs` still fails on any save.
+- **Collector** (first script in the head, before session.js): `window.__csErrs` notes `error` and `unhandledrejection`
+  (message, file without query, line, column, first 4 stack lines), at most 20 per open, skipping cross-origin
+  "Script error.", ResizeObserver, network and rate-limit noise and browser extensions. Nobody's name or email is kept.
+- **The one save** (`HR`, `hrSave()` in the page script): 15 seconds after the first error it reads the report, keeps its
+  `page-error-*` problems seen in the last 3 days (`HR_DAYS`), adds the new ones and saves through
+  `POST <relay>/connected-systems/commit` with one file, `data/health-report.json` (never the single-file PUT route, which
+  checks the person's level rather than `writable`). One problem per error: key `page-error-<hash of message, file and
+  line>` (the same each time, so the watcher looks once), level amber, a note that stays the same for the same error,
+  `since`, `last`, `times` and details (count, section, version, stack). At most 10 problems, 3 saves per open, none during
+  GitHub's hourly limit. Only Edit or Admin sign-ins can save (the relay refuses View with VIEW_ONLY); a refused or failed
+  save goes to the console only. Nothing is ever shown on the screen (CN-120).
+- **Never stale:** the watcher treats a report older than 36 hours as a red problem, so connected-systems-data's daily
+  **Storage Watch** job (6:23 AM Mountain) now also rewrites `checkedAt` and drops page errors older than 3 days, once the
+  file exists (its built-in key has `contents: write` for this only). Until the first page error there is no file and
+  nothing to check.
+- **Checks:** `check.mjs` fails on any other save: exactly one POST, one `/commit`, one `path:` (which must be `HR`, set to
+  `data/health-report.json`), no PUT, PATCH or DELETE, and no email in the report. `tests/back.cjs` answers only that one save
+  (any other is counted as a bad save and fails the tests) and checks an error on the screen is saved there, with nothing
+  shown, an old page error dropped and the same error keeping its key. `window.__cs.hrNow()` saves at once, for the test.
 
 ## One Writer per Shared File (CN-294, CN-326, Dec 6, 2026)
 
@@ -167,8 +182,7 @@ systemsmap.json (asked for in CN-327).
 - Reads: the map once, then up to three small part reads, every 15 minutes (CN-117 still holds: nothing more on focus or
   showing the tab; a 429 pauses all of them). The tests count map reads and part reads separately.
 - From Dec 20, 2026 Team HQ's saves leave out any part whose own file is live, so these reads must stay.
-- Nothing here saves: Connected Systems writes none of these files (CN-295 part 2: its only save will be the health report,
-  CN-299, once CN-298 allows it).
+- Connected Systems writes none of these files (CN-295 part 2): its only save is the health report (CN-299, above).
 - `check.mjs` checks `PARTS`, the seed rule and `readMap()`; `tests/back.cjs` checks a live csfailures.json replaces the
   failures, a seed csnotices.json does not, and each file is read once per open.
 
@@ -205,7 +219,7 @@ feed, a GitHub job, the relay or GitHub's hourly limit, storage). The Failure Wa
 flows, and System Health is where anything else belongs. Connected Systems never had such a pop-up: it is view only and
 shows only the page's own loading messages, in place of the map, when the person opens it. Those stay, worded calmly:
 the waiting line no longer names GitHub's hourly limit, and a failed read says "The map didn't open this time" (the
-error goes to the browser console, not the screen). Connected Systems has no System Health page and no storage of its
+error goes to the browser console, not the screen; since CN-299 it also goes into the health report, below). Connected Systems has no System Health page and no storage of its
 own to record one in; the copy job's failures reach the Failure Watcher, and the map's own System Health lives in Team
 HQ's Connected Systems. `tests/back.cjs` checks the waiting line names no GitHub, relay, limit or HTTP code. Don't add
 a background-problem banner here; if the page ever needs to report one, it goes to System Health, shown only to Jonna.

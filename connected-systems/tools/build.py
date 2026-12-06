@@ -96,6 +96,18 @@ __META__
      Jonna and Vanessa edit Connected Systems in Team HQ (Edit in Team HQ, top right). Notes: DEVELOPING.md. -->
 <link rel="icon" type="image/png" sizes="48x48" href="https://resources.mismo.org/assets/favicon-48x48.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700;800&display=swap">
+<script>/* Page errors to the health report (CN-299 csys-errs, Jonna, Dec 6, 2026): an error on someone's screen is noted here,
+   before anything else loads, and the page script saves the notes to data/health-report.json in connected-systems-data
+   (its one save), so the Failure Watcher sees them. Nothing is shown to staff, and nobody's name is kept. At most 20 per open. */
+(function(){var L=window.__csErrs=[];
+  var skip=/^Script error\.?$|ResizeObserver loop|Failed to fetch|NetworkError|Load failed|RATE_LIMITED|\b429$|rate limit exceeded|signed out/i;
+  function add(msg,src,line,col,stack){msg=String(msg==null?'':msg).slice(0,300);src=String(src||'').split(/[?#]/)[0].slice(0,200);
+    if(!msg||L.length>=20||skip.test(msg)||/^(chrome|moz|safari|edge)-extension:/.test(src))return;
+    L.push({at:new Date().toISOString(),msg:msg,src:src,line:line||0,col:col||0,stack:String(stack||'').split('\n').slice(0,4).join('\n').slice(0,600)});
+    if(typeof window.__csErrSend==='function')window.__csErrSend();}
+  window.addEventListener('error',function(e){if(!e||!(e.message||e.error))return;add(e.message||(e.error&&e.error.message),e.filename,e.lineno,e.colno,e.error&&e.error.stack);});
+  window.addEventListener('unhandledrejection',function(e){var r=e&&e.reason;add('Unhandled: '+String((r&&r.message)||r),'',0,0,r&&r.stack);});
+})();</script>
 <script src="/assets/session.js"></script>
 <script src="/assets/back.js"></script>
 <style>
@@ -738,7 +750,7 @@ __DEFS__
       <details class="hp-q"><summary>Who does the work on the To Rock Solid and safety items?</summary><p>The <b>Safety Worker</b> does the items Claude can do, every night, security first, in your systems (MISMO Money included). Items that are yours, Perry’s or MBA IT’s are listed under each of you on Safety’s What Needs Doing.</p></details>
       <details class="hp-q"><summary>How current is this page?</summary><p>It picks up changes from Team HQ within a few minutes of them happening, and an open page checks for a new copy every 15 minutes (and when you come back to its tab). The date in the menu shows how current it is.</p></details>
       <details class="hp-q"><summary>How do the systems keep their descriptions accurate?</summary><p>Every Sunday night the <b>Map Check</b> has each system compare its own text here (What It Does, Where, Owner and Who Can Step In, its hand-offs) with how it works today and correct anything out of date. Your Morning Summary says what changed.</p></details>
-      <details class="hp-q"><summary>Can I change anything here?</summary><p>No. Connected Systems is view-only. The map is kept in Team HQ, where Jonna and Vanessa can edit it (Edit in Team HQ, top right).</p></details>
+      <details class="hp-q"><summary>Can I change anything here?</summary><p>No. Connected Systems is view-only. The map is kept in Team HQ, where Jonna and Vanessa can edit it (Edit in Team HQ, top right). The one thing the page saves on its own is a note of any error on your screen, for the Failure Watcher (see Page Errors below); you never see it.</p></details>
       <details class="hp-q"><summary>How do I find one system?</summary><p>Use the search box in the menu (Ctrl+K, or Cmd+K on a Mac), or open <b>Systems</b> and pick it from the list.</p></details>
       <details class="hp-q"><summary>Who can see Connected Systems?</summary><p>Anyone given Connected Systems in People &amp; Access, and everyone with Team HQ, at the same level. Having it doesn’t give access to anything else. Ask Jonna Critchley.</p></details>
       <details class="hp-q"><summary>What about on a phone?</summary><p>The sections are in the bar along the bottom, with History, Help and Dark Mode under More. Turn the phone sideways on the Full Map to see the whole map full screen.</p></details>
@@ -767,7 +779,9 @@ __DEFS__
       <h2>On a Phone</h2>
       <p>The sections are in the bar along the bottom: Map, At a Glance, Systems, Work and Safety, with History, Help, Search and Dark Mode under More. The scorecard scrolls sideways inside its box, with the system names kept in view. Turn your phone sideways on the Full Map and the whole System Map opens full screen: pinch to zoom, drag to move around, and double-tap to zoom in or out. Tap a box and its lines light up across the whole map, with its name in a bar along the bottom; Details there opens its full story beside the map, and × lets go. Fit shows the whole map again, Key shows what the lines mean, and Back returns to the page. Turn the phone upright to leave the full-screen map, or choose Full Screen on the Map to open it upright.</p>
       <h2>How Current It Is</h2>
-      <p>Connected Systems is kept in Team HQ. This page picks up every change within about 25 minutes: it is brought over from Team HQ every 10 minutes, and an open page looks for a new copy every 15 minutes (and once when you come back to its tab). Every section reads the same copy; nothing on this page saves. Since Dec 6, 2026 the Change Notices, the Failure Log and To Rock Solid each have their own file in Team HQ’s storage, kept by the one job that writes it (the Change Notices job, the Failure Watcher and the Safety Worker), so two saves never collide; this page reads each one once its job has saved it and otherwise uses the same list in the map. The date at the foot of the menu (As Of) is the date of the latest map.</p>
+      <p>Connected Systems is kept in Team HQ. This page picks up every change within about 25 minutes: it is brought over from Team HQ every 10 minutes, and an open page looks for a new copy every 15 minutes (and once when you come back to its tab). Every section reads the same copy; nothing on this page saves except the page-error note (Page Errors, below). Since Dec 6, 2026 the Change Notices, the Failure Log and To Rock Solid each have their own file in Team HQ’s storage, kept by the one job that writes it (the Change Notices job, the Failure Watcher and the Safety Worker), so two saves never collide; this page reads each one once its job has saved it and otherwise uses the same list in the map. The date at the foot of the menu (As Of) is the date of the latest map.</p>
+      <h2>Page Errors</h2>
+      <p>If something goes wrong on your screen (a part of the page that fails to work), the page quietly notes it in Connected Systems’ own health report, so the <b>Failure Watcher</b> sees it with every other system’s problems and Jonna hears about it only if it needs her. Nothing appears on your screen and your name isn’t kept: just the error, which part of the page it came from and when. This is the only thing the page ever saves (since Dec 6, 2026). An error clears from the report after 3 days.</p>
       <h2>Getting Access</h2>
       <p>Access is its own item in People &amp; Access (Connected Systems). Everyone with Team HQ has it too, at the same level as their Team HQ access; anyone given Connected Systems on its own keeps it. Ask Jonna Critchley. Having it doesn’t give access to Team HQ or anything else. Jonna and Vanessa see Edit in Team HQ at the top right.</p>
       <h2>Search</h2>
@@ -877,6 +891,44 @@ __DEFS__
         SIZES[path] = bytes.length;
         return JSON.parse(new TextDecoder('utf-8').decode(bytes)); });
   }
+  /* ---------- the one save: page errors to the health report (CN-299 csys-errs, Dec 6, 2026) ----------
+     Jonna approved it (CN-299) and Forms and shared pages let the connected-systems key write exactly one file (CN-298):
+     data/health-report.json in connected-systems-data, in the README's health-report shape, so the Failure Watcher sees
+     errors on people's screens. 15 seconds after the first error the page reads the report, keeps its page errors from
+     the last 3 days, adds the new ones (one problem per error, amber, the same key each time) and saves it, at most 3
+     saves per open. Not during GitHub's hourly limit, never shown to staff, no names. Only Edit or Admin sign-ins can
+     save (the relay refuses View), and a refused save is just dropped. connected-systems-data's daily Storage Watch job
+     rewrites checkedAt and drops page errors older than 3 days, so the report never goes stale (36 hours). */
+  var HR = 'data/health-report.json', HR_DAYS = 3, hrT = 0, hrSends = 0, hrSent = 0;
+  function hrKey(x){ var k = x.msg + '|' + x.src + '|' + x.line, h = 0; for (var i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) | 0; return 'page-error-' + (h >>> 0).toString(36); }
+  function hrReport(old, L, now){
+    var cut = Date.parse(now) - HR_DAYS * 864e5, by = {};
+    ((old && old.problems) || []).forEach(function(p){ if (p && /^page-error-/.test(p.key || '') && Date.parse(p.last || p.since) > cut) by[p.key] = p; });
+    var pg = ((document.querySelector('#nav button[aria-current]') || {}).textContent || '').trim().slice(0, 60);
+    L.forEach(function(x){
+      var k = hrKey(x), p = by[k];
+      if (!p) p = by[k] = { key: k, name: 'Page Error', level: 'amber', since: x.at, times: 0,
+        note: 'An error on someone’s screen in Connected Systems: ' + x.msg + (x.src ? ' (' + x.src.replace(/^https?:\/\/[^/]+/, '') + (x.line ? ' line ' + x.line : '') + ')' : '') + '.' };
+      p.times = (p.times || 0) + 1; p.last = x.at;
+      p.details = 'Seen ' + p.times + (p.times === 1 ? ' time' : ' times') + ' since ' + p.since + ', last ' + x.at + (pg ? ', on ' + pg : '') + ', version ' + BUILD + '.' + (x.stack ? ' ' + x.stack : '');
+    });
+    var probs = Object.keys(by).map(function(k){ return by[k]; }).sort(function(a, b){ return Date.parse(b.last || b.since) - Date.parse(a.last || a.since); }).slice(0, 10);
+    return { system: 'Connected Systems', checkedAt: now, by: 'Connected Systems page (page errors, CN-299)', problems: probs };
+  }
+  function hrSave(){
+    hrT = 0; var L = (window.__csErrs || []).slice(hrSent); if (!L.length || hrSends >= 3) return;
+    var rs = window.ResourcesSession, t = rs && rs.token();
+    if (!t || Date.now() < RL_UNTIL) { hrT = setTimeout(hrSave, 10 * 60000); return; }
+    hrSends++;
+    read(HR).then(function(old){
+      var body = { files: [{ path: HR, content: JSON.stringify(hrReport(old, L, new Date().toISOString()), null, 2) + '\n' }], message: 'Connected Systems: page errors for the Failure Watcher (CN-299)' };
+      return fetch(RELAY + '/' + KEY + '/commit', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify(body) });
+    }).then(function(r){ if (r && r.ok) hrSent += L.length; else if (r) console.warn('Page error report not saved: HTTP ' + r.status); },
+      function(e){ console.warn('Page error report not saved', e && e.message); })
+      .then(function(){ if ((window.__csErrs || []).length > hrSent && hrSends < 3 && !hrT) hrT = setTimeout(hrSave, 60000); });
+  }
+  window.__csErrSend = function(){ if (hrT || hrSends >= 3) return; hrT = setTimeout(hrSave, 15000); };
+  if ((window.__csErrs || []).length) window.__csErrSend();
   function snap(data){ var d = (data && data.docs) || {}; return { docs: Object.keys(d).map(function(id){ return { id: id, data: function(){ return d[id]; } }; }) }; }
   function longDate(iso){ if(!iso) return ''; var p = String(iso).split('-'); var d = new Date(+p[0], +p[1]-1, +p[2]); return isNaN(d) ? iso : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
   function refresh(){
@@ -2188,7 +2240,8 @@ __DEFS__
       close: function(){ press('.cs-panel .cs-krow .cs-all, .cs-panel .cs-ph > button.x'); } });
     MismoBack.layer({ isOpen: function(){ return !xr.hidden; }, close: closeRail });
   }
-  window.__cs = { show: show, page: function(){ return page; }, isFull: function(){ return page === 'map'; }, sel: function(){ return SEL; }, data: function(){ return lastData && lastData.docs && lastData.docs.current; } };
+  window.__cs = { show: show, page: function(){ return page; }, isFull: function(){ return page === 'map'; }, sel: function(){ return SEL; }, data: function(){ return lastData && lastData.docs && lastData.docs.current; },
+    hrNow: function(){ clearTimeout(hrT); hrSave(); } };
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', boot) : boot();
 })();
 </script>
