@@ -75,6 +75,7 @@ ICONS={
  # CN-200 (Jonna, Dec 5, 2026): Safety and History are two sections
  'history':I('<path d="M3.5 12a8.5 8.5 0 108.5-8.5A8.6 8.6 0 005.6 6.4"/><path d="M3.5 3.5v3.5H7"/><path d="M12 7.5V12l3 2"/>'),
 }
+ICONS['relay']=I('<rect x="4" y="4" width="16" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="16" height="6.5" rx="1.5"/><path d="M8 7.3h.01M8 16.8h.01M12 7.3h4M12 16.8h4"/>')
 ICONS['map']=ICONS['overview']; ICONS['work']=ICONS['Follow the Work']
 import json
 page=r'''<!doctype html>
@@ -429,6 +430,12 @@ body.railmini .hq nav .navgrp{display:none}
 .hq nav#nav{flex:1 1 auto}
 .hq nav#nav button.nav-foot{margin-top:auto}
 .gs-list{margin:0;padding:0 0 0 18px;display:grid;gap:6px;font-size:13.5px;color:var(--ink-2)}.gs-list b{color:var(--ink)}
+.rl-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:16px}.rl-two>.cs2-card{margin:0}
+@media(max-width:900px){.rl-two{grid-template-columns:1fr}}
+.rl-st{margin:4px 0 0;font-size:13px;line-height:1.45;color:var(--ink-2)}
+.rl-t{width:100%;border-collapse:collapse;font-size:13.5px}.rl-t th{text-align:left;font-size:12px;color:var(--ink-3);font-weight:600;padding:8px 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+.rl-t td{padding:8px 12px;border-bottom:1px solid var(--rule);color:var(--ink-2);vertical-align:top}.rl-t tr:last-child td{border-bottom:0}
+.rl-n{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--ink);text-align:left;cursor:pointer}.rl-n:hover{text-decoration:underline}
 .sf-live{border-color:#74bfeb!important}
 .sf-pulse{width:10px;height:10px;border-radius:50%;background:#1a8fe3;flex:none;box-shadow:0 0 0 0 rgba(26,143,227,.55);animation:sfp 1.6s ease-out infinite}
 @keyframes sfp{0%{box-shadow:0 0 0 0 rgba(26,143,227,.55)}100%{box-shadow:0 0 0 9px rgba(26,143,227,0)}}
@@ -443,6 +450,7 @@ body.railmini .hq nav .navgrp{display:none}
 .hp-lede{margin:4px 0 0;color:var(--ink-2);font-size:14px}
 .hp-secs{list-style:none;padding:0!important;margin:10px 0 22px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 @media(max-width:1100px){.hp-secs{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:700px){.hp-secs{grid-template-columns:1fr}}
+.hp-secs>li.hp-wide{grid-column:1/-1}
 .hp-secs>li{background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:16px 18px;margin:0;display:flex;flex-direction:column;gap:8px}
 .hp-ct{display:flex;align-items:center;gap:10px}.hp-ct h3{margin:0;font-size:16px;color:var(--ink)}
 .hp-ic{display:grid;place-items:center;width:32px;height:32px;border-radius:4px;background:var(--surface-2);border:1px solid var(--rule);color:var(--ink-2);flex:none}.hp-ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -638,6 +646,7 @@ __DEFS__
     <button type="button" data-hq="today" title="At a Glance">__I_today__<span>At a Glance</span></button>
     <button type="button" data-hq="systems" title="Systems">__I_systems__<span>Systems</span></button>
     <button type="button" data-hq="safety" title="Safety">__I_safety__<span>Safety</span></button>
+    <button type="button" data-hq="relay" title="Relay and AWS">__I_relay__<span>Relay and AWS</span></button>
     <button type="button" data-hq="history" title="History">__I_history__<span>History</span></button>
     <button type="button" data-hq="help" class="nav-foot" title="Help" >__I_help__<span>Help</span></button>
   </nav>
@@ -656,6 +665,7 @@ __DEFS__
   <section class="view" id="v-today" aria-label="At a Glance"><div class="msg"><b>Opening Connected Systems…</b>Reading the latest map.</div></section>
   <section class="view" id="v-sys" aria-label="Systems" hidden></section>
   <section class="view" id="v-safe" aria-label="Safety" hidden></section>
+  <section class="view" id="v-relay" aria-label="Relay and AWS" hidden></section>
   <section class="view" id="v-hist" aria-label="History" hidden></section>
   <section class="view" id="v-draw" hidden>
     <div class="cs2-seg" id="mapbar" role="group" aria-label="Map view" hidden>
@@ -699,11 +709,12 @@ __DEFS__
       <h2>What Each Section Is</h2>
       <ul class="hp-secs">
         <li><div class="hp-ct"><span class="hp-ic">__I_map__</span><h3>Map</h3></div><p class="hp-sum">How every MISMO system connects, and what moves between them.</p><ul class="hp-use"><li><b>Full Map:</b> the whole picture. Point at a box to see what it touches; select it for its details.</li><li><b>Focus Map:</b> pick one system and see only what it sends and receives.</li><li><b>Where Work Flows:</b> how many hand-offs go from each area to each other area.</li></ul><button type="button" class="hp-go" data-go="map">Open Map &rarr;</button></li>
+        <li><div class="hp-ct"><span class="hp-ic">__I_work__</span><h3>How Work Moves</h3></div><p class="hp-sum">Step-by-step stories of how a piece of work travels from system to system.</p><ul class="hp-use"><li>Pick a story and choose <b>Play on the Map</b> to watch it move across the Full Map.</li></ul><button type="button" class="hp-go" data-go="work">Open How Work Moves &rarr;</button></li>
         <li><div class="hp-ct"><span class="hp-ic">__I_today__</span><h3>At a Glance</h3></div><p class="hp-sum">What is waiting on you right now, and how every system is doing.</p><ul class="hp-use"><li><b>Needs You:</b> every item that needs your decision, each opening where you act on it.</li><li><b>System Health:</b> one light per system. Red needs you, amber is worth a look, green is fine.</li></ul><button type="button" class="hp-go" data-go="today">Open At a Glance &rarr;</button></li>
         <li><div class="hp-ct"><span class="hp-ic">__I_systems__</span><h3>Systems</h3></div><p class="hp-sum">One page per system, with everything about it in one place.</p><ul class="hp-use"><li>What it does, where it lives, who owns it and who can step in.</li><li>What it sends and receives, its open Change Notices, recent failures and safety items.</li></ul><button type="button" class="hp-go" data-go="systems">Open Systems &rarr;</button></li>
-        <li><div class="hp-ct"><span class="hp-ic">__I_work__</span><h3>How Work Moves</h3></div><p class="hp-sum">Step-by-step stories of how a piece of work travels from system to system.</p><ul class="hp-use"><li>Pick a story and choose <b>Play on the Map</b> to watch it move across the Full Map.</li></ul><button type="button" class="hp-go" data-go="work">Open How Work Moves &rarr;</button></li>
         <li><div class="hp-ct"><span class="hp-ic">__I_safety__</span><h3>Safety</h3></div><p class="hp-sum">How ready and protected each system is, and what is left to do.</p><ul class="hp-use"><li><b>Readiness Scorecard:</b> every system against ten safety items, green, amber or red.</li><li><b>What Needs Doing:</b> open items grouped by who does them (you, the Safety Worker, Perry or MBA IT).</li><li><b>What Runs on Its Own:</b> the automatic jobs and whether each one worked.</li></ul><button type="button" class="hp-go" data-go="safety">Open Safety &rarr;</button></li>
-        <li><div class="hp-ct"><span class="hp-ic">__I_history__</span><h3>History</h3></div><p class="hp-sum">Everything that happened, newest first.</p><ul class="hp-use"><li>What changed, Change Notices, failed jobs and relay requests in one timeline.</li><li>Filter by kind or system, or search; select a line for its full detail.</li></ul><button type="button" class="hp-go" data-go="history">Open History &rarr;</button></li>
+        <li><div class="hp-ct"><span class="hp-ic">__I_relay__</span><h3>Relay and AWS</h3></div><p class="hp-sum">What MBA IT runs for MISMO on AWS, and every change we have asked of them.</p><ul class="hp-use"><li><b>With MBA IT Now</b> and <b>Waiting for the Next Request</b> side by side, then what is on hold, every request sent (with its Word document) and the asks that are done.</li></ul><button type="button" class="hp-go" data-go="relay">Open Relay and AWS &rarr;</button></li>
+        <li class="hp-wide"><div class="hp-ct"><span class="hp-ic">__I_history__</span><h3>History</h3></div><p class="hp-sum">Everything that happened, newest first.</p><ul class="hp-use"><li>What changed, Change Notices, failed jobs and relay requests in one timeline.</li><li>Filter by kind or system, or search; select a line for its full detail.</li></ul><button type="button" class="hp-go" data-go="history">Open History &rarr;</button></li>
       </ul>
       <h2>Common Questions</h2>
       <div class="hp-qs">
@@ -731,6 +742,7 @@ __DEFS__
         <li><b>Systems</b>: one page per system, chosen from the list (area by area, with the most important system in each area first). At the top, the system’s area, name, status, owner and health light with its reason, Show on the Full Map and Show on the Focus Map, and six numbers (Sends, Receives, Open Change Notices, Failures in the Last 30 Days, To Rock Solid, Keys); select a number to go to its part. Then <b>Needs Attention</b>, everything open for it in one list, most urgent first, each with its kind (a failure that needs Jonna, an open Change Notice, a key, a To Rock Solid item with who does it and whether the Safety Worker has started it), or one line saying nothing is open. Then <b>Connections</b>, one row per partner system, area by area, with what it sends and what it receives side by side and how each moves (automatic, by a person, not live yet); show Both, Sends or Receives, and select a partner to open its page. Then <b>What It Does</b> beside <b>Owner and Who Can Step In</b> (from Coverage), and last <b>History</b>: its failures and finished Change Notices, one line each, newest first (5 shown, Show More, and the rest in History). A part with nothing in it is left out.</li>
         <li><b>How Work Moves</b>: step-by-step stories of how work moves between systems. Pick one and choose Play on the Map to watch it travel across the Full Map.</li>
         <li><b>Safety</b>: first the <b>Readiness Scorecard</b>, one row per MISMO system (area by area, most important first) and one column per safety item: separate sign-in roles, page safety list, publishes only after checks pass, automatic tests, guide, change log, accessibility scan, copy outside GitHub, keys valid until (the date its first key runs out) and who can step in. Green is in place, amber in progress (a key valid for 60 days or less), red missing (a key that has run out). It comes from To Rock Solid (an open item is missing, or in progress once it is under way or the Safety Worker has started it; nothing open counts as in place), Security and Coverage. Each system’s Ready percentage counts in place as 1 and in progress as half, and the overall figure is at the top. Select a cell for what it means and what is open, in the right-hand panel. Under it, Across Every System (the safety rules every system shares), then <b>What Needs Doing</b>: every open item, grouped by who does it (Jonna, each system’s Claude, Perry, MBA IT), 10 a page (choose 5, 10, 15 or 20); items due more than 60 days out join the list when they are close. An item the Safety Worker has started (its Change Notice is still open) says In Progress (Safety Worker, CN-…). Last, <b>What Runs on Its Own</b>: every job, when it runs and whether it worked (from the Failure Watcher’s log).</li>
+        <li><b>Relay and AWS</b> (its own page since Dec 6, 2026): the save relay and anything else on MBA’s AWS account is run by MBA IT, so every change goes to them as one numbered Relay Request, deployed on Mondays. The page shows the request <b>With MBA IT Now</b> and the asks <b>Waiting for the Next Request</b> side by side, then <b>On Hold</b>, <b>Every Request Sent</b> (newest first, each opening with its Word document and how to undo it) and <b>Asks Done</b>, ten a page. Needs You opens a relay or AWS ask here. Safety’s What Needs Doing lists To Rock Solid items only.</li>
         <li><b>History</b>: one timeline, newest first, of What Changed, Change Notices, Failures and Relay Requests, one line each with its system and what happened. The counts at the top are the last 7 days. Filter by kind with the buttons, by system with the list, and search everything with one box. Select a line for its full detail and links in the right-hand panel; a relay request has its Word document to download there.</li>
         <li><b>Help</b> (this page): Help and Who Keeps the Systems Updated (the System-Wide Editor, Change Notices, the Failure Watcher, Perry’s and Vanessa’s Claudes and the Safety Worker). The Change Notices, Failure Watcher and System-Wide Editor boxes on the map link to it too.</li>
       </ul>
@@ -902,7 +914,7 @@ __DEFS__
   function norm(k){
     var t = topOf(k);
     if (t === 'map') return k === 'map/focus' || k === 'map/flows' ? k : 'map';
-    if (t === 'work' || t === 'today' || t === 'safety' || t === 'history') return t;
+    if (t === 'work' || t === 'today' || t === 'safety' || t === 'relay' || t === 'history') return t;
     if (t === 'help') return k === 'help/who' ? 'help/who' : 'help';
     if (t === 'systems') { var id = k.slice(8); if (!sysBy(id)) id = (SEL && sysBy(SEL) ? SEL : '') || (sysBy(lastSys) ? lastSys : '') || ((sysList().filter(function(s){ return s.zone === 'apps'; })[0] || sysList()[0] || {}).id || ''); return id ? 'systems/' + id : 'systems'; }
     return 'map';
@@ -924,6 +936,7 @@ __DEFS__
     if (l === 'systems' || l.indexOf('systems/') === 0) return { k: 'systems' + h.slice(7) };
     if (l === 'safety' || l === 'safety and history' || l === 'readiness scorecard') return { k: 'safety' };
     if (l === 'history') return { k: 'history' };
+    if (l === 'relay' || l === 'relay and aws' || l === 'aws' || l === 'relay-and-aws') return { k: 'relay' };   /* its own page (Jonna, Dec 6, 2026) */
     if (l.indexOf('safety/') === 0) l = l.slice(7);
     var o = OLD[l] || (l === covName().toLowerCase() ? OLD.coverage : null);
     if (o) return { k: o[0], at: o[1] };
@@ -937,11 +950,11 @@ __DEFS__
     /* CN-200: the Map's three views all sit under the hero, so the drawing shows on every Map view (only the hero on Focus) */
     var focus = k === 'map/focus' || k === 'map/flows', draw = t === 'map' || t === 'work';
     $('v-today').hidden = t !== 'today'; $('v-sys').hidden = t !== 'systems'; $('v-draw').hidden = !draw;
-    $('v-safe').hidden = t !== 'safety'; $('v-hist').hidden = t !== 'history'; hd.hidden = t !== 'help'; if (t === 'help') helpPaint(k === 'help/who' ? 'who' : 'help'); else lastNonHelp = k;
+    $('v-safe').hidden = t !== 'safety'; $('v-relay').hidden = t !== 'relay'; $('v-hist').hidden = t !== 'history'; hd.hidden = t !== 'help'; if (t === 'help') helpPaint(k === 'help/who' ? 'who' : 'help'); else lastNonHelp = k;
     mapbar.hidden = t !== 'map'; wrap.hidden = !draw; $('v-focus').hidden = !focus;
     [].forEach.call(mapbar.querySelectorAll('button'), function(b){ b.setAttribute('aria-pressed', String(b.dataset.mv === k)); });
-    if (t === 'history') rrGo();
-    if (drawn) { if (t === 'today') paintToday(); if (t === 'systems') paintSys(); if (t === 'safety') paintSafe(); if (t === 'history') paintHist();
+    if (t === 'history' || t === 'relay') rrGo();
+    if (drawn) { if (t === 'today') paintToday(); if (t === 'systems') paintSys(); if (t === 'safety') paintSafe(); if (t === 'relay') paintRelay(); if (t === 'history') paintHist();
       if (draw) { apply(); requestAnimationFrame(heroFix); } if (focus) FOCUS.open(k === 'map/flows' ? 'flow' : 'map'); }
     try { history.replaceState(null, '', hashOf(k)); } catch (e) {}
     if (!keepScroll && was !== k) window.scrollTo(0, 0);
@@ -1206,7 +1219,7 @@ __DEFS__
   function openItems(){
     var cur = rec() || {}, L = [], later0 = 0;
     (cur.todos || []).forEach(function(g){ (g.items || []).forEach(function(it){ if (!it || it.done || !it.t) return; if (later(it)) { later0++; return; } L.push({ it: it, sys: g.sys }); }); });
-    var rq = lastData && lastData.docs && lastData.docs.requests;
+    var rq = null;   /* relay and AWS requests have their own page now (Jonna, Dec 6, 2026) */
     ((rq && rq.items) || []).forEach(function(it){ if (!it || it.done || !it.t) return; if (it.later || later(it)) { later0++; return; } L.push({ it: Object.assign({ who: 'You', kind: it.area === 'aws' ? 'AWS Request' : 'Relay Request' }, it), sys: it.sys, req: true }); });
     var AO = areaOrder(), gk = function(x){ var w = x.it.who; return w === 'You' ? ['0', 'Jonna'] : w === 'claude' ? (claudeWho(x.sys) === 'Safety Worker' ? ['1', 'Safety Worker'] : ['1' + String(1000 + (AO[x.sys] != null ? AO[x.sys] : 999)), claudeWho(x.sys)]) : w === 'Perry' ? ['2', 'Perry'] : w === 'MBA IT' ? ['3', 'MBA IT'] : ['4' + w, w || 'Anyone']; };
     L.forEach(function(x, i){ var g = gk(x); x.g = g[0]; x.gn = g[1]; x.i = i; var d = dueOf(x.it); x.d = d ? +d : 9e15; });
@@ -1318,6 +1331,67 @@ __DEFS__
     if (page === 'safety') window.scrollTo(0, y);
   }
 
+  /* ---------- Relay and AWS: what MBA IT runs for MISMO, and what has been asked of it (Jonna, Dec 6, 2026:
+     "aws relay requests should be it's own tab with information") ---------- */
+  var rlDonePage = 0, rlPer = 10;
+  function rrOpen(x){ return x && !x.notSent && !x.deployed && !/replaced|never sent/i.test(String(x.status || '')); }
+  function paintRelay(){
+    var v = $('v-relay'), y = window.scrollY; v.textContent = '';
+    var hd = el('div', 'cs2-head'); hd.appendChild(el('div', 'cs2-k', 'Relay and AWS')); hd.appendChild(el('h1', null, 'What MBA IT Runs for Us, and What We’ve Asked For'));
+    var ab = el('p', 'rs-def'); ab.innerHTML = 'The <b>save relay</b> is the small service on MBA’s AWS account that every MISMO system uses to sign people in and save. MBA IT runs it, so any change to it, or anything else on AWS, goes to them as one numbered <b>Relay Request</b> at a time, with the Word document they follow and a way to undo it. They deploy on Mondays. Below: the request with MBA IT now, what is waiting to go in the next one, what is on hold, and everything sent so far.';
+    hd.appendChild(ab); v.appendChild(hd);
+    var rq = lastData && lastData.docs && lastData.docs.requests, IT = ((rq && rq.items) || []).filter(function(it){ return it && it.t; });
+    var open = IT.filter(function(it){ return !it.done && !it.later && !later(it); }), held = IT.filter(function(it){ return !it.done && (it.later || later(it)); });
+    var done = IT.filter(function(it){ return it.done; }).sort(function(a, b){ return String(b.doneOn || '').localeCompare(String(a.doneOn || '')); });
+    var H = (RRL || []).slice(), withIT = H.filter(rrOpen), sent = H.filter(function(x){ return !x.notSent; }).reverse();
+    var figs = el('div', 'cs2-figs');
+    [[withIT.length, 'With MBA IT Now', withIT.length > 0], [open.length, 'Waiting for the Next Request', open.length > 0], [held.length, 'On Hold'], [sent.length, 'Requests Sent'], [done.length, 'Asks Done']].forEach(function(x, i){
+      var d = el('div', 'cs2-fig' + (i === 0 ? ' big' : '') + (x[2] ? ' you' : '')); d.appendChild(el('b', null, RRL || i > 0 && i < 3 || i === 4 ? String(x[0]) : '…')); d.appendChild(el('span', null, x[1])); figs.appendChild(d); });
+    v.appendChild(figs);
+    var row = function(it, tag){ var r = el('button', 'wd-row'); r.type = 'button'; var tx = el('div', 'tx'); tx.appendChild(el('b', null, it.t));
+      if (tag) tx.appendChild(el('span', 'cs2-tag' + (tag === 'On Hold' ? '' : ' you'), tag));
+      tx.appendChild(el('small', null, [it.area === 'aws' ? 'AWS' : 'Save relay', sysName(it.sys), it.on ? 'asked ' + longDate(it.on) : '', it.due && !/no date/i.test(it.due) ? 'needed ' + String(it.due).replace(/^before /i, 'before ') : '', it.done && it.doneOn ? 'done ' + longDate(it.doneOn) : ''].filter(Boolean).join(' · ')));
+      r.appendChild(tx); r.addEventListener('click', function(){ openReq(it); }); return r; };
+    /* (a) with MBA IT now, and what is waiting for the next request, side by side */
+    var two = el('div', 'rl-two');
+    var c1 = el('section', 'cs2-card'); c1.id = 'rl-now'; var h1 = el('div', 'cs2-ch'); h1.appendChild(el('h2', null, 'With MBA IT Now')); c1.appendChild(h1);
+    if (!RRL) c1.appendChild(el('p', 'cs2-calm', 'Reading the requests…'));
+    else if (!withIT.length) c1.appendChild(el('p', 'cs2-calm', 'Nothing is with MBA IT right now. Every request sent has been deployed.'));
+    else withIT.forEach(function(x){ var r = el('button', 'wd-row'); r.type = 'button'; var tx = el('div', 'tx');
+      tx.appendChild(el('b', null, rrName(x) + (x.title ? ': ' + x.title : ''))); tx.appendChild(el('span', 'cs2-tag you', rrWord(x)));
+      tx.appendChild(el('small', null, [x.date ? 'sent ' + x.date : '', x.requestedBy ? 'by ' + x.requestedBy : ''].filter(Boolean).join(' · ')));
+      if (x.status) tx.appendChild(el('p', 'rl-st', x.status)); r.appendChild(tx); r.addEventListener('click', function(){ openRelay(x); }); c1.appendChild(r); });
+    two.appendChild(c1);
+    var c2 = el('section', 'cs2-card'); c2.id = 'rl-next'; var h2 = el('div', 'cs2-ch'); h2.appendChild(el('h2', null, 'Waiting for the Next Request')); h2.appendChild(el('em', null, String(open.length))); c2.appendChild(h2);
+    if (!open.length) c2.appendChild(el('p', 'cs2-calm', 'Nothing new is waiting to go to MBA IT.'));
+    else { var l2 = el('div', 'wd-list'); open.forEach(function(it){ l2.appendChild(row(it, 'Next Request')); }); c2.appendChild(l2); }
+    two.appendChild(c2); v.appendChild(two);
+    /* (b) on hold */
+    if (held.length) { var c3 = el('section', 'cs2-card'); c3.id = 'rl-held'; var h3 = el('div', 'cs2-ch'); h3.appendChild(el('h2', null, 'On Hold')); h3.appendChild(el('small', null, 'Asked for, and held until you say go.')); c3.appendChild(h3);
+      var l3 = el('div', 'wd-list'); held.forEach(function(it){ l3.appendChild(row(it, 'On Hold')); }); c3.appendChild(l3); v.appendChild(c3); }
+    /* (c) every request sent, newest first */
+    var c4 = el('section', 'cs2-card'); c4.id = 'rl-sent'; var h4 = el('div', 'cs2-ch'); h4.appendChild(el('h2', null, 'Every Request Sent')); h4.appendChild(el('small', null, 'Newest first. Each opens with its Word document and how to undo it.')); c4.appendChild(h4);
+    if (!RRL) c4.appendChild(el('p', 'cs2-calm', 'Reading the requests…'));
+    else { var t = el('table', 'rl-t'), th = el('thead'), tr = el('tr'); ['Request', 'Sent', 'Deployed', 'Status'].forEach(function(z){ tr.appendChild(el('th', null, z)); }); th.appendChild(tr); t.appendChild(th);
+      var tb = el('tbody'); sent.forEach(function(x){ var r = el('tr'); var nb = el('button', 'rl-n', rrName(x) + (x.title ? ': ' + x.title : '')); nb.type = 'button'; nb.addEventListener('click', function(){ openRelay(x); });
+        var td0 = el('td'); td0.appendChild(nb); r.appendChild(td0); r.appendChild(el('td', null, x.date || '')); r.appendChild(el('td', null, x.deployed ? longDate(x.deployed) : '—'));
+        var td3 = el('td'); td3.appendChild(el('span', 'cs2-tag' + (rrOpen(x) ? ' you' : ''), rrWord(x))); r.appendChild(td3); tb.appendChild(r); });
+      t.appendChild(tb); var wr = el('div', 'sc-wrap'); wr.appendChild(t); c4.appendChild(wr); }
+    v.appendChild(c4);
+    /* (d) asks that are done, ten a page */
+    if (done.length) { var c5 = el('section', 'cs2-card'); c5.id = 'rl-done'; var h5 = el('div', 'cs2-ch'); h5.appendChild(el('h2', null, 'Asks Done')); h5.appendChild(el('em', null, String(done.length))); c5.appendChild(h5);
+      var pages = Math.max(1, Math.ceil(done.length / rlPer)); rlDonePage = Math.min(rlDonePage, pages - 1);
+      var l5 = el('div', 'wd-list'); done.slice(rlDonePage * rlPer, rlDonePage * rlPer + rlPer).forEach(function(it){ l5.appendChild(row(it, '')); }); c5.appendChild(l5);
+      var pg = el('div', 'wd-pg'), lb = el('label', null, 'Show '), sel = el('select'); sel.setAttribute('aria-label', 'Items per page');
+      [5, 10, 15, 20].forEach(function(n){ var o = el('option', null, String(n)); o.value = n; if (n === rlPer) o.selected = true; sel.appendChild(o); });
+      sel.addEventListener('change', function(){ rlPer = +sel.value; rlDonePage = 0; paintRelay(); }); lb.appendChild(sel); lb.append(' a page'); pg.appendChild(lb); pg.appendChild(el('span', 'sp'));
+      var pb = el('button', 'cs2-btn', 'Previous'); pb.type = 'button'; pb.disabled = rlDonePage === 0; pb.addEventListener('click', function(){ rlDonePage--; paintRelay(); });
+      var nx = el('button', 'cs2-btn', 'Next'); nx.type = 'button'; nx.disabled = rlDonePage >= pages - 1; nx.addEventListener('click', function(){ rlDonePage++; paintRelay(); });
+      pg.appendChild(pb); pg.appendChild(el('span', 'pgn', 'Page ' + (rlDonePage + 1) + ' of ' + pages)); pg.appendChild(nx); c5.appendChild(pg); v.appendChild(c5); }
+    if (page === 'relay') window.scrollTo(0, y);
+    if (!RRL && RR_OPEN && !RRC) RRC = rrList().then(function(L){ RRL = L; if (page === 'relay') paintRelay(); else if (page === 'history') paintHist(); }, function(e){ RRC = null; if (window.console) console.warn('Connected Systems: reading the relay requests failed', e); });
+  }
+
   /* ---------- History: one timeline ---------- */
   var RRL = null, RRC = null, hKind = 'all', hSys = '', hQ = '', hShow = 60;
   /* the relay requests' list: one read, shared with Team HQ's drawing (it asks for the same file), kept 15 minutes */
@@ -1395,7 +1469,7 @@ __DEFS__
     (cur.journeys || []).forEach(function(j){ var hay = (j.title || j.name || '').toLowerCase(); if (!hay || hay.indexOf(t) < 0) return;
       push('Stories', j.title || j.name, 'How Work Moves', function(){ show('work'); }); });
     [['Map', 'map'], ['Full Map', 'map'], ['At a Glance', 'today'], ['Today', 'today', null, 'At a Glance'], ['Focus Map', 'map/focus'], ['Where Work Flows', 'map/flows'], ['Systems', 'systems'], ['How Work Moves', 'work'], ['Follow the Work', 'work'],
-      ['Safety', 'safety'], ['Readiness Scorecard', 'safety'], ['What Needs Doing', 'safety', 'todo'], ['What Runs on Its Own', 'safety', 'auto'], ['History', 'history']]
+      ['Safety', 'safety'], ['Readiness Scorecard', 'safety'], ['What Needs Doing', 'safety', 'todo'], ['What Runs on Its Own', 'safety', 'auto'], ['Relay and AWS', 'relay'], ['AWS Requests', 'relay'], ['History', 'history']]
       .concat(SAFE.map(function(x){ var o = OLD[x.toLowerCase()]; return [x, o[0], o[1]]; }))
       .filter(function(x){ return x[0].toLowerCase().indexOf(t) >= 0; }).filter(function(x, i, A){ return !x[3] || !A.some(function(y){ return y[0] === x[3]; }); })
       .forEach(function(x){ push('Sections', x[3] || x[0], x[1] === 'history' && x[2] ? 'History' : x[1] === 'safety' && x[0] !== 'Safety' ? 'Safety' : '', function(){ if (x[2]) goAt(x[1], x[2]); else show(x[1]); }); });
@@ -1533,7 +1607,7 @@ __DEFS__
     }
     var rq = lastData && lastData.docs && lastData.docs.requests;
     ((rq && rq.items) || []).forEach(function(it){ if (!it || it.done || it.later || later(it)) return;
-      L.push({ kind: 'relay', tag: 'Relay Request', title: it.t, text: gist(String(it.d || '').split('\n')[0], 200), sub: (it.area === 'aws' ? 'AWS' : 'Save relay') + (it.on ? ' · since ' + longDate(it.on) : ''), act: 'Open in Safety', go: function(){ goItem('safety', function(){ openReq(it); }); } }); });
+      L.push({ kind: 'relay', tag: 'Relay Request', title: it.t, text: gist(String(it.d || '').split('\n')[0], 200), sub: (it.area === 'aws' ? 'AWS' : 'Save relay') + (it.on ? ' · since ' + longDate(it.on) : ''), act: 'Open in Relay and AWS', go: function(){ goItem('relay', function(){ openReq(it); }); } }); });
     return L;
   }
 
@@ -1904,7 +1978,7 @@ __DEFS__
   [].forEach.call(hd.querySelectorAll('.hp-go[data-go]'), function(b){ b.addEventListener('click', function(){ var k = b.dataset.go; if (k === 'map') SEL = null; show(k); }); });
   window.__csHelp = { open: openHelp, close: closeHelp };
 
-  function own(){ var t = topOf(page); if (t === 'today') paintToday(); else if (t === 'systems') paintSys(); else if (t === 'safety') paintSafe(); else if (t === 'history') paintHist(); else if (FOCUS.isOpen()) FOCUS.refresh(); }
+  function own(){ var t = topOf(page); if (t === 'today') paintToday(); else if (t === 'systems') paintSys(); else if (t === 'safety') paintSafe(); else if (t === 'relay') paintRelay(); else if (t === 'history') paintHist(); else if (FOCUS.isOpen()) FOCUS.refresh(); }
 
   function boot(){
     var rs = window.ResourcesSession;

@@ -114,7 +114,7 @@ function scoreMap() {
       await go(page, 'today'); await go(page, 'map'); await view(page, 'map/focus'); await go(page, 'safety'); await go(page, 'history');
       /* Help is its own page (Jonna, Dec 5, 2026) */
       await go(page, 'help'); expect(await helpOpen(page) && await current(page) === 'help', 'Help did not open as its own page: ' + await current(page));
-      expect(await page.evaluate(() => document.querySelectorAll('#hdrawer .hp-secs > li .hp-go').length) === 6, 'Help does not have a card with an Open button for each of the six sections');
+      expect(await page.evaluate(() => document.querySelectorAll('#hdrawer .hp-secs > li .hp-go').length) === 7, 'Help does not have a card with an Open button for each of the seven sections');
       expect(await page.evaluate(() => getComputedStyle(document.getElementById('hdrawer')).position) === 'static', 'Help is still a panel over the page');
       await back(page); expect(!(await helpOpen(page)), 'Back did not leave Help'); expect(await current(page) === 'history', 'Back from Help went to ' + await current(page));
       await back(page); expect(await current(page) === 'safety', 'Back from History went to ' + await current(page));
@@ -364,6 +364,23 @@ function scoreMap() {
       await page.click('#v-today .ny-row.todo .cs2-btn'); await page.waitForTimeout(300);
       const rail = await page.evaluate(() => document.getElementById('xr-b').textContent);
       expect(/GitMISMO\/alpha \(CN-971, CN-974\)/.test(rail) && /GitMISMO\/beta \(CN-972\)/.test(rail) && /pull request 14/.test(rail), 'the rail says ' + rail.slice(rail.indexOf('The Repositories'), rail.indexOf('The Repositories') + 300));
+      expect(!errs.length, 'page errors: ' + errs.join(' | ')); await page.close();
+    });
+    await check('Relay and AWS: its own page, with what is with MBA IT, what waits for the next request, on hold, every request sent and asks done (Dec 6, 2026)', async () => {
+      const map = busyMap(); map.docs.requests = { items: [
+        { id: 'r1', area: 'relay', sys: 'alpha', t: 'A made-up ask for the next request', d: 'Made up.', on: '2026-12-01' },
+        { id: 'r2', area: 'aws', sys: 'alpha', t: 'A made-up ask on hold', d: 'Made up.', on: '2026-11-20', later: true },
+        { id: 'r3', area: 'relay', sys: 'alpha', t: 'A made-up ask that is done', d: 'Made up.', on: '2026-11-01', done: true, doneOn: '2026-11-10' }] };
+      const rr = [{ id: '1', request: 1, date: 'November 1, 2026', deployed: '2026-11-02', status: 'Deployed by IT, Nov 2, 2026' }, { id: '2', request: 2, date: 'December 5, 2026', deployed: null, status: 'With MBA IT: Monday' }];
+      const { page, errs } = await open(browser, '#relay', { map, rr });
+      await page.waitForTimeout(600);
+      const r = await page.evaluate(() => [location.hash, !document.getElementById('v-relay').hidden, document.querySelector('#nav [data-hq="relay"]').getAttribute('aria-current'),
+        document.querySelector('#rl-now').textContent.includes('Request 2'), document.querySelector('#rl-next').textContent.includes('A made-up ask for the next request'),
+        document.querySelector('#rl-held').textContent.includes('A made-up ask on hold'), document.querySelectorAll('#rl-sent tbody tr').length, document.querySelector('#rl-done').textContent.includes('A made-up ask that is done'),
+        [...document.querySelectorAll('#v-safe .wd-row')].some(x => /made-up ask/.test(x.textContent))]);
+      expect(JSON.stringify(r) === JSON.stringify(['#relay', true, 'page', true, true, true, 2, true, false]), 'the page shows ' + JSON.stringify(r));
+      await page.click('#rl-next .wd-row'); await page.waitForTimeout(300);
+      expect(/A made-up ask for the next request/.test(await page.evaluate(() => document.getElementById('xr-h').textContent)), 'the ask does not open in the right rail');
       expect(!errs.length, 'page errors: ' + errs.join(' | ')); await page.close();
     });
     await check('Menu: two sections, Help at the foot just above As Of (Dec 6, 2026)', async () => {
