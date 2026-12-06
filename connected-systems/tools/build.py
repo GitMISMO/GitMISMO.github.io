@@ -1191,7 +1191,7 @@ __DEFS__
   }
   function openReq(it){
     openRail('Relay and AWS Requests · Jonna', it.t || '', function(b, sec){
-      meta(b, [el('span', 'cs2-tag you', 'Jonna'), it.area === 'aws' ? 'AWS' : 'Save relay', it.on ? 'Since ' + longDate(it.on) : '']);
+      meta(b, [el('span', 'cs2-tag you', 'Jonna'), (it.area === 'aws' ? 'AWS' : it.area === 'm365' ? 'Microsoft 365' : 'Save relay'), it.on ? 'Since ' + longDate(it.on) : '']);
       sec('Details', it.d); acts(b, sysActs(it.sys)); });
   }
   function nWord(x){ var k = nStat(x); return k === 'done' ? 'Done' : k === 'nn' ? 'Not Needed' : k === 'jonna' ? 'Needs Jonna' : 'In Progress'; }
@@ -1479,7 +1479,7 @@ __DEFS__
     v.appendChild(figs);
     var row = function(it, tag){ var r = el('button', 'wd-row'); r.type = 'button'; var tx = el('div', 'tx'); tx.appendChild(el('b', null, it.t));
       if (tag) tx.appendChild(el('span', 'cs2-tag' + (tag === 'On Hold' ? '' : ' you'), tag));
-      tx.appendChild(el('small', null, [it.area === 'aws' ? 'AWS' : 'Save relay', sysName(it.sys), it.on ? 'asked ' + longDate(it.on) : '', it.due && !/no date/i.test(it.due) ? 'needed ' + String(it.due).replace(/^before /i, 'before ') : '', it.done && it.doneOn ? 'done ' + longDate(it.doneOn) : ''].filter(Boolean).join(' · ')));
+      tx.appendChild(el('small', null, [(it.area === 'aws' ? 'AWS' : it.area === 'm365' ? 'Microsoft 365' : 'Save relay'), sysName(it.sys), it.on ? 'asked ' + longDate(it.on) : '', it.due && !/no date/i.test(it.due) ? 'needed ' + String(it.due).replace(/^before /i, 'before ') : '', it.done && it.doneOn ? 'done ' + longDate(it.doneOn) : ''].filter(Boolean).join(' · ')));
       r.appendChild(tx); r.addEventListener('click', function(){ openReq(it); }); return r; };
     /* (a) with MBA IT now, and what is waiting for the next request, side by side */
     var two = el('div', 'rl-two');
@@ -1750,7 +1750,7 @@ __DEFS__
       L.push({ kind: 'relay', tag: 'Relay Request', title: (nx ? 'Relay Request ' + nx : 'The Next Relay Request') + ': ' + RQ.length + ' Asks for MBA IT', text: 'Goes to MBA IT once the request with them now is deployed. Its Word document is prepared for you to send; nothing is sent without you.', sub: RQ.map(function(it){ return it.t.split(':')[0]; }).join(' · '), act: 'Open in Relay and AWS', go: function(){ show('relay'); } });
       RQ = []; }
     RQ.forEach(function(it){
-      L.push({ kind: 'relay', tag: 'Relay Request', title: it.t, text: gist(String(it.d || '').split('\n')[0], 200), sub: (it.area === 'aws' ? 'AWS' : 'Save relay') + (it.on ? ' · since ' + longDate(it.on) : ''), act: 'Open in Relay and AWS', go: function(){ goItem('relay', function(){ openReq(it); }); } }); });
+      L.push({ kind: 'relay', tag: 'Relay Request', title: it.t, text: gist(String(it.d || '').split('\n')[0], 200), sub: ((it.area === 'aws' ? 'AWS' : it.area === 'm365' ? 'Microsoft 365' : 'Save relay')) + (it.on ? ' · since ' + longDate(it.on) : ''), act: 'Open in Relay and AWS', go: function(){ goItem('relay', function(){ openReq(it); }); } }); });
     return L;
   }
 
