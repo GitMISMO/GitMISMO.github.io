@@ -131,6 +131,7 @@ main{max-width:1320px;margin:0 auto;padding:22px 26px 40px}
 .grid2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:stretch}
 .rows.cgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.cgrid .row{border-right:1px solid var(--rule)}.cgrid .row:nth-child(2n){border-right:0}.cgrid .row:nth-last-child(-n+2){border-bottom:0}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}
+.iifbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 8px;padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2)}.iifall{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px;cursor:pointer;margin:0;color:var(--ink)}.iifcnt{font-size:13px;color:var(--ink-3)}.iifacts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}.iifacts .btn{margin-top:0;align-self:center}.iifrow{display:flex;align-items:center;gap:10px}.iifrow>.row{flex:1;min-width:0}.iifrow.on>.row{background:var(--accent-soft)}.iifbar input[type=checkbox],.iifrow>input[type=checkbox]{width:16px;height:16px;margin:0 0 0 4px;flex:0 0 auto;accent-color:var(--navy);border-radius:3px;cursor:pointer}@media(max-width:700px){.iifacts{margin-left:0;width:100%}}
 .row.r2{grid-template-columns:10px minmax(0,1fr) auto;padding:9px 16px}
 .row.r2 .nm small{display:block;font-weight:400;font-size:12px;color:var(--ink-3);margin-top:2px;overflow:hidden;text-overflow:ellipsis}
 .panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;min-width:0;display:flex;flex-direction:column}
@@ -765,6 +766,9 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
   async function change(fn){for(let i=0;i<4;i++){const g=await get("done");const P=(g.data&&Array.isArray(g.data.items))?g.data:{items:[]};fn(P);P.writtenAt=new Date().toISOString();const r=await put("done",P,g.sha);if(r.ok)return true;if(r.status!==409)throw new Error("save "+r.status);}throw new Error("busy");}
   window.__deskSave=async f=>{const me=window.__deskMe();f.entry=f.entry||Date.now().toString(36)+Math.random().toString(36).slice(2,7);
     return window.__deskKeep(()=>change(P=>{P.items.push({entry:f.entry,id:f.x.id,kind:f.x.kind,name:f.x.name,level:f.x.level||"",special:f.x.special||"",price:f.x.price||0,cid:f.cid||"",order:f.order||"",person:f.person||"",note:f.note||"",start:f.start||"",end:f.end||"",at:f.at,by:me.email,byName:me.name});}));};
+  /* several set-ups in one save (the IIF list's Mark Shipped, Jonna, Dec 6, 2026) */
+  window.__deskSaveMany=async fs=>{const me=window.__deskMe();fs.forEach(f=>{f.entry=f.entry||Date.now().toString(36)+Math.random().toString(36).slice(2,7);});
+    return window.__deskKeep(()=>change(P=>{fs.forEach(f=>P.items.push({entry:f.entry,id:f.x.id,kind:f.x.kind,name:f.x.name,level:f.x.level||"",special:f.x.special||"",price:f.x.price||0,cid:f.cid||"",order:f.order||"",person:f.person||"",note:f.note||"",start:f.start||"",end:f.end||"",at:f.at,by:me.email,byName:me.name}));}));};
   window.__deskUndo=async f=>window.__deskKeep(()=>change(P=>{const it=P.items.find(x=>x.entry===f.entry);if(it){it.undone=true;it.undoneAt=new Date().toISOString();it.undoneBy=window.__deskMe().name;}}));
   /* Payment in Process: the invoices the team adds, kept in desk/invoices (never deleted: Entered by Mistake only marks one) (Jonna, Nov 2, 2026) */
   window.__deskInv=async fn=>window.__deskKeep(async()=>{for(let i=0;i<4;i++){const g=await get("invoices");const P=(g.data&&Array.isArray(g.data.items))?g.data:{items:[]};fn(P);P.writtenAt=new Date().toISOString();const r=await put("invoices",P,g.sha);if(r.ok)return P;if(r.status!==409)throw new Error("save "+r.status);}throw new Error("busy");});
@@ -824,7 +828,7 @@ const KINDS={
  members:{name:"New Member",plural:"New Members",k:"#5fd39a",from:"Member 360",what:"Signed by the MISMO team. Set the company up in Aptify with the level and dates shown."},
  free:{name:"Free Membership",plural:"Free Memberships",k:"#b79cff",from:"Member 360",what:"A complimentary membership. Set it up in Aptify with no invoice."},
  fix:{name:"Aptify Fix",plural:"Aptify Fixes",k:"#ff8a65",from:"Member 360",what:"Something in Aptify to correct, such as a duplicate company or an extra quotation. The steps are written out; follow them, then select Mark Done."},
-  iif:{name:"IIF Lender",plural:"IIF Lenders",k:"#f0b94a",from:"Member 360",what:"Paid $1,000 or more to the Innovation Investment Fund. The IIF quotation is already in Aptify: update it to the amount paid and ship it to turn the lender on as a MISMO member."}};
+  iif:{name:"IIF Lender",plural:"IIF Lenders",k:"#f0b94a",from:"Member 360",what:"Paid $1,000 or more to the Innovation Investment Fund this cycle. Ship the matching membership quotation (its number is shown) at the level the payments reach, as Member 360 works it out. Pick IIF Lenders above the list to check several and mark them shipped together. Aptify then turns them on as MISMO members."}};
 const slug=v=>String(v||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 const TODO=[];Object.keys(KINDS).forEach(k=>(D.todo[k]||[]).forEach(x=>TODO.push(Object.assign({kind:k,id:(k==="members"?"m":k==="square"?"sq":k)+"-"+(x.cid||slug(x.name))},x))));
 const FIN=(D.mine||[]).slice();/* finished on this desk, newest first (from the shared record) */
@@ -841,7 +845,49 @@ const KC=k=>k==="case"?"#9fb3c8":KINDS[k].k;
 /* ---------- rows ---------- */
 function ageTag(x){if(!(x.sold||x.paid))return h("span",{class:"age ok"},"New");const w=days(x.sold||x.paid,TODAY);return h("span",{class:"age"+(w>14?" late":w<=2?" ok":"")},w?w+(w===1?" day":" days"):"Today");}
 function todoRow(x){return h("button",{type:"button",class:"row",style:"--k:"+KINDS[x.kind].k,onclick:()=>openPane(x)},h("span",{class:"dot"}),h("span",{class:"nm",title:x.name},x.name),h("span",{class:"wh"},KINDS[x.kind].name+" · "+(x.special?x.special+" · ":"")+x.level+" · "+money(x.price)),h("span",{class:"dt"},x.paid?"Paid "+fmtS(x.paid):""),ageTag(x));}
-function todoRow2(x){return h("button",{type:"button",class:"row r2",style:"--k:"+KINDS[x.kind].k,onclick:()=>openPane(x)},h("span",{class:"dot"}),h("span",{class:"nm",title:x.name},x.name,h("small",null,KINDS[x.kind].name+" · "+(x.special?x.special+" · ":"")+x.level+(x.paid?" · paid "+fmtS(x.paid):"")+(x.website?" · "+String(x.website).replace(/^https?:\/\//i,"").replace(/\/$/,""):""))),ageTag(x));}
+/* ---------- IIF lenders: ship the membership quotation (Jonna, Dec 6, 2026) ----------
+   Each IIF cycle a membership quotation is made to match each lender's IIF quotation. Member 360 sends every IIF lender that has
+   paid $1,000 or more this cycle with the level its payments reach (Corporate from $1,000, Associate from $10,000, Executive from
+   $20,000, Chair from $55,000; a partial payment ships at the level it reaches) and that membership quotation's number. With IIF
+   Lenders picked above the list, each line gets a check box: Copy Quotation Numbers puts the checked ones' numbers on the clipboard
+   for Aptify, and Mark Shipped records them as done in one save. When a quotation is for a different level, the line says to change
+   it first. Aptify turns the lenders on, and the next morning's Aptify load takes them off Member 360's list. */
+const IIFSEL=new Set();
+function iifNote(x){return x.quote?(" · ship quotation "+x.quote+(x.change?" (it's for "+x.quoteLv+": change it to "+x.level+" first)":"")):" · no membership quotation in Aptify yet";}
+function toastSay(m){$("toast-u").hidden=true;$("toast-t").textContent=m;$("toast").classList.add("on");clearTimeout(tt);tt=setTimeout(()=>$("toast").classList.remove("on"),6000);}
+function iifBulk(t,L){
+  [...IIFSEL].forEach(id=>{if(!L.some(x=>x.id===id))IIFSEL.delete(id);});
+  const all=h("input",{type:"checkbox","aria-label":"Select all IIF lenders"}),cnt=h("span",{class:"iifcnt"}),rows=[],
+    cp=h("button",{type:"button",class:"btn ghost"},"Copy Quotation Numbers"),sh=h("button",{type:"button",class:"btn"},"Mark Shipped");
+  const pick=()=>L.filter(x=>IIFSEL.has(x.id));
+  const sync=()=>{const P=pick(),n=P.length;all.checked=n===L.length;all.indeterminate=n>0&&n<L.length;
+    cnt.textContent=n?n+" of "+L.length+" selected":"None selected";cp.disabled=!P.some(x=>x.quote);sh.disabled=!n;sh.textContent=n?"Mark "+n+" Shipped":"Mark Shipped";
+    rows.forEach(([x,cb,w])=>{cb.checked=IIFSEL.has(x.id);w.classList.toggle("on",cb.checked);});};
+  all.addEventListener("change",()=>{L.forEach(x=>{if(all.checked)IIFSEL.add(x.id);else IIFSEL.delete(x.id);});sync();});
+  cp.addEventListener("click",async()=>{const q=pick().filter(x=>x.quote).map(x=>x.quote);
+    try{await navigator.clipboard.writeText(q.join("\n"));toastSay(q.length+(q.length===1?" quotation number":" quotation numbers")+" copied, one per line.");}catch(e){toastSay("That didn't copy. Each line shows its quotation number.");}});
+  sh.addEventListener("click",()=>{const P=pick();if(!P.length)return;const chg=P.filter(x=>x.change).length,nq=P.filter(x=>!x.quote).length;
+    if(!confirm("Mark "+P.length+(P.length===1?" IIF lender":" IIF lenders")+" shipped in Aptify?"+(chg?"\n\n"+chg+" had a quotation at a different level. Only continue once it's changed.":"")+(nq?"\n\n"+nq+" had no membership quotation in Aptify.":"")))return;
+    iifShip(P);});
+  t.appendChild(h("div",{class:"iifbar"},h("label",{class:"iifall"},all,h("span",null,"Select All")),cnt,h("span",{class:"iifacts"},cp,sh)));
+  L.forEach(x=>{const cb=h("input",{type:"checkbox","aria-label":"Select "+x.name}),w=h("div",{class:"iifrow"},cb,todoRow2(x));
+    cb.addEventListener("change",()=>{if(cb.checked)IIFSEL.add(x.id);else IIFSEL.delete(x.id);sync();});rows.push([x,cb,w]);t.appendChild(w);});
+  sync();}
+function iifShip(P){const me=(window.__deskMe&&window.__deskMe())||{},at=new Date().toISOString(),fs=[];
+  P.forEach(x=>{const i=TODO.indexOf(x);if(i<0)return;TODO.splice(i,1);
+    const f={x,cid:x.cid||"",order:x.quote||"",person:"",note:"Shipped from the IIF list at "+x.level+(x.change?" (quotation changed from "+x.quoteLv+")":""),start:x.start||"",end:x.end||"",at,by:me.email||"",byName:me.name||""};
+    FIN.unshift(f);fs.push(f);IIFSEL.delete(x.id);});
+  if(!fs.length)return;last=null;renderAll();
+  window.__deskSaveMany(fs).then(ok=>{if(!ok)throw new Error("not saved");toastSay(fs.length+(fs.length===1?" IIF lender":" IIF lenders")+" marked shipped.");})
+    .catch(e=>{console.error("desk save",e);fs.forEach(f=>{const k=FIN.indexOf(f);if(k>=0)FIN.splice(k,1);if(!TODO.includes(f.x))TODO.push(f.x);});renderAll();toastSay("That didn't save. Please try again.");});}
+/* the pane for one IIF lender shows the quotation to ship and fills in its number (Jonna, Dec 6, 2026) */
+{const _opIif=openPane;openPane=function(x){_opIif(x);try{if(!x||x.kind!=="iif")return;const B=$("pane-b");
+  const rows=[["Membership quotation to ship",x.quote||"None in Aptify yet: make one at "+x.level],["Level the payment reaches",x.level+" ("+money(x.price)+" paid to the IIF this cycle)"]];
+  if(x.change)rows.push(["Change first","The quotation is for "+x.quoteLv+(x.quoteAmt?" ("+money(x.quoteAmt)+")":"")+": change it to "+x.level+" before shipping"]);
+  const sec=h("div",{class:"sect"},h("h3",null,"Ship This Quotation"),h("div",{class:"kv"},...rows.flatMap(r=>[h("div",null,r[0]),h("div",null,r[1])])));
+  const col=B.querySelector(".pcol");if(col)col.insertBefore(sec,col.firstChild);else B.insertBefore(sec,B.firstChild);
+  const oi=B.querySelector('input[id^="f-ord"]');if(oi&&!oi.value&&x.quote)oi.value=x.quote;}catch(e){console.error("iif pane",e);}};}
+function todoRow2(x){return h("button",{type:"button",class:"row r2",style:"--k:"+KINDS[x.kind].k,onclick:()=>openPane(x)},h("span",{class:"dot"}),h("span",{class:"nm",title:x.name},x.name,h("small",null,KINDS[x.kind].name+" · "+(x.special?x.special+" · ":"")+x.level+(x.paid?" · paid "+fmtS(x.paid):"")+(x.kind==="iif"?iifNote(x):"")+(x.website?" · "+String(x.website).replace(/^https?:\/\//i,"").replace(/\/$/,""):""))),ageTag(x));}
 function doneRow2(r){return h(r.cs?"button":"div",{type:r.cs?"button":null,class:"row r2",style:"--k:"+KC(r.kind)+(r.cs?"":";cursor:default"),onclick:r.cs?()=>openCase(r.cs):null},h("span",{class:"dot"}),h("span",{class:"nm",title:r.nm+" · "+r.wh},r.nm,h("small",null,fmtS(r.d)+" · "+r.wh)),h("span",{class:"age"},r.by.split(" · ")[0]));}
 function doneRow(r){return h(r.cs?"button":"div",{type:r.cs?"button":null,class:"row",style:"--k:"+KC(r.kind)+(r.cs?"":";cursor:default"),onclick:r.cs?()=>openCase(r.cs):null},h("span",{class:"dot"}),h("span",{class:"nm",title:r.nm},r.nm),h("span",{class:"wh",title:r.wh},r.wh),h("span",{class:"dt"},fmt(r.d)),h("span",{class:"age"},r.by.split(" · ")[0]));}
 
@@ -863,7 +909,7 @@ function renderWork(){const kc=k=>TODO.filter(x=>x.kind===k).length;if(hkind&&!k
   const chips=$("work-chips");chips.textContent="";
   if(TODO.length)[["","Everything","#74bfeb",TODO.length]].concat(Object.keys(KINDS).filter(k=>kc(k)).map(k=>[k,KINDS[k].plural,KINDS[k].k,kc(k)])).forEach(([v,l,k,n])=>chips.appendChild(h("button",{type:"button",class:"chipb"+(hkind===v?" on":""),style:"--k:"+k,"aria-pressed":hkind===v?"true":"false",onclick:()=>{hkind=v;renderWork();}},h("i",null),l,h("em",null,String(n)))));
   const t=$("home-todo");t.textContent="";const L=TODO.filter(x=>!hkind||x.kind===hkind).sort((a,b)=>String(a.sold||a.paid||"9999").localeCompare(String(b.sold||b.paid||"9999"))||a.name.localeCompare(b.name));
-  L.forEach(x=>t.appendChild(todoRow2(x)));
+  if(hkind==="iif"&&L.length)iifBulk(t,L);else L.forEach(x=>t.appendChild(todoRow2(x)));
   $("work-h").textContent=TODO.length?L.length+" to set up · oldest first":"";
   if(!TODO.length){const lf=finished().find(r=>r.grp==="setup"),ic=h("span",{class:"ac-i"});ic.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>';
     t.appendChild(h("div",{class:"allclear"},ic,h("div",null,h("b",null,"You're all caught up"),h("span",null,"Nothing is waiting to be set up. New set-ups from MISMO Money and Member 360 land here."+(lf?" The last one finished was "+lf.nm+", "+fmtS(lf.d)+".":"")))));}
