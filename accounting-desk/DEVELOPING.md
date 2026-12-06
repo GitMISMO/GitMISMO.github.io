@@ -35,6 +35,27 @@ with a pretend sign-in and a pretend relay serving `tests/sample-data.json`, so 
 6. The Overview's tile figures fit their tiles at seven widths, from 1440px down to a 320px phone.
 7. Every list in the details panel sorts by any column: a payments list sorts by Amount (largest first, then smallest), Paid On (newest first) and Product (A to Z).
 8. Approved Budget opens on `budget.json`'s `reportingYear` (the year MISMO Money is reporting, written by its `tools/accounting-desk.mjs`; it moves on once September's final is in), and on the newest budget when that is missing.
+9. On the Overview, IIF Payments and Sponsorships share a row at the same width on a computer (1440, 1280 and 1024px),
+   with no blank space beside them, and Sponsorships sits under IIF Payments on a phone (390px) (Jonna, Dec 5, 2026).
+
+The checks never depend on today's date (CN-273): see The Checks' Own Clock below.
+
+## The Checks' Own Clock (CN-273, Dec 6, 2026)
+
+Jonna: tests never fail just because of the date. `tests/harness.js` sets the checks' own clock from `TEST_TODAY`
+(default `2026-12-06T12:00:00-05:00`). An init script shifts the page's `Date` to it (the clock keeps moving, so the
+pause in check 4 and every timer work as they do live), the pretend relay's reset time uses it, and `tests/run.js`
+builds its sample months (`thisMonth()`) and fiscal years (`fyOf()`, October to September) from it, never from
+`new Date()`. Don't add a check that reads the real date. To prove a change, run it at a month-end and at Dec 31:
+
+    TEST_TODAY=2026-11-30T23:30:00-05:00 npm test
+    TEST_TODAY=2026-12-31T23:30:00-05:00 npm test
+
+## Keys and Storage (CN-273, Dec 6, 2026)
+
+Accounting Desk Checks is the desk's only GitHub job. It uses the repository's own built-in key with read-only
+permissions (`contents: read`) and no personal key. The desk saves nothing, so it has no files of its own to watch
+against the relay's 1 MB limit; the files it reads are written and watched by MISMO Money and the CMS.
 
 ## Lists in the Details Panel Sort (Dec 1, 2026)
 

@@ -5,7 +5,10 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const { chromium } = require('playwright');
-const { open, ROOT } = require('./harness');
+const { open, ROOT, clock } = require('./harness');
+/* Sample dates come from the checks' own clock (TEST_TODAY in harness.js), never from today's date (CN-273) */
+const thisMonth = () => clock().toISOString().slice(0, 7);
+const fyOf = m => 'FY' + (+m.slice(0, 4) + (+m.slice(5, 7) >= 10 ? 1 : 0));   /* MISMO's year runs October to September */
 
 const results = [];
 const only = process.argv.slice(2);
@@ -105,13 +108,13 @@ const noErrors = errs => expect(!errs.length, 'Page errors:\n' + errs.join('\n')
   await check('Overview tile figures fit their tiles at every width', async () => {
     const close = JSON.parse(JSON.stringify(require('./sample-data.json')['accounting-desk/close.json']));
     Object.assign(close.months[0], { month: '2026-09', label: 'September 2026' });
-    const m = new Date().toISOString().slice(0, 7), w = '2026-12-01T12:00:00Z';
+    const m = thisMonth(), w = '2026-12-01T12:00:00Z';
     const store = {
       'accounting-desk/close.json': close,
       'accounting-desk/receivables.json': { writtenAt: w, owedTotal: 100734.56, items: [{ key: 'a', company: 'A', invoicedOn: '2026-10-01', amount: 100734.56, status: 'Open' }] },
       'accounting-desk/invoices.json': { writtenAt: w, rows: [{ id: 'i', vendor: 'V', serviceMonth: '2026-10', amount: 382716, sentToAp: '2026-11-01', approved: '', paid: '' }] },
       'accounting-desk/members.json': { writtenAt: w, rows: [{ month: m, kind: 'New Member', paid: 5000 }] },
-      'accounting-desk/iif.json': { writtenAt: w, rows: [{ fy: 'FY2027', month: m, company: 'C', amount: 1249380 }] },
+      'accounting-desk/iif.json': { writtenAt: w, rows: [{ fy: fyOf(m), month: m, company: 'C', amount: 1249380 }] },
     };
     for (const width of [1440, 1280, 1024, 900, 768, 390, 320]) {
       const s = await open(opts({ w: width, store }));
@@ -128,7 +131,7 @@ const noErrors = errs => expect(!errs.length, 'Page errors:\n' + errs.join('\n')
 
   /* 7. Every list in the details panel sorts by any column; rows only move (Dec 1, 2026) */
   await check('Details panel lists sort by any column', async () => {
-    const m = new Date().toISOString().slice(0, 7), w = '2026-12-01T12:00:00Z';
+    const m = thisMonth(), w = '2026-12-01T12:00:00Z';
     const pays = [
       { on: '2026-02-19', order: '6200002', product: 'Innovation Investment Fee', how: 'ACH', amount: 1000 },
       { on: '2026-11-03', order: '6200001', product: 'Corporate Membership', how: 'Visa', amount: 250.5 },
@@ -169,13 +172,13 @@ const noErrors = errs => expect(!errs.length, 'Page errors:\n' + errs.join('\n')
 
   /* 9. IIF Payments and Sponsorships share a row on the Overview, with no blank space beside them; on a phone they stack (Jonna, Dec 5, 2026) */
   await check('IIF Payments and Sponsorships sit side by side, and stack on a phone', async () => {
-    const m = new Date().toISOString().slice(0, 7), w = '2026-12-01T12:00:00Z';
+    const m = thisMonth(), w = '2026-12-01T12:00:00Z';
     const store = {
       'accounting-desk/receivables.json': { writtenAt: w, owedTotal: 500, items: [{ key: 'a', company: 'A', invoicedOn: '2026-10-01', amount: 500, status: 'Open' }] },
       'accounting-desk/invoices.json': { writtenAt: w, rows: [{ id: 'i', vendor: 'V', serviceMonth: '2026-10', amount: 100, sentToAp: '2026-11-01', approved: '', paid: '' }] },
       'accounting-desk/members.json': { writtenAt: w, rows: [{ month: m, kind: 'New Member', paid: 5000 }] },
       'data/accounting/completions.json': { rows: [{ month: m, fee: 450, order: '1', paidOn: m + '-02', balance: 0 }] },
-      'accounting-desk/iif.json': { writtenAt: w, rows: [{ fy: 'FY2027', month: m, company: 'C', amount: 16441 }], member360: { iif_lender_members: 1, iif_year: 2026, iif_paid_in_full: 501, iif_partly_paid: 45 } },
+      'accounting-desk/iif.json': { writtenAt: w, rows: [{ fy: fyOf(m), month: m, company: 'C', amount: 16441 }], member360: { iif_lender_members: 1, iif_year: 2026, iif_paid_in_full: 501, iif_partly_paid: 45 } },
       'accounting-desk/sponsorships.json': { writtenAt: w, earnedThrough: '2026-11', rows: [{ type: 'Summit', company: 'S', group: 'Spring Summit', amount: 10000, mismo: 10000, earned: 0, toEarn: 10000, order: '2', months: [['2027-04', 10000]], payments: [] }] },
     };
     for (const width of [1440, 1280, 1024, 390]) {

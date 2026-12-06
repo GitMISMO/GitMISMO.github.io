@@ -6,6 +6,18 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 
+/* The checks' own clock (CN-273, Dec 6, 2026): no check depends on today's date. The page and the sample data both see
+   TEST_TODAY (default Dec 6, 2026, noon ET); the clock still moves, so pauses and timers work as they do live.
+   Prove it with the clock at a month-end and at Dec 31:  TEST_TODAY=2026-11-30T23:30:00-05:00 npm test  */
+const TODAY = process.env.TEST_TODAY || '2026-12-06T12:00:00-05:00';
+const OFFSET = Date.parse(TODAY) - Date.now();
+if (isNaN(OFFSET)) throw new Error('TEST_TODAY is not a date: ' + TODAY);
+const clock = () => new Date(Date.now() + OFFSET);
+const CLOCK = `(function (off) { var D = Date; function F(a, b, c, d, e, f, g) { var n = arguments.length;
+  if (!(this instanceof F)) return new D(D.now() + off).toString();
+  return n === 0 ? new D(D.now() + off) : n === 1 ? new D(a) : new D(a, b, c === undefined ? 1 : c, d || 0, e || 0, f || 0, g || 0); }
+  F.prototype = D.prototype; F.now = function () { return D.now() + off; }; F.UTC = D.UTC; F.parse = D.parse; window.Date = F; })(${OFFSET});`;
+
 const SESSION = `window.ResourcesSession={current:()=>({email:'tester@example.org',name:'Test Person'}),
   token:()=>'t',canEdit:()=>false,role:()=>'viewer',requireAccess:()=>Promise.resolve(),signIn:()=>Promise.resolve(),
   onChange:()=>{},require:()=>Promise.resolve(),ready:Promise.resolve()};`;
@@ -16,10 +28,11 @@ const SAMPLE = JSON.parse(fs.readFileSync(path.join(__dirname, 'sample-data.json
 async function open(opts = {}) {
   const browser = opts.browser || await chromium.launch();
   const page = await browser.newPage({ viewport: { width: opts.w || 1440, height: opts.h || 900 } });
+  await page.addInitScript(CLOCK);
   const errs = [];
   page.on('pageerror', e => errs.push(e.message));
   const store = Object.assign({}, SAMPLE, opts.store || {});
-  const relay = { calls: 0, t0: Date.now(), names: {} };
+  const relay = { calls: 0, t0: clock().getTime(), names: {} };
   await page.route('**/*', async r => {
     const u = r.request().url();
     if (u.startsWith('http://desk.test/accounting-desk/')) return r.fulfill({ body: fs.readFileSync(path.join(ROOT, 'index.html')), contentType: 'text/html' });
@@ -54,4 +67,4 @@ async function backJs() {
   return BACK;
 }
 
-module.exports = { open, ROOT };
+module.exports = { open, ROOT, clock };
