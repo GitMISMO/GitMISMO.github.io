@@ -7,6 +7,7 @@ from playwright.sync_api import sync_playwright
 from PIL import Image, ImageChops
 
 APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(APP), "_internal")); import test_clock   # pages run on the test clock (CN-292)
 subprocess.run([sys.executable, os.path.join(APP, '_build', 'build.py')], check=True)
 spec = importlib.util.spec_from_file_location('build', os.path.join(APP, '_build', 'build.py')); B = importlib.util.module_from_spec(spec); spec.loader.exec_module(B)
 GP, SP = 8741, 8742
@@ -60,7 +61,7 @@ TURNSTILE = '''window.turnstile = (function(){ var n = 0, w = {}, k = 0, log = w
     getResponse: function(id){ return w[id]; }, reset: function(id){ log.resets++; w[id] = 'tok-' + (++n); } }; })();'''
 
 with sync_playwright() as p:
-    br = p.chromium.launch()
+    br = test_clock.patch(p.chromium.launch())
     def page(w=1280, h=900):
         pg = br.new_page(viewport={'width': w, 'height': h}); pg.errs = []; pg.reqs = []; pg.sent = []
         pg.on('pageerror', lambda e: pg.errs.append(str(e)))
@@ -227,7 +228,7 @@ with sync_playwright() as p:
         if len(seq[k]) == 1 and k == 'submit':
             return r.fulfill(status=429, content_type='application/json', headers=dict(hd, **{'Retry-After': '2'}), body='{"error":"RATE_LIMITED","message":"API rate limit exceeded"}')
         if len(seq[k]) == 1:   # the attachment hits it as a 502 whose message says so, with a reset time in the body
-            return r.fulfill(status=502, content_type='application/json', headers=hd, body=json.dumps({'error': 'GITHUB', 'message': 'API rate limit exceeded for user ID 326650000.', 'resetAt': __import__('time').time() + 2}))
+            return r.fulfill(status=502, content_type='application/json', headers=hd, body=json.dumps({'error': 'GITHUB', 'message': 'API rate limit exceeded for user ID 326650000.', 'resetAt': test_clock.now() + 2}))
         body = {'ok': True, 'reference': 'IDEA-0043', 'replyBy': '2026-12-02', 'attach': 'a.b.c'} if k == 'submit' else {'ok': True}
         r.fulfill(status=200, content_type='application/json', headers=hd, body=json.dumps(body))
     pg.unroute(RELAY + '**'); pg.route(RELAY + '**', limited); ready(pg, SITE + '/')

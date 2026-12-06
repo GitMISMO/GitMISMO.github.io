@@ -6,6 +6,10 @@ keep their own changelogs.
 
 ## Dec 6, 2026
 
+- **The website's feeds are short jobs now** (CN-293, approved by Jonna Dec 6): Mic'd Up episodes and MISMO webinars are checked every 30 minutes, and the Summit sponsor feed every 30 minutes on weekday working hours and every 3 hours otherwise, plus straight away on each Sponsorship Portal save, as before. Each run takes a minute or two instead of holding a GitHub job slot for 2 hours, so Change Notices and fixes no longer queue behind them.
+- **One queue for saves to the site** (CN-296): every job that saves here uses `_internal/save-to-main.sh`, which retries on top of the newest version instead of colliding, so no save is lost.
+- **Behind the scenes** (CN-292): a storage watch flags any saved data file over 70% of the 1 MB save limit, and the form checks no longer depend on today's date (proved by running them as if Jan 31, Feb 28 and Dec 31).
+- **Help text brought up to date** (Map Check, CN-266): the README now says MyMISMO gets no holiday touches at all and that the other holidays are back on.
 - **Every form and shared page has a page safety list** (CN-232, signin-csp, approved by Jonna Dec 5). The public forms, the home page, Help, Reset Password, the email signature page, Certified, the applicant portals, Submit an Idea and the old-address pages now each say exactly which places they may load code from and send answers to (a Content-Security-Policy), so a script slipped into a page can't run or send anyone's details elsewhere. Nothing looks or works differently. After changing a page's own `<script>`, run `python3 _internal/page-safety.py write`.
 - **The site goes live only after its checks pass** (CN-232, signin-gate). New Publish the Site job: once Settings > Pages > Source is GitHub Actions (an admin switch, still to do), resources.mismo.org is published by it instead of GitHub's own build. It checks every page's safety list, every script and the forms first, and if one fails, this repository's own pages and code stay at the last version that passed (the other tools here still go live) and the run is marked failed.
 

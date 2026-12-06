@@ -46,15 +46,6 @@ jobs:
         env:
           FORCE_PDF: ${{ inputs.force && '1' || '' }}
         run: node summit-agenda/build-agenda-pdf.mjs
-      - name: Commit if changed
+      - name: Save if changed (the site's one save queue, CN-296)
         run: |
-          if [ -n "$(git status --porcelain summit-agenda/agenda.pdf summit-agenda/agenda-pdf.json)" ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-            git add summit-agenda/agenda.pdf summit-agenda/agenda-pdf.json
-            git commit -m "Summit agenda PDF: update from the agenda page"
-            git pull --rebase
-            git push
-          else
-            echo "No change."
-          fi
+          bash _internal/save-to-main.sh "Summit agenda PDF: update from the agenda page" summit-agenda/agenda.pdf summit-agenda/agenda-pdf.json

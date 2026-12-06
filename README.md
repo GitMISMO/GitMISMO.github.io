@@ -26,8 +26,8 @@ who fetches one URL.
 | `index.html` | The home page, in the Summit HQ look the admin panel and the glossary console use. The wordmark is inline; the IBM Plex Sans font comes from Google Fonts with a system-font fallback, and the account bubble from `assets/session.js`. |
 | `assets/` | The two official wordmarks, colour and white, kept as files for use by other tools. |
 | `assets/favicon-48x48.png` | The browser tab icon for every MISMO system: the same picture as www.mismo.org's icon (the MISMO S mark on a navy square), saved unchanged. Every page's `<head>` has one icon line and no other: `<link rel="icon" type="image/png" sizes="48x48" href="https://resources.mismo.org/assets/favicon-48x48.png">` (CN-030, Nov 25, 2026). To change the icon everywhere, replace this file and `favicon.ico`. |
-| `assets/holiday.js` | **MyMISMO gets December's snow only (Jonna, Nov 28, 2026): no hat, Santa or other holidays there, previews included (`SNOW_ONLY`).** December only (1st to 31st): a santa hat with a long tail sits on the O of the masthead logo, its bobble swings and a little snow falls the first time a tool is opened in a session; hovering over the hat brings the snow back. Once each business day (December 1 to 24, a different time each day between 9:30 AM and 4:30 PM Eastern, the same moment for everyone), Santa flies across the screen on his sleigh with the reindeer and waves if you're watching. Only people with a tool open and on screen at that moment see him; there's no catching him later. Preview with `?holiday=sleigh`. `session.js` loads it only on internal tool pages (the ones with the sign-in chip) for people signed in with a MISMO or MBA address; never the website, forms, applications or work-product downloads; MyMISMO and MISMO Money load it with their own line. Preview any time with `?holiday=preview` (Jonna, Nov 26, 2026). |
-| `assets/occasions.js` | **Off for now (Jonna, Nov 28, 2026): only December shows by itself; `OTHERS_ON` in holiday.js turns these back on, and previews still work.** The other holidays (Jonna, Nov 27, 2026): New Year's (the first time each person opens a tool in January), Groundhog Day, Valentine's Day, Pi Day, St. Patrick's Day, Easter (on Good Friday; the O becomes a bunny), the 4th of July, Halloween (the O becomes a jack-o'-lantern) and Thanksgiving (on the Wednesday; the O becomes a turkey). Each shows on the day, or the business day before when the day is a weekend or a MISMO day off. holiday.js works out the day and loads this file only then. Preview with `?holiday=<name>` (newyear, groundhog, valentine, piday, stpatrick, easter, july4, halloween, thanksgiving). |
+| `assets/holiday.js` | **Never on MyMISMO (Jonna, Dec 5, 2026): no hat, snow, Santa or other holidays there, previews included.** December only (1st to 31st): a santa hat with a long tail sits on the O of the masthead logo, its bobble swings and a little snow falls the first time a tool is opened in a session; hovering over the hat brings the snow back. Once each business day (December 1 to 24, a different time each day between 9:30 AM and 4:30 PM Eastern, the same moment for everyone), Santa flies across the screen on his sleigh with the reindeer and waves if you're watching. Only people with a tool open and on screen at that moment see him; there's no catching him later. Preview with `?holiday=sleigh`. `session.js` loads it only on internal tool pages (the ones with the sign-in chip) for people signed in with a MISMO or MBA address; never the website, forms, applications or work-product downloads; MISMO Money loads it with its own line; on `/mymismo/` it does nothing. Preview any time with `?holiday=preview` (Jonna, Nov 26, 2026). |
+| `assets/occasions.js` | **On again since Dec 5, 2026 (Jonna): `OTHERS_ON` in holiday.js is true; setting it to false turns them off, and previews still work.** The other holidays (Jonna, Nov 27, 2026): New Year's (the first time each person opens a tool in January), Groundhog Day, Valentine's Day, Pi Day, St. Patrick's Day, Easter (on Good Friday; the O becomes a bunny), the 4th of July, Halloween (the O becomes a jack-o'-lantern) and Thanksgiving (on the Wednesday; the O becomes a turkey). Each shows on the day, or the business day before when the day is a weekend or a MISMO day off. holiday.js works out the day and loads this file only then. Preview with `?holiday=<name>` (newyear, groundhog, valentine, piday, stpatrick, easter, july4, halloween, thanksgiving). |
 | `assets/back.js` | The browser's Back and Forward buttons for every MISMO app: moving between left-menu pages (`nav button[data-hq]`, whichever carries `aria-current`) becomes a history step, and Back first closes any right-hand panel or drawer the app has registered (`MismoBack.layer({isOpen, close})`). Only what a person does makes a step; the address never changes. Each app loads it with `<script src="/assets/back.js"></script>` right after `session.js` A page button outside the menu (Help) joins with `data-back-page="help"` (piloted on Summit HQ, Nov 25, 2026). |
 | `favicon.ico` | The same icon at 16, 32 and 48 px, for any page on resources.mismo.org with no icon line. |
 | `_internal/ADDING-A-TOOL.md` | How to add a new tool to this domain, with and without saving. Start here. |
@@ -113,6 +113,55 @@ job for those saves, so they are listed under `workflow_run`; **a new job here t
 every 3 hours as a backstop (skipped when nothing changed; tag `site-published` is what is live), and by hand. To roll
 back, revert the commit on main. To go back to GitHub's own build in an emergency: Settings > Pages > Source: Deploy from
 a branch (main, /).
+
+## Saving to Main: One Queue for Every Job (CN-296, Dec 6, 2026)
+
+Every job that saves to this repository's `main`, whichever system owns it, saves through one shared step, so two saves
+never collide and no waiting save is ever dropped:
+
+```yaml
+      - uses: actions/checkout@v4          # from another repository: with repository: GitMISMO/GitMISMO.github.io and its own key
+      # ... the job writes its files ...
+      - name: Save if changed
+        run: |
+          bash _internal/save-to-main.sh "What changed, in plain words" path/one.json path/folder/
+```
+
+`_internal/save-to-main.sh` commits only the paths named (nothing if they didn't change) and pushes. If someone else
+saved first, it takes the newest `main`, puts back only the files this job changed (one writer per file), and tries again
+with a short random wait, up to 25 times (about 8 minutes); only then does the run fail, plainly, for the Failure Watcher.
+Never queue saves with a concurrency group alone: GitHub keeps one waiting run per group and cancels the rest. Optional
+`SAVE_NAME` and `SAVE_EMAIL` set who the commit is from. A save made with GitHub's own key starts no other job, so a new
+job here that saves that way also goes under `workflow_run` in Publish the Site (above).
+
+Used by this system's jobs: Publish Mic'd Up Episodes, MISMO Webinar Feed, Summit Sponsor Feed, Summit Agenda Feed and
+Summit Agenda PDF. The other systems with jobs that save here were each sent a Change Notice to switch.
+
+## The Site's Feeds (CN-293, Dec 6, 2026)
+
+Short timed jobs, each one check that saves only when something changed and finishes in minutes (no watch loops, no
+sleeping, no restarting itself). Each keeps its Run button so the Schedule Keeper (GitMISMO/mismo-connections) can start
+any run GitHub skips.
+
+| Job | File | How often |
+|---|---|---|
+| Publish Mic'd Up Episodes (`micdup.yml`) | `podcast/micdup.json` | Every 30 minutes |
+| MISMO Webinar Feed (`webinars.yml`) | `webinars/webinars.json` | Every 30 minutes |
+| Summit Sponsor Feed (`sponsors.yml`) | `sponsors/*-2027.json`, `prospectus-app.json`, `logos/` | Straight away on each Sponsorship Portal save (`repository_dispatch` sponsor-data-changed); otherwise every 30 minutes on weekdays about 7 AM to 7 PM Eastern and every 3 hours at other times |
+| Summit Agenda Feed (`summit-agenda.yml`) | `summit-agenda/agenda.json`, `photos/` | Every 30 minutes on weekdays, once on weekend mornings |
+| Summit Agenda PDF (`summit-agenda-pdf.yml`) | `summit-agenda/agenda.pdf` | After each agenda feed run, and three times on weekdays |
+
+**Keys (CN-292).** Jobs that only touch this repository use GitHub's own key (`GITHUB_TOKEN`). The sponsor and agenda
+feeds also read another repository (sponsorship-data, summit-hq-data), so they keep their own read keys for that.
+
+**Storage watch (CN-292).** `python3 _internal/check-storage.py` checks every data file this system saves against 70%
+of the save relay's 1 MB limit (716,800 bytes). Each feed checks its own file after saving, and Publish the Site checks
+them all on every change and every 3 hours; a file over it fails that run with its name and size, and the Failure
+Watcher picks it up. Each feed file is rewritten whole each time, so there is no growing log to roll by month.
+
+**Date-proof checks (CN-292).** No check depends on today's date. `_internal/test_clock.py` gives each browser check
+its date (and every page it opens the same clock); sample data is built from it, never typed with a year. Run any check
+as if on another day with `MISMO_TEST_DATE=2026-12-31 python3 _internal/check-cert-forms.py`.
 
 ## Adding a new tool: the checklist (Perry, 5 Oct 2026)
 

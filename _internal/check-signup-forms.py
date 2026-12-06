@@ -5,6 +5,7 @@ from playwright.sync_api import sync_playwright
 # Cloudflare's script and the flow are stood in: nothing is sent anywhere. Today the forms send to the Power Automate
 # flow, which gets no token; once a form's address is the relay's /marketing-hq/signups/submit, the token goes with it.
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "_internal")); import test_clock   # pages run on the test clock (CN-292)
 PORT = 8799
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -30,7 +31,7 @@ FORMS = {
 }
 
 with sync_playwright() as p:
-    br = p.chromium.launch()
+    br = test_clock.patch(p.chromium.launch())
     def page(name, relay=False, answers=()):
         pg = br.new_page(viewport={'width': 1280, 'height': 900}); pg.errs = []; pg.sent = []
         pg.on('pageerror', lambda e: pg.errs.append(str(e)))

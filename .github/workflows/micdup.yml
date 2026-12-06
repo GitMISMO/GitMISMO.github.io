@@ -3,27 +3,26 @@ name: Publish Mic'd Up Episodes
 # Keeps podcast/micdup.json current from the MISMO YouTube channel. The website home page reads that file,
 # so a new Mic'd Up episode appears there without anyone editing the page.
 #
-# How it stays current (Dec 4, 2026): GitHub drops most scheduled runs (this one was running once or twice a
-# day instead of every 3 hours), so the job no longer relies on them. A run "watches": every 5 minutes it reads
-# the channel's public feed and saves only when the episode list changed, so a new episode reaches the home page
-# within minutes of YouTube listing it in the feed. Each watch lasts about 2 hours and then starts the next one
-# itself (workflow_dispatch), the same way as the Summit Sponsor Feed (CN-126). The schedule below is only a
-# backup starter: a run that finds another watch already going checks once and stops, so one watch runs at a time.
+# How it stays current (CN-293, Dec 6, 2026): one short check every 30 minutes. Each run reads the channel's public
+# feed once, saves only when the episode list changed, and finishes in a minute or two: no waiting, no sleeping and no
+# starting itself again (the old 2-hour watch held a GitHub job slot all day). If GitHub skips a timed run, the
+# Schedule Keeper (GitMISMO/mismo-connections, tools/schedule-keeper.mjs) starts it with the Run button below.
+# Saves go through the site's one save queue, _internal/save-to-main.sh (CN-296), so they never collide with
+# another job's save. A save with GitHub's own key starts no other job, so Publish the Site lists this job under
+# its workflow_run. A new episode reaches the home page within about 30 minutes of YouTube listing it.
 
 on:
   schedule:
-    - cron: '23 * * * *'     # backup starter, hourly
-    - cron: '53 * * * *'     # second backup starter each hour
-  workflow_dispatch:          # also lets you run it by hand from the Actions tab
+    - cron: '11,41 * * * *'   # every 30 minutes
+  workflow_dispatch:           # Run button (by hand, and for the Schedule Keeper)
 
 permissions:
   contents: write
-  actions: write
 
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 15
     steps:
       - name: Check out the website files
         uses: actions/checkout@v4
@@ -33,31 +32,17 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Build the episode list (and keep watching)
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Build the episode list
         run: |
-          git config user.name  "MISMO Podcast Publisher"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          check_and_commit() {
-            git fetch -q origin main && git reset -q --hard origin/main || true
-            node podcast/build-micdup.mjs || { echo "::warning::Could not read the channel; will try again."; return 0; }
-            git add podcast/micdup.json 2>/dev/null || true
-            if git diff --cached --quiet; then
-              echo "No new episodes ($(date -u +%H:%M) UTC)."
-            else
-              git commit -q -m "Mic'd Up: update the episode list"
-              git push -q origin HEAD:main || echo "::warning::Push failed; will try again."
-              echo "Episode list updated ($(date -u +%H:%M) UTC)."
-            fi
-          }
-          others=$(gh run list -R "$GITHUB_REPOSITORY" -w micdup.yml -s in_progress --json databaseId \
-            -q "[.[] | select(.databaseId != $GITHUB_RUN_ID)] | length" 2>/dev/null || echo 0)
-          check_and_commit
-          if [ "${others:-0}" -gt 0 ]; then echo "A watch is already running; checked once."; exit 0; fi
-          stop=$(( $(date +%s) + 115*60 ))
-          while [ "$(date +%s)" -lt "$stop" ]; do
-            sleep 300
-            check_and_commit
-          done
-          gh workflow run micdup.yml --ref main -R "$GITHUB_REPOSITORY" && echo "Started the next watch." || echo "::warning::Could not start the next watch; the schedule will."
+          node podcast/build-micdup.mjs || { echo "::warning::Could not read the channel; the next run tries again."; git checkout -q -- podcast/; echo "SKIP_SAVE=1" >> "$GITHUB_ENV"; }
+
+
+      - name: Save if the episode list changed
+        if: env.SKIP_SAVE != '1'
+        env:
+          SAVE_NAME: MISMO Podcast Publisher
+        run: |
+          bash _internal/save-to-main.sh "Mic'd Up: update the episode list" podcast/micdup.json
+      - name: Storage watch (70% of 1 MB)
+        if: always()
+        run: python3 _internal/check-storage.py podcast/micdup.json

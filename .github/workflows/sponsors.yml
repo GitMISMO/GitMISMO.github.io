@@ -3,23 +3,26 @@ name: Summit Sponsor Feed (Summit pages)
 # Reads the Sponsorship Portal records and updates sponsors/winter-2027.json, spring-2027.json and fall-2027.json.
 # The Summit home, Sponsors and Agenda pages read those files. It also writes sponsors/prospectus-app.json
 # (which pages the MyMISMO phone prospectus shows), copied from the Portal's Publish on MyMISMO switches (CN-072).
-# Needs a token that can read GitMISMO/sponsorship-data: SPONSOR_DATA_TOKEN if set, otherwise MMS_DATA_TOKEN.
+# Needs a key that can read GitMISMO/sponsorship-data (another repository, so it stays a personal-key secret):
+# SPONSOR_DATA_TOKEN if set, otherwise MMS_DATA_TOKEN. The save to this repository uses GitHub's own key.
 #
-# How it stays current (CN-126, Nov 30, 2026): GitHub drops most short-interval scheduled runs, so the feed no
-# longer relies on them. On weekdays a run "watches": every 2 minutes it asks GitHub for the newest commit in
-# sponsorship-data's data folder and rebuilds only when it has changed, so a sponsor approved in the Portal
-# reaches the website within a few minutes. Each watch lasts up to 2 hours and then starts the next one itself
-# (workflow_dispatch). Since Dec 1, 2026 the watch never stops (every 2 minutes in the working day, every 10 minutes
-# nights and weekends), because GitHub also dropped the morning starters. The schedule below stays as a backup starter; a run
-# that finds another watch already going builds once and stops, so only one watch runs at a time. When the Portal's sponsor-data-changed signal is turned on
-# (CN-022, WEBSITE_DISPATCH_TOKEN), it starts a run too. Pushes and weekend runs build once and stop.
+# How it stays current (CN-293, Dec 6, 2026): one short build per run, finished in a minute or two, with no waiting,
+# sleeping or starting itself again (the old 2-hour watch held a GitHub job slot all day).
+#   - Each Sponsorship Portal save starts it straight away (repository_dispatch sponsor-data-changed, sent with
+#     WEBSITE_DISPATCH_TOKEN, CN-126/CN-022), so an approved sponsor still shows within about a minute.
+#   - Timer as the backstop: every 30 minutes on weekdays from about 7 AM to 7 PM Eastern, every 3 hours otherwise.
+#   - If GitHub skips a timed run, the Schedule Keeper (GitMISMO/mismo-connections, tools/schedule-keeper.mjs) starts
+#     it with the Run button (workflow_dispatch).
+# The concurrency group runs one build at a time and keeps the newest waiting run (which reads the newest Portal data),
+# so a dropped older waiting run loses nothing. Saves go through the site's one save queue, _internal/save-to-main.sh
+# (CN-296). A save with GitHub's own key starts no other job, so Publish the Site lists this job under its workflow_run.
 
 on:
   schedule:
-    - cron: '7 11-23 * * 1-5'   # weekdays, hourly backup starter about 7 AM to 7 PM ET
-    - cron: '37 11-23 * * 1-5'  # weekdays, second backup starter each hour
-    - cron: '17 */3 * * 0,6'    # weekends, backup starter every 3 hours
-  workflow_dispatch:
+    - cron: '7,37 11-23 * * 1-5'   # weekdays, every 30 minutes, about 7 AM to 7 PM Eastern
+    - cron: '7 2,5,8 * * 2-6'      # weekday nights, every 3 hours (UTC Tue-Sat early morning = Mon-Fri evening ET)
+    - cron: '7 */3 * * 0,6'        # weekends, every 3 hours
+  workflow_dispatch:                # Run button (by hand, and for the Schedule Keeper)
   repository_dispatch:
     types: [sponsor-data-changed]   # sent by the Sponsorship Portal when it saves sponsor data or a logo
   push:
@@ -30,61 +33,29 @@ on:
 
 permissions:
   contents: write
-  actions: write
+
+concurrency:
+  group: summit-sponsor-feed
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Read the Portal and build the 2027 sponsor files (and keep watching on weekdays)
+      - name: Read the Portal and build the 2027 sponsor files
         env:
           SPONSOR_DATA_TOKEN: ${{ secrets.SPONSOR_DATA_TOKEN || secrets.MMS_DATA_TOKEN }}
-          GH_TOKEN: ${{ github.token }}
-          EVENT: ${{ github.event_name }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          build_and_commit() {
-            git fetch -q origin main && git reset -q --hard origin/main || true
-            node sponsors/build-sponsors.mjs || { echo "::warning::Build failed; will try again."; return 0; }
-            if [ -n "$(git status --porcelain sponsors/)" ]; then
-              git add sponsors/*-2027.json sponsors/logos
-              if [ -f sponsors/prospectus-app.json ]; then git add sponsors/prospectus-app.json; fi
-              git diff --cached --quiet || git commit -q -m "Summit sponsors: update from the Sponsorship Portal"
-              git push -q origin HEAD:main || echo "::warning::Push failed; will try again."
-            else
-              echo "No change."
-            fi
-          }
-          newest() {
-            curl -fsS -H "Authorization: Bearer $SPONSOR_DATA_TOKEN" -H "Accept: application/vnd.github+json" \
-              "https://api.github.com/repos/GitMISMO/sponsorship-data/commits?path=data&per_page=1" | jq -r '.[0].sha // empty' 2>/dev/null || true
-          }
-          dow=$(date -u +%u); hour=$(date -u +%H | sed 's/^0//')
-          watch=no
-          if [ "$EVENT" != "push" ]; then watch=yes; fi   # Dec 1, 2026: watch around the clock (GitHub dropped the morning starters)
-          if [ "$watch" = yes ]; then
-            others=$(gh run list -R "$GITHUB_REPOSITORY" -w sponsors.yml -s in_progress --json databaseId,event \
-              -q "[.[] | select(.databaseId != $GITHUB_RUN_ID and .event != \"push\")] | length" 2>/dev/null || echo 0)
-            if [ "${others:-0}" -gt 0 ]; then watch=no; echo "A watch is already running."; fi
-          fi
-          last=$(newest)
-          build_and_commit
-          if [ "$watch" != yes ]; then echo "Built once ($EVENT)."; exit 0; fi
-          stop=$(( $(date +%s) + 115*60 ))
-          while [ "$(date +%s)" -lt "$stop" ]; do
-            d=$(date -u +%u); h=$(date -u +%H | sed 's/^0//')
-            if [ "$d" -le 5 ] && [ "$h" -ge 11 ] && [ "$h" -lt 24 ]; then sleep 120; else sleep 600; fi   # every 2 minutes in the working day, 10 otherwise
-            sha=$(newest)
-            if [ -n "$sha" ] && [ "$sha" != "$last" ]; then
-              echo "Portal data changed ($sha) at $(date -u +%H:%M) UTC; rebuilding."
-              build_and_commit
-              last=$sha
-            fi
-          done
-          gh workflow run sponsors.yml --ref main -R "$GITHUB_REPOSITORY" && echo "Started the next watch." || echo "::warning::Could not start the next watch; the schedule will."
+          node sponsors/build-sponsors.mjs || { echo "::warning::Build failed; the next run tries again."; git checkout -q -- sponsors/; git clean -fdq sponsors/; echo "SKIP_SAVE=1" >> "$GITHUB_ENV"; }
+      - name: Save if the sponsor files changed
+        if: env.SKIP_SAVE != '1'
+        run: |
+          bash _internal/save-to-main.sh "Summit sponsors: update from the Sponsorship Portal" sponsors/*-2027.json sponsors/prospectus-app.json sponsors/logos
+      - name: Storage watch (70% of 1 MB)
+        if: always()
+        run: python3 _internal/check-storage.py sponsors/*.json

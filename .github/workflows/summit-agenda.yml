@@ -37,15 +37,6 @@ jobs:
         run: node summit-agenda/build-agenda.mjs
         env:
           SUMMIT_DATA_TOKEN: ${{ secrets.SUMMIT_DATA_TOKEN || secrets.SPONSOR_DATA_TOKEN }}
-      - name: Commit if changed
+      - name: Save if changed (the site's one save queue, CN-296)
         run: |
-          if [ -n "$(git status --porcelain summit-agenda/)" ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-            git add -A summit-agenda/
-            git commit -m "Summit agenda: update from Summit HQ"
-            git pull --rebase
-            git push
-          else
-            echo "No change."
-          fi
+          bash _internal/save-to-main.sh "Summit agenda: update from Summit HQ" summit-agenda/

@@ -1,6 +1,7 @@
 # Publish the Site (CN-232, signin-gate, Dec 6, 2026): resources.mismo.org goes live through this job, not GitHub's
 # own Pages build, so Forms and shared pages' checks run first and nothing of theirs goes live if one fails.
 #
+#   0. Storage watch (its own job, gates nothing): every saved data file under 70% of 1 MB (_internal/check-storage.py).
 #   1. Checks: the page safety lists (_internal/page-safety.py), every script valid and no keys (check-scripts.py), every
 #      page opened in a browser with its list on (check-page-safety.py), and the form checks (check-signup-forms.py,
 #      check-cert-forms.py). All on made-up records; nothing is sent anywhere.
@@ -43,6 +44,16 @@ concurrency:
 env:
   HOLD: forms assets site-chrome portal certified submit-an-idea qr service-orders cert-completions index.html help.html signature.html reset-password.html
 jobs:
+  storage:
+    # Storage watch (CN-292): every file this system saves stays under 70% of the relay's 1 MB limit. Its own job, so
+    # a big data file fails the run (the Failure Watcher sees it) without holding back anyone's pages.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Every saved file is under 716,800 bytes
+        run: python3 _internal/check-storage.py
+
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 20
