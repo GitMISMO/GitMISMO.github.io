@@ -1,5 +1,7 @@
 # Connected Systems: Changes
 
+- **Dec 6, 2026** — The menu is in two sections: How It Connects (Map, How Work Moves) and How It’s Doing (At a Glance, Systems, Safety, History), with Help at the foot just above As Of. The phone tab bar follows the same order.
+- **Dec 6, 2026** — Working Now on Safety shows only what is being worked on: each working system, since when, and the notices it is doing. When nothing is running it says so, with when it was last checked. Up Next and Finished This Round are gone.
 - **Dec 6, 2026** — Easier to read and use with a keyboard or screen reader: small grey text and amber labels are darker in light mode, and lighter in dark mode, so they're readable; Help's Open buttons are easier to read in dark mode; and each Focus Map tile's spoken name matches what it shows. An automatic accessibility scan now checks every section, Help and the right-hand panel in both modes on every change (CN-244).
 - **Dec 6, 2026** — Safety shows **Working Now** whenever the systems are working through their notices (the Safety Worker's included): which systems are working right now and since when, which are up next, and which finished this round. It appears only while work is going on and updates as each system starts and finishes.
 - **Dec 5, 2026** — What Rock Solid means is now said where its items live: under Safety's heading, and as a question in Help (What does To Rock Solid mean?).

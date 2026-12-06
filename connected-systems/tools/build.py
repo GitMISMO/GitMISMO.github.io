@@ -423,16 +423,21 @@ svg.fm-wires{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-
 #hdrawer .hd-top{background:transparent;border:0;padding:0 0 12px}
 #hdrawer .hd-body{overflow:visible;padding:0}
 #hdrawer .help{max-width:none}
+.navgrp{font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:rgba(255,255,255,.6);padding:12px 10px 4px}
+.hq nav .navgrp:first-child{padding-top:4px}
+body.railmini .hq nav .navgrp{display:none}
+.hq nav#nav{flex:1 1 auto}
+.hq nav#nav button.nav-foot{margin-top:auto}
 .sf-live{border-color:#74bfeb!important}
 .sf-pulse{width:10px;height:10px;border-radius:50%;background:#1a8fe3;flex:none;box-shadow:0 0 0 0 rgba(26,143,227,.55);animation:sfp 1.6s ease-out infinite}
 @keyframes sfp{0%{box-shadow:0 0 0 0 rgba(26,143,227,.55)}100%{box-shadow:0 0 0 9px rgba(26,143,227,0)}}
 @media(prefers-reduced-motion:reduce){.sf-pulse{animation:none}}
-.sf-lg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:4px 16px 14px}
-@media(max-width:800px){.sf-lg{grid-template-columns:1fr}}
-.sf-lcol h3{margin:0 0 6px;font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3)}
-.sf-lcol ul{margin:0;padding:0;list-style:none;display:grid;gap:4px}.sf-lcol li{font-size:13.5px;color:var(--ink);padding:6px 10px;border:1px solid var(--rule);border-radius:4px;background:var(--surface-2)}
-.sf-lcol.q ul{display:flex;flex-wrap:wrap;gap:4px}.sf-lcol.q li{padding:3px 8px;font-size:12.5px}
-.sf-lcol.w li{border-color:#74bfeb;background:var(--surface)}.sf-lcol li.sf-none{color:var(--ink-3);background:transparent}
+.sf-live.idle{border-color:var(--border)!important}.sf-live.idle .cs2-ch{border-bottom:0}
+.sf-wl{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;padding:4px 16px 14px}
+.sf-w{border:1px solid #74bfeb;border-radius:4px;background:var(--surface);padding:9px 12px}
+.sf-wt{display:flex;align-items:baseline;gap:10px}.sf-wt b{font-size:14px;color:var(--ink)}.sf-wt span{margin-left:auto;font-size:12.5px;color:var(--ink-3);white-space:nowrap}
+.sf-w ul{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:4px}.sf-w li{font-size:13px;line-height:1.45;color:var(--ink-2)}
+.sf-w li em{font-style:normal;font-weight:600;color:var(--ink);margin-right:2px}
 .rs-def{margin:8px 0 0;max-width:1000px;font-size:14px;line-height:1.55;color:var(--ink-2)}.rs-def b{color:var(--ink)}
 .hp-lede{margin:4px 0 0;color:var(--ink-2);font-size:14px}
 .hp-secs{list-style:none;padding:0!important;margin:10px 0 22px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
@@ -624,13 +629,16 @@ __DEFS__
     <div class="railhits" id="rail-hits" hidden></div>
   </div>
   <nav aria-label="Connected Systems" id="nav">
+    <!-- two sections, Help at the foot just above As Of (Jonna, Dec 6, 2026) -->
+    <div class="navgrp">How It Connects</div>
     <button type="button" data-hq="map" aria-current="page" title="Map">__I_map__<span>Map</span></button>
+    <button type="button" data-hq="work" title="How Work Moves">__I_work__<span>How Work Moves</span></button>
+    <div class="navgrp">How It&rsquo;s Doing</div>
     <button type="button" data-hq="today" title="At a Glance">__I_today__<span>At a Glance</span></button>
     <button type="button" data-hq="systems" title="Systems">__I_systems__<span>Systems</span></button>
-    <button type="button" data-hq="work" title="How Work Moves">__I_work__<span>How Work Moves</span></button>
     <button type="button" data-hq="safety" title="Safety">__I_safety__<span>Safety</span></button>
     <button type="button" data-hq="history" title="History">__I_history__<span>History</span></button>
-    <button type="button" data-hq="help" title="Help" >__I_help__<span>Help</span></button>
+    <button type="button" data-hq="help" class="nav-foot" title="Help" >__I_help__<span>Help</span></button>
   </nav>
   <div class="mast-right">
     <div class="railupd" id="rail-upd" hidden><span>As Of</span><b id="rail-upd-t"></b></div>
@@ -1218,18 +1226,30 @@ __DEFS__
     /* Working Now: what the systems are doing with their notices right now (Jonna, Dec 6, 2026: "when it's working can i
        get a indicated on the safety page?"). From docs.live, which Connected Systems Copy fills from the Change Notices run. */
     var LV = lastData && lastData.docs && lastData.docs.live;
-    if (LV && LV.running && LV.at && Date.now() - Date.parse(LV.at) < 45 * 60e3) {
+    /* Only what is being worked on, with each system's notices, so she can see at a glance whether anything is running
+       and what (Jonna, Dec 6, 2026: "don't need the finish or up next, just what it's working on"). */
+    if (LV && LV.at) {
       var hm = function(t){ var d = new Date(t); return isNaN(d) ? '' : d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); };
-      var lc = el('section', 'cs2-card sf-live'); lc.id = 'sf-live';
-      var lh = el('div', 'cs2-ch'); var dot = el('span', 'sf-pulse'); dot.setAttribute('aria-hidden', 'true'); lh.appendChild(dot);
-      lh.appendChild(el('h2', null, 'Working Now')); lh.appendChild(el('small', null, 'As of ' + hm(LV.at) + '. Each system makes its changes, runs its own checks and goes live, three at a time.')); lc.appendChild(lh);
-      var lg = el('div', 'sf-lg');
-      var col = function(title, items, cls){ var c = el('div', 'sf-lcol ' + cls); c.appendChild(el('h3', null, title + ' (' + items.length + ')')); var u = el('ul');
-        items.forEach(function(x){ u.appendChild(el('li', null, x)); }); if (!items.length) u.appendChild(el('li', 'sf-none', 'None')); c.appendChild(u); return c; };
-      lg.appendChild(col('Working On', (LV.working || []).map(function(x){ return x.name + (x.since ? ' · since ' + hm(x.since) : ''); }), 'w'));
-      lg.appendChild(col('Up Next', LV.waiting || [], 'q'));
-      lg.appendChild(col('Finished This Round', (LV.finished || []).map(function(x){ return x.name + (x.ok ? ' · done ' + hm(x.at) : ' · didn’t finish (the Failure Watcher looks into it)'); }), 'f'));
-      lc.appendChild(lg); v.appendChild(lc);
+      var fresh = Date.now() - Date.parse(LV.at) < 45 * 60e3, W = fresh && LV.running ? (LV.working || []) : [];
+      var lc = el('section', 'cs2-card sf-live' + (W.length ? '' : ' idle')); lc.id = 'sf-live';
+      var lh = el('div', 'cs2-ch');
+      if (W.length) { var dot = el('span', 'sf-pulse'); dot.setAttribute('aria-hidden', 'true'); lh.appendChild(dot); }
+      lh.appendChild(el('h2', null, 'Working Now'));
+      lh.appendChild(el('small', null, (W.length ? W.length + (W.length === 1 ? ' system' : ' systems') + ' working. ' : 'Not working on anything right now. ') + 'Checked at ' + hm(LV.at) + '.'));
+      lc.appendChild(lh);
+      if (W.length) {
+        var wl = el('div', 'sf-wl');
+        W.forEach(function(x){
+          var r = el('div', 'sf-w'), top = el('div', 'sf-wt');
+          top.appendChild(el('b', null, x.name)); if (x.since) top.appendChild(el('span', null, 'Since ' + hm(x.since)));
+          r.appendChild(top);
+          var N = x.notices || [];
+          if (N.length) { var u = el('ul'); N.forEach(function(nn){ var li = el('li'); li.appendChild(el('em', null, nn.n)); li.append(' ' + nn.what); u.appendChild(li); }); r.appendChild(u); }
+          wl.appendChild(r);
+        });
+        lc.appendChild(wl);
+      }
+      v.appendChild(lc);
     }
     /* (a) the Readiness Scorecard */
     var card = el('section', 'cs2-card'); card.id = 'sf-score'; var ch = el('div', 'cs2-ch'); ch.appendChild(el('h2', null, 'Readiness Scorecard')); ch.appendChild(el('small', null, S.n + ' systems, most important first in each area. Select a cell for what it means and what is open.')); card.appendChild(ch);
@@ -1930,7 +1950,7 @@ __RAIL__
   var ICONS = __ICONS__, root = document.documentElement;
   var Q = window.matchMedia('(max-width:700px), (max-height:500px) and (max-width:1000px)');
   var tab = document.getElementById('mtab'), sheet = document.getElementById('msheet'), scrim = document.getElementById('mscrim');
-  var TABS = [['map','Map','map'],['today','At a Glance','today'],['systems','Systems','systems'],['work','Work','work'],['safety','Safety','safety']]; /* History is under More (CN-200) */
+  var TABS = [['map','Map','map'],['work','Work','work'],['today','At a Glance','today'],['systems','Systems','systems'],['safety','Safety','safety']]; /* History is under More (CN-200) */
   var MORE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/></svg>';
   var ROT = '<svg class="ph-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg>';
   function land(){ return window.innerWidth > window.innerHeight; }

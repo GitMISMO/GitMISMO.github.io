@@ -347,6 +347,28 @@ function scoreMap() {
       expect(JSON.stringify(rows) === JSON.stringify(['Add a page safety list (Content-Security-Policy)=CN-903=In Progress (Safety Worker, CN-903)', 'Pretend chore 2=CN-905=In Progress (Safety Worker, CN-905)']), 'started items: ' + JSON.stringify(rows));
       expect(!errs.length, 'page errors: ' + errs.join(' | ')); await page.close();
     });
+    await check('Menu: two sections, Help at the foot just above As Of (Dec 6, 2026)', async () => {
+      const { page, errs } = await open(browser, '');
+      const m = await page.evaluate(() => { const nav = document.getElementById('nav'), h = nav.querySelector('[data-hq="help"]').getBoundingClientRect(),
+        hist = nav.querySelector('[data-hq="history"]').getBoundingClientRect(), mr = document.querySelector('.hq .mast-right').getBoundingClientRect();
+        return [[...nav.querySelectorAll('.navgrp')].map(g => g.textContent).join('|'), h.top - hist.bottom > 40, mr.top - h.bottom < 24]; });
+      expect(JSON.stringify(m) === JSON.stringify(['How It Connects|How It’s Doing', true, true]), 'the menu is ' + JSON.stringify(m));
+      expect(!errs.length, 'page errors: ' + errs.join(' | ')); await page.close();
+    });
+    await check('Safety: Working Now shows only what is being worked on, with each system\'s notices, and says so when nothing is running', async () => {
+      const map = scoreMap(), now = new Date().toISOString();
+      map.docs.live = { at: now, running: true, started: now, working: [{ name: 'Alpha Desk', since: now, notices: [{ n: 'CN-903', what: 'A made-up notice.' }] }],
+        waiting: ['Beta Hub'], finished: [{ name: 'Gamma', ok: true, at: now }] };
+      let { page, errs } = await open(browser, '#safety', { map });
+      const card = await page.evaluate(() => { const c = document.getElementById('sf-live'); return c && [c.querySelectorAll('.sf-w').length, c.querySelector('.sf-w b').textContent, c.querySelector('.sf-w li').textContent, /Up Next|Finished/.test(c.textContent), !!c.querySelector('.sf-pulse')]; });
+      expect(JSON.stringify(card) === JSON.stringify([1, 'Alpha Desk', 'CN-903 A made-up notice.', false, true]), 'the card shows ' + JSON.stringify(card));
+      expect(!errs.length, 'page errors: ' + errs.join(' | ')); await page.close();
+      map.docs.live = { at: now, running: false, working: [], waiting: [], finished: [] };
+      ({ page, errs } = await open(browser, '#safety', { map }));
+      const idle = await page.evaluate(() => { const c = document.getElementById('sf-live'); return c && [/Not working on anything right now/.test(c.textContent), c.querySelectorAll('.sf-w').length, !!c.querySelector('.sf-pulse')]; });
+      expect(JSON.stringify(idle) === JSON.stringify([true, 0, false]), 'the idle card shows ' + JSON.stringify(idle));
+      expect(!errs.length, 'page errors: ' + errs.join(' | ')); await page.close();
+    });
     await check('Who Keeps the Systems Updated (CN-208, CN-211): the Safety Worker is the fifth part, MISMO Money by pull request, never the website or Jonna’s, Perry’s or MBA IT’s items', async () => {
       const { page, errs } = await open(browser, '#who');
       const w = await page.evaluate(() => document.getElementById('v-who').textContent.replace(/\s+/g, ' '));
@@ -370,7 +392,7 @@ function scoreMap() {
       const orig = browser.newPage; browser.newPage = o => ctx.newPage(o && o.viewport ? {} : o);
       const ph = await open(browser, ''); browser.newPage = orig;
       const tabs = await ph.page.evaluate(() => [...document.querySelectorAll('#mtab button span')].map(s => s.textContent).join('|'));
-      expect(tabs === 'Map|At a Glance|Systems|Work|Safety|More', 'the phone tabs are ' + tabs); await ctx.close();
+      expect(tabs === 'Map|Work|At a Glance|Systems|Safety|More', 'the phone tabs are ' + tabs); await ctx.close();
     });
     await check('Safety: the Readiness Scorecard, a row per system and a cell per item, each opening in the right rail; What Needs Doing by who, 10 a page (CN-200)', async () => {
       const { page, errs } = await open(browser, '#safety', { map: scoreMap() });
