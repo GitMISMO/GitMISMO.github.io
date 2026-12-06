@@ -46,6 +46,7 @@ jobs:
           sparse-checkout: |
             mms
             .github/mms-robot
+            _internal
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -56,11 +57,11 @@ jobs:
         run: |
           node .github/mms-robot/publish-facilitators.mjs
           node .github/mms-robot/publish-announcements.mjs || echo "Announcements not published this run."
-          git add -N mms/facilitators.json mms/announcements.json 2>/dev/null || true
-          if git diff --quiet -- mms/facilitators.json mms/announcements.json && git ls-files --error-unmatch mms/facilitators.json >/dev/null 2>&1; then exit 0; fi
-          git config user.name "MMS Robot"
-          git config user.email "workrequests@mismo.org"
-          git add mms/facilitators.json mms/announcements.json 2>/dev/null || git add mms/facilitators.json
-          git commit -q -m "MMS: facilitator list and announcement requests for other systems"
-          for i in 1 2 3 4 5; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep $((i*5)); done
-          exit 1
+      - name: Save to main
+        # the one save queue for main (CN-296, CN-318): commits only these files, nothing if they didn't change,
+        # and retries until the save is in (its own pull/push loop is gone)
+        env:
+          SAVE_NAME: MMS Robot
+          SAVE_EMAIL: workrequests@mismo.org
+        run: |
+          bash _internal/save-to-main.sh "MMS: facilitator list and announcement requests for other systems" mms/facilitators.json mms/announcements.json

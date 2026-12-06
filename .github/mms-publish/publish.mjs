@@ -1,7 +1,8 @@
 /* MMS Publish, step 2 (runs in the GitMISMO.github.io checkout, in the Playwright container).
    1) Refuses to publish over newer work: if mms/index.html was changed since the last publish (its build fingerprint
       isn't the one mms/build.json recorded), or the source is older than the source last published. FORCE=1 skips this.
-   2) Copies the new build into mms/, runs the MMS Checks on it, and only if they pass commits and pushes. */
+   2) Copies the new build into mms/, runs the MMS Checks on it, and only if they pass leaves them for the workflow's
+      save step (_internal/save-to-main.sh, CN-318). */
 import fs from 'fs'; import { execFileSync } from 'child_process';
 const dir = process.argv[2], FILES = ['index.html', 'mms-door.js', 'digest.js', 'digest-run.mjs'];
 const sh = (c, a) => execFileSync(c, a, { stdio: 'inherit' });
@@ -24,9 +25,5 @@ for (const f of FILES) if (fs.existsSync(`${dir}/${f}`)) fs.copyFileSync(`${dir}
 /* the same checks that run on every change: scripts parse, no keys, page safety list, opens in a browser on made-up records */
 try { sh('node', ['.github/mms-checks/check.mjs']); } catch (e) { console.log('NOT PUBLISHED: the MMS Checks failed on this build.'); process.exit(1); }
 fs.writeFileSync('mms/build.json', JSON.stringify({ fp: fpOf(next), builtAt: atOf(next), source: src, sourceDate: srcDate, publishedAt: new Date().toISOString(), by: 'MMS Publish' }, null, 2) + '\n');
-sh('git', ['config', 'user.name', 'MMS Publish']); sh('git', ['config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com']);
-sh('git', ['add', ...FILES.map(f => `mms/${f}`).filter(f => fs.existsSync(f)), 'mms/build.json']);
-try { execFileSync('git', ['diff', '--cached', '--quiet']); console.log('Nothing to publish: the live page already has this build.'); process.exit(0); } catch (e) {}
-sh('git', ['commit', '-q', '-m', `MMS published from source ${src.slice(0, 10)} (build ${fpOf(next)})`]);
-for (let i = 1; i <= 5; i++) { try { sh('git', ['pull', '-q', '--rebase', 'origin', 'main']); sh('git', ['push', '-q', 'origin', 'HEAD:main']); console.log(`Published build ${fpOf(next)}.`); process.exit(0); } catch (e) { execFileSync('sleep', [String(i * 5)]); } }
-console.log('NOT PUBLISHED: could not push after 5 tries.'); process.exit(1);
+/* the save itself is the next workflow step: _internal/save-to-main.sh, the one save queue for main (CN-296, CN-318) */
+console.log(`Build ${fpOf(next)} passed the MMS Checks; saving it to main next.`);

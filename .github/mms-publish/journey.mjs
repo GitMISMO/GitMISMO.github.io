@@ -19,9 +19,5 @@ try {
 fs.mkdirSync('mms/journey', { recursive: true });
 fs.copyFileSync(path.join(M, 'demo', 'journey.html'), 'mms/journey/index.html');
 for (const f of fs.readdirSync(path.join(T, 'shots'))) if (/\.(jpe?g|png)$/i.test(f)) fs.copyFileSync(path.join(T, 'shots', f), path.join('mms/journey', f));
-sh('git', ['config', 'user.name', 'MMS Publish']); sh('git', ['config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com']);
-sh('git', ['add', 'mms/journey']);
-try { execFileSync('git', ['diff', '--cached', '--quiet']); console.log('The journey already matches this build.'); process.exit(0); } catch (e) {}
-sh('git', ['commit', '-q', '-m', 'Work Request Journey rebuilt with the new MMS build']);
-for (let i = 1; i <= 5; i++) { try { sh('git', ['pull', '-q', '--rebase', 'origin', 'main']); sh('git', ['push', '-q', 'origin', 'HEAD:main']); console.log('Journey published.'); process.exit(0); } catch (e) { execFileSync('sleep', [String(i * 5)]); } }
-console.log('JOURNEY NOT UPDATED: could not push after 5 tries.'); process.exit(1);
+/* the save itself is the next workflow step: _internal/save-to-main.sh, the one save queue for main (CN-296, CN-318) */
+console.log('Journey rebuilt and every beat works; saving it to main next.');

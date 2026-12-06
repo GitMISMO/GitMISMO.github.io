@@ -75,6 +75,14 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           node .github/mms-publish/publish.mjs /tmp/build
+      - name: Save to main
+        # the one save queue for main (CN-296, CN-318): commits only these files and retries until the save is in
+        env:
+          SAVE_NAME: MMS Publish
+        run: |
+          fp=$(node -e "try{console.log(require('./mms/build.json').fp||'')}catch(e){}")
+          bash _internal/save-to-main.sh "MMS published from source $(echo "${{ needs.build.outputs.sha }}" | cut -c1-10) (build $fp)" \
+            mms/index.html mms/mms-door.js mms/digest.js mms/digest-run.mjs mms/build.json
   journey:
     # the Work Request Journey plays the real MMS: rebuild it with every publish, and replace it only if every beat works
     needs: [build, publish]
@@ -97,3 +105,8 @@ jobs:
         run: |
           git pull -q --rebase origin main || true
           node .github/mms-publish/journey.mjs /tmp/src/source/files/mms
+      - name: Save the journey to main
+        # the one save queue for main (CN-296, CN-318)
+        env:
+          SAVE_NAME: MMS Publish
+        run: bash _internal/save-to-main.sh "Work Request Journey rebuilt with the new MMS build" mms/journey
