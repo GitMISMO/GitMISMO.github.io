@@ -1230,7 +1230,8 @@ body.railmini .panel{width:calc(100vw - var(--rail-mini))}
 @media(max-width:700px){.at-track{display:none}}
 /* ---- My Queue: order control + drag to reorder ---- */
 .qsort{display:flex;flex-direction:column;align-items:flex-end;gap:5px;margin-left:auto;min-width:0;max-width:100%}
-.qsort .qs-r{display:flex;align-items:center;gap:8px;max-width:100%}
+.qsort .qs-r{display:flex;align-items:center;gap:8px;max-width:100%;flex-wrap:wrap;justify-content:flex-end}
+.qsort .seg+.qs-l{margin-left:6px}
 .qsort .qs-l{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
 .qsort .seg{flex-wrap:wrap}
 .qsort .seg button{padding:5px 10px;font-size:12px}
@@ -2265,7 +2266,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-12-06T16:26:23Z',fp:'e842174c'};
+window.__mmsBuild={at:'2026-12-06T16:51:03Z',fp:'ce662ef9'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -4176,7 +4177,9 @@ function card2(t,o){
 }
 function lanesHtml(id,L,lt,each){
   L=L.filter(Boolean); if(!L.length) return '';
-  const per=fitN(300,each||160,3), pg={}; L.forEach(l=>{ if(Array.isArray(l.items)){ pg[l.key]=pageOf('ln:'+id+':'+l.key+':'+(S.viewAs||''),l.items,/\bwide\b/.test(l.cls||'')?per*4:per); if(!pg[l.key].items.length) delete pg[l.key]; } });
+  /* My Queue can show every card in each column at once (Show All, saved per person, Dec 6, 2026) */
+  const all=id==='mine'&&typeof qShowAll==='function'&&qShowAll();
+  const per=fitN(300,each||160,3), pg={}; L.forEach(l=>{ if(Array.isArray(l.items)){ pg[l.key]=pageOf('ln:'+id+':'+l.key+':'+(S.viewAs||''),l.items,all?Math.max(1,l.items.length):/\bwide\b/.test(l.cls||'')?per*4:per); if(!pg[l.key].items.length) delete pg[l.key]; } });
   S.laneSel=S.laneSel||{}; const keys=L.map(l=>l.key); const sel=keys.includes(S.laneSel[id])?S.laneSel[id]:(L.find(l=>l.n)||L[0]).key;
   return '<div class="lane-tabs" data-lt="'+id+'">'+L.map(l=>'<button type="button" data-lane="'+l.key+'" aria-pressed="'+(l.key===sel)+'" style="--lc:'+l.c+'">'+esc(l.title)+' <b>'+l.n+'</b></button>').join('')+'</div>'+
     '<div class="lanes" data-lanes="'+id+'" style="--n:'+L.length+(lt?';--lt:'+lt:'')+'">'+L.map(l=>'<section class="lane'+(l.key===sel?' on':'')+(l.cls?' '+l.cls:'')+'" data-lanekey="'+l.key+'" style="--lc:'+l.c+'"><header><div class="lh"><h4>'+esc(l.title)+'</h4><b class="ln">'+l.n+'</b></div>'+(l.sub?'<div class="o">'+l.sub+'</div>':'')+(l.head||'')+'</header><div class="lane-b">'+(pg[l.key]?(pg[l.key].items.join('')||l.body||''):l.body||'<div class="lane-e"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>'+(l.empty||'Nothing here')+'</div>')+(l.drop||'')+'</div>'+(pg[l.key]?pg[l.key].bar:'')+'</section>').join('')+'</div>';
@@ -5088,9 +5091,12 @@ function qSort(list,me){
   const f={urgent:u,mine,az:nm,wr,wg:(a,b)=>String(a.workgroup||'~').localeCompare(String(b.workgroup||'~'))||mine(a,b)}[mode]||u;
   return list.slice().sort(f);
 }
+/* Show All: every card in each column at once instead of a page at a time (Dec 6, 2026). Saved with the order. */
+function qShowAll(me){ return !!qprefs(me||viewer()).all; }
 function qSortBar(me){
-  const mode=qMode(me), own=!S.viewAs&&S.canWrite;
-  return '<div class="qsort" role="group" aria-label="Order"><div class="qs-r"><span class="qs-l">Order</span><div class="seg">'+QSORTS.map(([k,l,d])=>'<button type="button" data-qsort="'+k+'" aria-pressed="'+(mode===k)+'" title="'+esc(d)+'">'+esc(l)+'</button>').join('')+'</div></div>'+
+  const mode=qMode(me), own=!S.viewAs&&S.canWrite, all=qShowAll(me);
+  return '<div class="qsort" role="group" aria-label="Order"><div class="qs-r"><span class="qs-l">Order</span><div class="seg">'+QSORTS.map(([k,l,d])=>'<button type="button" data-qsort="'+k+'" aria-pressed="'+(mode===k)+'" title="'+esc(d)+'">'+esc(l)+'</button>').join('')+'</div>'+
+    '<span class="qs-l">Show</span><div class="seg"><button type="button" data-qall="0" aria-pressed="'+!all+'" title="As many cards as fit on your screen, with Back and Next">A Page at a Time</button><button type="button" data-qall="1" aria-pressed="'+all+'" title="Every card in each column, in one long list">Show All</button></div></div>'+
     (own?'<span class="qs-h"><svg viewBox="0 0 24 24"><path d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01"/></svg>Drag a card up or down to set your own order</span>':'')+'</div>';
 }
 async function saveQ(me,patch,msg){
@@ -5106,6 +5112,7 @@ function primaryAct(t){ if(!canAct(t)) return null; return stageActions(t).find(
 function wireQueueDrag(m){
   const box=$('[data-lanes="mine"]',m); if(!box) return;
   const me=viewer();
+  $$('[data-qall]',m).forEach(b=>b.onclick=()=>{ const on=b.dataset.qall==='1'; if(on===qShowAll(me)) return; saveQ(me,{all:on},(on?'Showing every card in each column':'Showing a page at a time')+(S.viewAs?'':'. We’ll remember that.')); });
   $$('[data-qsort]',m).forEach(b=>b.onclick=()=>{ const k=b.dataset.qsort; if(k===qMode(me)) return; const patch={sort:k}; if(k==='mine'&&!(qprefs(me).order||[]).length) patch.order=qAll(me); saveQ(me,patch,'Now showing '+(QSORTS.find(x=>x[0]===k)||[])[1]+(S.viewAs?'':'. We’ll remember that.')); });
   // workgroup headings between cards
   if(qMode(me)==='wg') $$('.lane-b',box).forEach(lb=>{ let prev=null; $$('.tk2[data-open]',lb).forEach(c=>{ const t=S.tickets[c.dataset.open]; const g=(t&&t.workgroup)||'No Workgroup'; if(g!==prev) c.insertAdjacentHTML('beforebegin','<div class="qwg">'+esc(g)+'</div>'); prev=g; }); });
@@ -7748,6 +7755,7 @@ const HELP_TOPICS={
      'Each card says what to do next, such as Send to Erin for Editor Review or Designate the license.',
      'Click the button on the card to do it, or click the card to see everything about that work request first.',
      'Drag a card up or down to put your work in the order you want, or pick an order: Most Urgent, My Order, A–Z, WR Number or Workgroup.',
+     'Each column shows as many cards as fit on your screen, with Back and Next. To see every card in one long list instead, pick Show All next to the order. The MMS remembers your choice.',
      'Drag a card onto another column, or onto the strip that shows under the columns, to do its next step.'],
     ['If you are the IM or AWG facilitator, work that is waiting on IM or AWG stays out of My Queue. You will find it in the Review Desk, IM Review and AWG Review. Your own work requests still show.','When the queue is empty, nothing is waiting on you.','MISMO staff can look at anyone’s queue the way that person sees it, from Everyone’s Queue.'],
     [['Open My Queue','mine']]],
