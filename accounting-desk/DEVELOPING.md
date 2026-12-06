@@ -38,6 +38,10 @@ with a pretend sign-in and a pretend relay serving `tests/sample-data.json`, so 
 9. On the Overview, IIF Payments and Sponsorships share a row at the same width on a computer (1440, 1280 and 1024px),
    with no blank space beside them, and Sponsorships sits under IIF Payments on a phone (390px) (Jonna, Dec 5, 2026).
 
+10. Each page's Find box searches all time (CN-300): on Certifications (opening on this month) ICE, Snapdocs and PhoenixTeam
+    from older months are found, "Matches from all time" shows above the list, the box keeps its place while typing, and
+    clearing it goes back to the month; the same for Invoices, Receivables, Members, IIF Payments and Sponsorships.
+
 The checks never depend on today's date (CN-273): see The Checks' Own Clock below.
 
 ## The Checks' Own Clock (CN-273, Dec 6, 2026)
@@ -56,6 +60,18 @@ builds its sample months (`thisMonth()`) and fiscal years (`fyOf()`, October to 
 Accounting Desk Checks is the desk's only GitHub job. It uses the repository's own built-in key with read-only
 permissions (`contents: read`) and no personal key. The desk saves nothing, so it has no files of its own to watch
 against the relay's 1 MB limit; the files it reads are written and watched by MISMO Money and the CMS.
+
+## Find Searches All Time (CN-300, Dec 6, 2026)
+
+Jonna searched Certifications for ICE, Snapdocs and PhoenixTeam and got nothing: the find box only searched the month
+showing. Now, in every `drawX()`, `shown` is filtered from every row (`rows`, or `every` on Receivables; on Sponsorships
+every row of the Type picked) when `searching(st)` (text in `st.q`), and from the period's rows otherwise. The other
+choices (Status, Category, Kind, Type, Show) still apply; the tiles and the heading stay on the period. `scopeBox(key)`
+puts a `#<key>-scope` line above each list and `scopeSay()` (called from each `paint`) shows "Matches from all time,
+not just <period>. Clear the search to go back to <period>." while searching. Clearing the box redraws the period, as
+`st.period`/`st.key` never change. `list()` keeps the rows it shows in `LISTED[key]`, and Download for Excel saves
+those (the download button is wired on the full draw, so its own `shown` would be the list from before typing). Check
+10. Monthly Close and Approved Budget have no find box.
 
 ## Lists in the Details Panel Sort (Dec 1, 2026)
 

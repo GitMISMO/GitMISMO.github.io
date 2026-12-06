@@ -207,6 +207,7 @@ td.clip{max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowra
 tfoot td{font-weight:700;background:var(--surface-2);border-top:2px solid var(--border);border-bottom:0}
 .empty{padding:30px 20px;text-align:center;color:var(--ink-3)}
 .note{margin:12px 2px 0;color:var(--ink-3);font-size:12.5px;line-height:1.55}
+.scope{margin:0 2px 8px;color:var(--ink-2);font-size:13px;font-weight:500}
 .nowed{margin:18px 0 0;padding:12px 14px;border:1px solid var(--border);border-left:3px solid var(--sky);border-radius:4px;background:var(--surface);font-weight:600;font-size:14px}
 .pager{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid var(--rule);font-size:12.5px;color:var(--ink-3)}
 .pager button{border:1px solid var(--border);background:var(--surface);color:var(--ink-2);border-radius:4px;padding:4px 10px;font-size:12.5px;font-weight:600;cursor:pointer}
@@ -511,8 +512,9 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
   }
 
   /* ---- one list: paged (10 a page; 5, 10, 15 or 20), totals always the whole list ---- */
-  var PAGE = {};
+  var PAGE = {}, LISTED = {};
   function list(host, o) {
+    LISTED[o.key] = o.rows; /* what Download for Excel saves: the list as it is now, search included */
     var st = PAGE[o.key] || (PAGE[o.key] = { page: 0, per: keep("per") || 10 });
     var rows = o.rows, pages = Math.max(1, Math.ceil(rows.length / st.per));
     if (st.page >= pages) st.page = pages - 1;
@@ -665,6 +667,11 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
   function keysOf(rows, period, f) { var s = {}; rows.forEach(function (r) { var m = f(r); if (!m) return; s[period === "month" ? m.slice(0, 7) : m.slice(0, 4)] = 1; }); return Object.keys(s).sort().reverse(); }
   function findBox(id, ph, val) { return '<div class="fld"><label for="' + id + '">Find</label><input class="find" type="search" id="' + id + '" placeholder="' + esc(ph) + '" value="' + esc(val || "") + '"></div>'; }
   function wireFind(id, st, key, redraw) { var f = $(id); if (!f) return; f.addEventListener("input", function () { st.q = f.value; resetPage(key); redraw(true); }); }
+  /* CN-300 (Dec 6, 2026): text in a find box searches every row, all time; clearing it goes back to the period showing */
+  function searching(st) { return !!(st.q && st.q.trim()); }
+  function scopeBox(key) { return '<p class="scope" id="' + key + '-scope" role="status" hidden></p>'; }
+  function scopeSay(key, st, label) { var p = $(key + "-scope"); if (!p) return; var on = searching(st); p.hidden = !on;
+    p.textContent = !on ? "" : "Matches from all time" + (st.period !== "all" && label ? ", not just " + label + ". Clear the search to go back to " + label + "." : "."); }
   function has(r, q, fields) { if (!q) return true; q = q.trim().toLowerCase(); return fields.map(function (f) { return r[f]; }).join(" ").toLowerCase().indexOf(q) >= 0; }
   function select(id, label, opts, val) { return '<div class="fld"><label for="' + id + '">' + esc(label) + '</label><select id="' + id + '">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === val ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select></div>"; }
   /* redraw only the list when typing, so the search box keeps its place */
@@ -678,7 +685,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
     var keys = function () { return keysOf(rows, CS.period, function (r) { return r.month; }); };
     if (CS.period !== "all" && (!CS.key || keys().indexOf(CS.key) < 0)) CS.key = keys()[0] || null;
     var inP = rows.filter(function (r) { return CS.period === "all" || (CS.period === "year" ? r.month.slice(0, 4) === CS.key : r.month === CS.key); });
-    var shown = inP.filter(function (r) { return has(r, CS.q, ["org", "program", "product", "order", "assessor", "type", "aptifyCompanyId", "assessorInvoice"]); })
+    var shown = (searching(CS) ? rows : inP).filter(function (r) { return has(r, CS.q, ["org", "program", "product", "order", "assessor", "type", "aptifyCompanyId", "assessorInvoice"]); })
       .sort(function (a, b) { return String(b.completedOn).localeCompare(String(a.completedOn)); });
     var label = CS.period === "all" ? "All Time" : CS.period === "year" ? CS.key : monthName(CS.key);
     var cols = [
@@ -694,7 +701,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
       { h: "Assessor Invoice", cls: "nw", cell: function (r) { return esc(r.assessorInvoice || "") + (r.assessorInvoiceDate ? '<span class="sub">' + esc(r.assessorInvoiceDate) + "</span>" : ""); } },
       { h: "MISMO's Share", num: 1, cell: function (r) { return usd(r.mismoNet); } }];
     var foot = function (l) { return '<tr><td colspan="5">' + l.length + (l.length === 1 ? " certification" : " certifications") + '</td><td class="num">' + usd(sum(l, function (r) { return r.fee; })) + "</td><td>" + usd(sum(l, certPaid)) + '</td><td></td><td class="num">' + usd(sum(l, function (r) { return r.assessorFee; })) + '</td><td></td><td class="num">' + usd(sum(l, function (r) { return r.mismoNet; })) + "</td></tr>"; };
-    var paint = function () { list($("certs-list"), { key: "certs", rows: shown, cols: cols, foot: foot, none: "Nothing completed" + (CS.q ? " matches that search." : " in " + label + "."), open: certOpen }); };
+    var paint = function () { scopeSay("certs", CS, label); list($("certs-list"), { key: "certs", rows: shown, cols: cols, foot: foot, none: "Nothing completed" + (CS.q ? " matches that search." : " in " + label + "."), open: certOpen }); };
     drawWith("certs", listOnly, function () {
       var unpaid = inP.filter(function (r) { return r.order && !r.paidOn && r.balance !== 0; }).length;
       $("v-certs").innerHTML = hero("For Accounting", "Certification Complete", "Every company and product certification completed, with the Aptify order, the fee, what has been paid and the assessor&rsquo;s fee. From the CMS.",
@@ -703,11 +710,11 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
         tile("Paid", usd(sum(inP, certPaid), 1), unpaid ? unpaid + " not shown as paid" : "all shown as paid") + tile("Assessor's Fees", usd(sum(inP, function (r) { return r.assessorFee; }), 1), "to outside assessors") +
         tile("MISMO's Share", usd(sum(inP, function (r) { return r.mismoNet; }), 1), "fee less assessor's fee")) +
         '<div class="bar"><h2>Completed, ' + esc(label) + "</h2>" + findBox("certs-q", "Company, order or program", CS.q) + '<button class="btn" type="button" id="certs-dl">Download for Excel</button></div>' +
-        '<div class="card" id="certs-list"></div>' + (D.certs.note ? '<p class="note">' + esc(D.certs.note) + "</p>" : "") + '<p class="stamp">' + esc(stamp(D.certs.writtenAt)) + "</p>";
+        '' + scopeBox("certs") + '<div class="card" id="certs-list"></div>' + (D.certs.note ? '<p class="note">' + esc(D.certs.note) + "</p>" : "") + '<p class="stamp">' + esc(stamp(D.certs.writtenAt)) + "</p>";
       wirePeriod("certs", CS, keys, drawCerts); wireFind("certs-q", CS, "certs", drawCerts);
       $("certs-dl").addEventListener("click", function () {
-        download("Certification Complete - " + label, ["Completed On", "Company", "Aptify Company ID", "Program", "Product", "Type", "Aptify Order", "Fee", "Order Payment", "Paid On", "Assessor", "Assessor's Fee", "Assessor Invoice", "MISMO's Share"],
-          shown.map(function (r) { return [r.completedOn, r.org, r.aptifyCompanyId, r.program, r.product, r.type, r.order, r.fee, r.paidAmount, r.paidOn, r.assessor, r.assessorFee, r.assessorInvoice, r.mismoNet]; }));
+        download("Certification Complete - " + (searching(CS) ? "Matches from All Time" : label), ["Completed On", "Company", "Aptify Company ID", "Program", "Product", "Type", "Aptify Order", "Fee", "Order Payment", "Paid On", "Assessor", "Assessor's Fee", "Assessor Invoice", "MISMO's Share"],
+          (LISTED.certs || shown).map(function (r) { return [r.completedOn, r.org, r.aptifyCompanyId, r.program, r.product, r.type, r.order, r.fee, r.paidAmount, r.paidOn, r.assessor, r.assessorFee, r.assessorInvoice, r.mismoNet]; }));
       });
       paint();
     }, paint);
@@ -726,7 +733,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
     if (IS.period === "month" && !IS.key) { var now = new Date().toISOString().slice(0, 7); IS.key = keys().filter(function (m) { return m < now; })[0] || null; }
     settle(IS, keys());
     var inM = rows.filter(function (r) { return inPeriod(r.serviceMonth, IS); });
-    var shown = inM.filter(function (r) { return (!IS.status || r.status === IS.status) && (!IS.cat || r.category === IS.cat) && has(r, IS.q, ["vendor", "invoiceNo", "netsuite", "period", "line"]); })
+    var shown = (searching(IS) ? rows : inM).filter(function (r) { return (!IS.status || r.status === IS.status) && (!IS.cat || r.category === IS.cat) && has(r, IS.q, ["vendor", "invoiceNo", "netsuite", "period", "line"]); })
       .sort(function (a, b) { return (b.serviceMonth || "").localeCompare(a.serviceMonth || "") || String(b.sentToAp || "").localeCompare(String(a.sentToAp || "")); });
     var statuses = Object.keys(rows.reduce(function (s, r) { if (r.status) s[r.status] = 1; return s; }, {})).sort();
     var label = periodLabel(IS);
@@ -744,7 +751,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
       { h: "Status", cls: "nw", cell: function (r) { return '<span class="tag' + (r.status === "Paid" ? " good" : "") + '">' + esc(r.status) + "</span>"; } },
       { h: "Expense Line", cls: "clip", cell: function (r) { return esc(r.line); } }];
     var foot = function (l) { return '<tr><td colspan="5">' + l.length + (l.length === 1 ? " invoice" : " invoices") + '</td><td class="num">' + usd(sum(l, function (r) { return r.amount; })) + '</td><td colspan="6"></td></tr>'; };
-    var paint = function () { list($("invoices-list"), { key: "invoices", rows: shown, cols: cols, foot: foot, none: "No invoice" + (IS.q || IS.status || IS.cat ? " matches that." : " for " + label + "."), open: invOpen }); };
+    var paint = function () { scopeSay("invoices", IS, label); list($("invoices-list"), { key: "invoices", rows: shown, cols: cols, foot: foot, none: "No invoice" + (IS.q || IS.status || IS.cat ? " matches that." : " for " + label + "."), open: invOpen }); };
     drawWith("invoices", listOnly, function () {
       var byStatus = {}; inM.forEach(function (r) { byStatus[r.status] = (byStatus[r.status] || 0) + 1; });
       $("v-invoices").innerHTML = hero("For Accounting", "Invoices", "Every contractor and expense invoice MISMO sends to AP, with where it is: sent to AP, in NetSuite, approved and paid. The service month is the month the work was done.",
@@ -755,13 +762,13 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
         select("inv-status", "Status", [["", "Every Status"]].concat(statuses.map(function (s) { return [s, s]; })), IS.status) +
         select("inv-cat", "Category", [["", "Every Category"], ["Contractor", "Contractor"], ["Summit", "Summit"], ["Marketing", "Marketing"], ["Other", "Other"]], IS.cat) +
         findBox("inv-q", "Vendor, invoice or NetSuite number", IS.q) + '<button class="btn" type="button" id="inv-dl">Download for Excel</button></div>' +
-        '<div class="card" id="invoices-list"></div><p class="stamp">' + esc(stamp(D.invoices.writtenAt)) + "</p>";
+        '' + scopeBox("invoices") + '<div class="card" id="invoices-list"></div><p class="stamp">' + esc(stamp(D.invoices.writtenAt)) + "</p>";
       wirePeriod("invoices", IS, keys, drawInvoices);
       [["inv-status", "status"], ["inv-cat", "cat"]].forEach(function (p) { $(p[0]).addEventListener("change", function () { IS[p[1]] = this.value; resetPage("invoices"); drawInvoices(); }); });
       wireFind("inv-q", IS, "invoices", drawInvoices);
       $("inv-dl").addEventListener("click", function () {
-        download("Invoices - " + label, ["Invoice #", "Vendor", "Period", "Service Month", "Category", "Summit", "Amount", "Sent to AP", "Reviewed", "NetSuite #", "Approved", "Paid", "Status", "GL", "Expense Line"],
-          shown.map(function (r) { return [r.invoiceNo, r.vendor, r.period, r.serviceMonth, r.category, r.summit, r.amount, r.sentToAp, r.reviewed, r.netsuite, r.approved, r.paid, r.status, r.gl, r.line]; }));
+        download("Invoices - " + (searching(IS) ? "Matches from All Time" : label), ["Invoice #", "Vendor", "Period", "Service Month", "Category", "Summit", "Amount", "Sent to AP", "Reviewed", "NetSuite #", "Approved", "Paid", "Status", "GL", "Expense Line"],
+          (LISTED.invoices || shown).map(function (r) { return [r.invoiceNo, r.vendor, r.period, r.serviceMonth, r.category, r.summit, r.amount, r.sentToAp, r.reviewed, r.netsuite, r.approved, r.paid, r.status, r.gl, r.line]; }));
       });
       paint();
     }, paint);
@@ -888,7 +895,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
     settle(AS, keys());
     var items = every.filter(function (r) { return inPeriod(r.invoicedOn, AS); }), label = periodLabel(AS), whole = AS.period === "all";
     if (AS.status === null) AS.status = items.some(function (r) { return r.status === "Open"; }) ? "Open" : "";
-    var shown = items.filter(function (r) { return (!AS.status || r.status === AS.status) && has(r, AS.q, ["company", "order", "description", "mismoNote", "mismoNoteOnFile"]); })
+    var shown = (searching(AS) ? every : items).filter(function (r) { return (!AS.status || r.status === AS.status) && has(r, AS.q, ["company", "order", "description", "mismoNote", "mismoNoteOnFile"]); })
       .sort(function (x, y) { return String(y.invoicedOn).localeCompare(String(x.invoicedOn)); });
     var tone = function (s) { return s === "Paid" || s === "Complete" ? " good" : s === "Open" ? " warn" : s === "Bad Debt" ? " bad" : ""; };
     var cols = [
@@ -899,7 +906,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
       { h: "Status", cls: "nw", cell: function (r) { return '<span class="tag' + tone(r.status) + '">' + esc(r.status || "No Status") + "</span>" + (r.paidInAptify ? '<span class="sub">paid ' + esc(usd(r.paidInAptify.amount)) + " in Aptify, last " + esc(day(r.paidInAptify.last)) + "</span>" : ""); } },
       { h: "MISMO's Latest Note", cls: "clip", cell: function (r) { return esc(lastNote(r)); } }];
     var foot = function (l) { return '<tr><td colspan="2">' + l.length + (l.length === 1 ? " receivable" : " receivables") + '</td><td class="num">' + usd(sum(l, function (r) { return r.amount; })) + '</td><td colspan="3"></td></tr>'; };
-    var paint = function () { list($("ar-list"), { key: "ar", rows: shown, cols: cols, foot: foot, none: "No receivable matches that.", open: arOpen }); };
+    var paint = function () { scopeSay("ar", AS, label); list($("ar-list"), { key: "ar", rows: shown, cols: cols, foot: foot, none: "No receivable matches that.", open: arOpen }); };
     drawWith("ar", listOnly, function () {
       var received = items.filter(function (r) { return r.status === "Paid" || r.status === "Complete"; });
       var bad = items.filter(function (r) { return r.status === "Bad Debt"; });
@@ -922,7 +929,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
         '<div class="bar"><h2>' + (whole ? "Every Receivable" : "Invoiced in " + esc(label)) + "</h2>" +
         select("ar-status", "Status", [["", "Every Status"], ["Open", "Open"], ["Paid", "Paid"], ["Complete", "Complete"], ["Canceled", "Canceled"], ["Bad Debt", "Bad Debt"]], AS.status) +
         findBox("ar-q", "Company, order or note", AS.q) + '<button class="btn" type="button" id="ar-dl">Download for Excel</button></div>' +
-        '<div class="card" id="ar-list"></div><p class="note">' + (wk
+        '' + scopeBox("ar") + '<div class="card" id="ar-list"></div><p class="note">' + (wk
           ? "From Aptify's Monday workbook dated " + esc(day(a.asOf || a.reportDate)) + ". It only holds orders dated January 1, " + esc(yr) + " or later, so an unpaid order from before then does not appear here." +
             (a.taken && a.taken.count ? " " + a.taken.count + " Taken orders (" + usd(a.taken.amount, 1) + ") are left out: they are not money owed." : "")
           : "The newest AR aging on file is dated " + esc(day(a.reportDate)) + ". A newer aging sent to Jonna is loaded into MISMO Money and shows here the next morning.") + "</p>" +
@@ -931,8 +938,8 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
       $("ar-status").addEventListener("change", function () { AS.status = this.value; resetPage("ar"); drawAr(); });
       wireFind("ar-q", AS, "ar", drawAr);
       $("ar-dl").addEventListener("click", function () {
-        download("Receivables - " + label, ["Company", "Order", "Description", "Amount", "Invoiced", "On the Aging Dated", "Status", "Status on Your File", "Paid in Aptify Since", "MISMO's Notes"],
-          shown.map(function (r) { return [r.company, r.order, r.description, r.amount, r.invoicedOn, r.reportedOn || r.reportedRaw, r.status, r.statusOnFile, r.paidInAptify ? r.paidInAptify.amount : "", [r.mismoNote, r.mismoNoteOnFile].filter(Boolean).join(" | ")]; }));
+        download("Receivables - " + (searching(AS) ? "Matches from All Time" : label), ["Company", "Order", "Description", "Amount", "Invoiced", "On the Aging Dated", "Status", "Status on Your File", "Paid in Aptify Since", "MISMO's Notes"],
+          (LISTED.ar || shown).map(function (r) { return [r.company, r.order, r.description, r.amount, r.invoicedOn, r.reportedOn || r.reportedRaw, r.status, r.statusOnFile, r.paidInAptify ? r.paidInAptify.amount : "", [r.mismoNote, r.mismoNoteOnFile].filter(Boolean).join(" | ")]; }));
       });
       paint();
     }, paint);
@@ -963,7 +970,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
     var keys = function () { return keysOf(rows, MS.period, function (r) { return r.month; }); };
     if (MS.period !== "all" && (!MS.key || keys().indexOf(MS.key) < 0)) { var now = new Date().toISOString().slice(0, 7); MS.key = keys().filter(function (k) { return k <= (MS.period === "month" ? now : now.slice(0, 4)); })[0] || keys()[0] || null; }
     var inP = rows.filter(function (r) { return MS.period === "all" || (MS.period === "year" ? r.month.slice(0, 4) === MS.key : r.month === MS.key); });
-    var shown = inP.filter(function (r) { return (!MS.kind || r.kind === MS.kind) && has(r, MS.q, ["company", "companyId", "order", "level", "type"]); });
+    var shown = (searching(MS) ? rows : inP).filter(function (r) { return (!MS.kind || r.kind === MS.kind) && has(r, MS.q, ["company", "companyId", "order", "level", "type"]); });
     var label = MS.period === "all" ? "All Time" : MS.period === "year" ? MS.key : monthName(MS.key);
     var nNew = inP.filter(function (r) { return r.kind === "New Member"; }), nRen = inP.filter(function (r) { return r.kind === "Renewal"; });
     var cols = [
@@ -976,22 +983,22 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
       { h: "Aptify Order", cls: "nw", cell: function (r) { return esc(r.order || (r.payments || []).map(function (p) { return p.order; }).filter(function (v, i, s) { return s.indexOf(v) === i; }).join(", ")); } },
       { h: "Paid", num: 1, cell: function (r) { var z = zeroOrder(r); return r.paid != null ? usd(r.paid) : z ? usd(0) + '<span class="sub">$0 order ' + esc(z) + ", nothing to pay</span>" : r.free ? usd(0) + '<span class="sub">' + (r.free === "Comped" ? "Comped" : "Free") + " membership, nothing to pay</span>" : '<span class="sub">none found</span>'; } }];
     var foot = function (l) { return '<tr><td colspan="7">' + l.length + (l.length === 1 ? " member" : " members") + '</td><td class="num">' + usd(sum(l, function (r) { return r.paid; })) + "</td></tr>"; };
-    var paint = function () { list($("members-list"), { key: "members", rows: shown, cols: cols, foot: foot, none: "No new member or renewal" + (MS.q ? " matches that search." : " in " + label + "."), open: memOpen }); };
+    var paint = function () { scopeSay("members", MS, label); list($("members-list"), { key: "members", rows: shown, cols: cols, foot: foot, none: "No new member or renewal" + (MS.q ? " matches that search." : " in " + label + "."), open: memOpen }); };
     drawWith("members", listOnly, function () {
-      $("v-members").innerHTML = hero("For Accounting", "New and Renewing Members", "New members and 2027 renewals by month, from Member 360, with the payments MISMO holds for each. A new member is dated from the start of its membership; a renewal from the day it was paid. Pick a month, or a year, or search them all.",
+      $("v-members").innerHTML = hero("For Accounting", "New and Renewing Members", "New members and 2027 renewals by month, from Member 360, with the payments MISMO holds for each. A new member is dated from the start of its membership; a renewal from the day it was paid. Pick a month, or a year; Find searches them all.",
         periodPicker("members", MS, keys(), ["month", "year", "all"]),
         tile("New Members", String(nNew.length), label) + tile("Renewals", String(nRen.length), label) +
         tile("Paid, New Members", usd(sum(nNew, function (r) { return r.paid; }), 1), nNew.filter(function (r) { return r.paid != null; }).length + " with a payment found") +
         tile("Paid, Renewals", usd(sum(nRen, function (r) { return r.paid; }), 1), nRen.filter(function (r) { return r.paid != null; }).length + " with a payment found")) +
         '<div class="bar"><h2>' + esc(label) + "</h2>" + select("mem-kind", "Show", [["", "New and Renewals"], ["New Member", "New Members"], ["Renewal", "Renewals"]], MS.kind) +
         findBox("mem-q", "Company, Aptify ID or order", MS.q) + '<button class="btn" type="button" id="mem-dl">Download for Excel</button></div>' +
-        '<div class="card" id="members-list"></div><p class="note">Payments are MISMO&rsquo;s share as MISMO Money counts them: a renewal by its Aptify order, a new member by its membership or IIF payments within 60 days of its start. The membership term is MISMO&rsquo;s: a membership paid on or before the 15th starts that month, otherwise the next month; a renewal runs January to December; a dues deal runs to its own end date once MISMO confirms it.</p><p class="stamp">' + esc(stamp(D.members.writtenAt)) + "</p>";
+        '' + scopeBox("members") + '<div class="card" id="members-list"></div><p class="note">Payments are MISMO&rsquo;s share as MISMO Money counts them: a renewal by its Aptify order, a new member by its membership or IIF payments within 60 days of its start. The membership term is MISMO&rsquo;s: a membership paid on or before the 15th starts that month, otherwise the next month; a renewal runs January to December; a dues deal runs to its own end date once MISMO confirms it.</p><p class="stamp">' + esc(stamp(D.members.writtenAt)) + "</p>";
       wirePeriod("members", MS, keys, drawMembers);
       $("mem-kind").addEventListener("change", function () { MS.kind = this.value; resetPage("members"); drawMembers(); });
       wireFind("mem-q", MS, "members", drawMembers);
       $("mem-dl").addEventListener("click", function () {
-        download("New and Renewing Members - " + label, ["Date", "Month", "Company", "Aptify Company ID", "New or Renewal", "Member Type", "Level", "Term Starts", "Term Ends", "Dues Deal", "How Known", "Aptify Order", "Paid", "Check"],
-          shown.map(function (r) { var t = r.term || {}; return [r.date, r.month, r.company, r.companyId, r.kind, r.type, r.level, t.start || "", t.end || "", t.deal || "", r.how, r.order || (r.payments || []).map(function (p) { return p.order; }).join(" "), r.paid, (r.aptify && r.aptify.flag) || ""]; }));
+        download("New and Renewing Members - " + (searching(MS) ? "Matches from All Time" : label), ["Date", "Month", "Company", "Aptify Company ID", "New or Renewal", "Member Type", "Level", "Term Starts", "Term Ends", "Dues Deal", "How Known", "Aptify Order", "Paid", "Check"],
+          (LISTED.members || shown).map(function (r) { var t = r.term || {}; return [r.date, r.month, r.company, r.companyId, r.kind, r.type, r.level, t.start || "", t.end || "", t.deal || "", r.how, r.order || (r.payments || []).map(function (p) { return p.order; }).join(" "), r.paid, (r.aptify && r.aptify.flag) || ""]; }));
       });
       paint();
     }, paint);
@@ -1021,7 +1028,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
     var keys = function () { var s = {}; rows.forEach(function (r) { s[keyOf(r)] = 1; }); return Object.keys(s).sort().reverse(); };
     if (FS.period !== "all" && (!FS.key || keys().indexOf(FS.key) < 0)) FS.key = keys()[0] || null;
     var inP = rows.filter(function (r) { return FS.period === "all" || keyOf(r) === FS.key; });
-    var shown = inP.filter(function (r) { return has(r, FS.q, ["company", "order", "companyType", "how"]); });
+    var shown = (searching(FS) ? rows : inP).filter(function (r) { return has(r, FS.q, ["company", "order", "companyType", "how"]); });
     var label = FS.period === "all" ? "All Time" : FS.period === "fy" ? FS.key : monthName(FS.key);
     var cos = {}; inP.forEach(function (r) { cos[r.company] = 1; });
     var cols = [
@@ -1031,7 +1038,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
       { h: "How Paid", cls: "nw", cell: function (r) { return esc(r.how); } },
       { h: "Amount", num: 1, cell: function (r) { return usd(r.amount); } }];
     var foot = function (l) { return '<tr><td colspan="4">' + l.length + (l.length === 1 ? " payment" : " payments") + '</td><td class="num">' + usd(sum(l, function (r) { return r.amount; })) + "</td></tr>"; };
-    var paint = function () { list($("iif-list"), { key: "iif", rows: shown, cols: cols, foot: foot, none: "No IIF payment" + (FS.q ? " matches that search." : " in " + label + ".") }); };
+    var paint = function () { scopeSay("iif", FS, label); list($("iif-list"), { key: "iif", rows: shown, cols: cols, foot: foot, none: "No IIF payment" + (FS.q ? " matches that search." : " in " + label + ".") }); };
     drawWith("iif", listOnly, function () {
       var labelsP = { fy: "Fiscal Year", month: "Month", all: "All Time" };
       var pick = '<div class="picker"><div class="seg" role="group" aria-label="Period">' + ["fy", "month", "all"].map(function (p) { return '<button type="button" data-iif-period="' + p + '" aria-pressed="' + (FS.period === p) + '">' + labelsP[p] + "</button>"; }).join("") + "</div>" +
@@ -1040,9 +1047,9 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
         tile("Collected", usd(sum(inP, function (r) { return r.amount; }), 1), label) + tile("Payments", String(inP.length), Object.keys(cos).length + " companies") +
         (m3.iif_year ? tile("Lenders Paid in Full", m3.iif_paid_in_full || "—", "IIF year " + m3.iif_year + ", per Member 360") + tile("Partly Paid", m3.iif_partly_paid || "—", "per Member 360") + tile("Lender Members", m3.iif_lender_members || "—", "paid at least the member amount") : "")) +
         '<div class="bar"><h2>IIF Payments, ' + esc(label) + "</h2>" + findBox("iif-q", "Company or order", FS.q) + '<button class="btn" type="button" id="iif-dl">Download for Excel</button></div>' +
-        '<div class="card" id="iif-list"></div><p class="note">Amounts are MISMO&rsquo;s share as MISMO Money&rsquo;s Gross Cash counts them, for the current and previous fiscal years. Credit memos are left out: they move money already paid from one order to another, so no new money came in.</p><p class="stamp">' + esc(stamp(D.iif.writtenAt)) + "</p>";
+        '' + scopeBox("iif") + '<div class="card" id="iif-list"></div><p class="note">Amounts are MISMO&rsquo;s share as MISMO Money&rsquo;s Gross Cash counts them, for the current and previous fiscal years. Credit memos are left out: they move money already paid from one order to another, so no new money came in.</p><p class="stamp">' + esc(stamp(D.iif.writtenAt)) + "</p>";
       wirePeriod("iif", FS, keys, drawIif); wireFind("iif-q", FS, "iif", drawIif);
-      $("iif-dl").addEventListener("click", function () { download("IIF Payments - " + label, ["Paid On", "Fiscal Year", "Company", "Company Type", "Aptify Order", "Product", "How Paid", "Amount"], shown.map(function (r) { return [r.on, r.fy, r.company, r.companyType, r.order, r.product, r.how, r.amount]; })); });
+      $("iif-dl").addEventListener("click", function () { download("IIF Payments - " + (searching(FS) ? "Matches from All Time" : label), ["Paid On", "Fiscal Year", "Company", "Company Type", "Aptify Order", "Product", "How Paid", "Amount"], (LISTED.iif || shown).map(function (r) { return [r.on, r.fy, r.company, r.companyType, r.order, r.product, r.how, r.amount]; })); });
       paint();
     }, paint);
   }
@@ -1071,7 +1078,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
     /* what a sponsorship earns in the period picked (Jonna, 23 Nov 2026: a date picker on every page) */
     var inP = function (r) { return sum(r.months.filter(function (x) { return inPeriod(x[0], WS); }), function (x) { return x[1]; }); };
     var inT = rows.filter(function (r) { return (!WS.type || r.type === WS.type) && (whole || r.months.some(function (x) { return inPeriod(x[0], WS); })); });
-    var shown = inT.filter(function (r) { var st = wgState(r, thru); return (!WS.show || st === WS.show || (WS.show === "open" && st !== "Finished")) && has(r, WS.q, ["company", "group", "level", "order", "type"]); })
+    var shown = (searching(WS) ? rows.filter(function (r) { return !WS.type || r.type === WS.type; }) : inT).filter(function (r) { var st = wgState(r, thru); return (!WS.show || st === WS.show || (WS.show === "open" && st !== "Finished")) && has(r, WS.q, ["company", "group", "level", "order", "type"]); })
       .sort(function (a, b) { return WG_TYPES.indexOf(a.type) - WG_TYPES.indexOf(b.type) || String(b.start || b.paidOn).localeCompare(String(a.start || a.paidOn)) || a.company.localeCompare(b.company); });
     var cols = [
       { h: "Sponsor", cell: function (r) { return "<b>" + esc(r.company) + "</b>" + '<span class="sub">' + esc(r.group + (r.level ? " · " + r.level : "")) + "</span>"; } },
@@ -1085,7 +1092,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
       { h: "Still to Earn", num: 1, cell: function (r) { return usd(r.toEarn); } },
       { h: "Where It Stands", cls: "nw", cell: function (r) { var st = wgState(r, thru); return '<span class="tag' + (st === "Finished" ? "" : st === "Dates Not Known" ? " warn" : " good") + '">' + esc(st) + "</span>"; } }];
     var foot = function (l) { return '<tr><td colspan="3">' + l.length + (l.length === 1 ? " sponsorship" : " sponsorships") + '</td><td class="num">' + usd(sum(l, function (r) { return r.amount; })) + '</td><td class="num">' + usd(sum(l, function (r) { return r.mismo; })) + '</td><td class="num">' + usd(whole ? sum(l, function (r) { return r.earned; }) : sum(l, inP)) + '</td><td class="num">' + usd(sum(l, function (r) { return r.toEarn; })) + "</td><td></td></tr>"; };
-    var paint = function () { list($("wg-list"), { key: "wg", rows: shown, cols: cols, foot: foot, none: "No sponsorship" + (whole ? " matches that." : " is earned in " + label + (WS.type || WS.show || WS.q ? " that matches that." : ".")), open: wgOpen }); };
+    var paint = function () { scopeSay("wg", WS, label); list($("wg-list"), { key: "wg", rows: shown, cols: cols, foot: foot, none: "No sponsorship" + (whole ? " matches that." : " is earned in " + label + (WS.type || WS.show || WS.q ? " that matches that." : ".")), open: wgOpen }); };
     drawWith("wg", listOnly, function () {
       var np = d.notPaid || [], nowM = lastMonths(1)[0];
       var running = inT.filter(function (r) { return wgState(r, thru) === "Being Earned"; }), ahead = inT.filter(function (r) { return wgState(r, thru) === "Not Started"; });
@@ -1100,7 +1107,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
         '<div class="bar"><h2>Sponsorships</h2>' + select("wg-type", "Type", [["", "Every Type"]].concat(WG_TYPES.map(function (t) { return [t, t]; })), WS.type) +
         select("wg-show", "Show", [["", "Every Sponsorship"], ["open", "Being Earned or Not Started"], ["Finished", "Finished"]], WS.show) +
         findBox("wg-q", "Sponsor, summit, webinar or order", WS.q) + '<button class="btn" type="button" id="wg-dl">Download for Excel</button></div>' +
-        '<div class="card" id="wg-list"></div>' +
+        '' + scopeBox("wg") + '<div class="card" id="wg-list"></div>' +
         (np.length ? '<div class="bar"><h2>Workgroup Sponsorships Ordered in Aptify, Not Yet Paid</h2></div><div class="card"><div class="tablewrap"><table><thead><tr><th>Sponsor</th><th>Aptify Order</th><th>Kind</th><th>Ordered On</th><th class="num">Amount</th></tr></thead><tbody>' +
           np.map(function (o) { return "<tr><td><b>" + esc(o.company) + '</b><span class="sub">' + esc(o.product) + "</span></td><td>" + esc(o.order) + "</td><td>" + esc(o.kind) + '</td><td class="nw">' + esc(day(o.orderedOn)) + '</td><td class="num nw">' + usd(o.amount) + "</td></tr>"; }).join("") +
           '</tbody></table></div></div><p class="note">These are not counted above. Each one is added, with its dates, once it is paid.</p>' : "") +
@@ -1111,7 +1118,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
       wireFind("wg-q", WS, "wg", drawWg);
       $("wg-dl").addEventListener("click", function () {
         download("Sponsorships", ["Type", "Sponsor", "What It Is", "Level", "Aptify Order", "Paid On", "When It Is Earned", "Starts", "Ends", "Paid", "MISMO's Share", "MBA's Half", "Earned Through " + thruSay, "Still to Earn", "Where It Stands"].concat(whole ? [] : ["Earned in " + label]),
-          shown.map(function (r) { return [r.type, r.company, r.group, r.level, r.order, r.paidOn, wgWhen(r), r.start, r.end, r.amount, r.mismo, r.mba || "", r.earned, r.toEarn, wgState(r, thru)].concat(whole ? [] : [Math.round(inP(r) * 100) / 100]); }));
+          (LISTED.wg || shown).map(function (r) { return [r.type, r.company, r.group, r.level, r.order, r.paidOn, wgWhen(r), r.start, r.end, r.amount, r.mismo, r.mba || "", r.earned, r.toEarn, wgState(r, thru)].concat(whole ? [] : [Math.round(inP(r) * 100) / 100]); }));
       });
       paint();
     }, paint);
@@ -1349,14 +1356,14 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
 
   function drawHelp() {
     $("v-help").innerHTML = '<section class="hero"><div class="eyebrow">For Accounting</div><h1>Help</h1><p>This desk is view only. Nothing here can be changed, and nothing you do here changes MISMO&rsquo;s records.</p></section>' +
-      "<h2>Picking the Dates</h2><p>Every page with a list has a date picker at the top: Month, Year or Fiscal Year (October to September), or All Time. Use the arrows beside it to step to the period before or after, or pick one from the list. The tiles, the list and Download for Excel all follow the period picked, and the desk remembers your choice on each page. The Overview shows today, and the Approved Budget has its own Fiscal Year picker.</p>" +
+      "<h2>Picking the Dates</h2><p>Every page with a list has a date picker at the top: Month, Year or Fiscal Year (October to September), or All Time. Use the arrows beside it to step to the period before or after, or pick one from the list. The tiles, the list and Download for Excel all follow the period picked, and the desk remembers your choice on each page. The Overview shows today, and the Approved Budget has its own Fiscal Year picker.</p><h2>Find</h2><p>Typing in a page&rsquo;s Find box searches everything on that page, from all time, not just the period picked, and the list says &ldquo;Matches from all time&rdquo; above it. The Status, Category, Type and Show choices still apply. Clear the box to go back to the period you had picked. Download for Excel saves the list as it is shown, search included. The tiles stay on the period picked.</p>" +
       "<h2>Overview</h2><p>The desk opens here. The tiles across the top are today&rsquo;s headline numbers, and each card below shows one part: the month being closed and which of its six steps is next, what is still owed to MISMO, invoices sent to AP that are still waiting for approval, new and renewing members, certifications, IIF payments and sponsorships. Click a tile, a card&rsquo;s Open button or a receivable to go to its page.</p>" +
       "<h2>Approved Budget</h2><p>MISMO&rsquo;s Board-approved budget for each fiscal year, newest first. It opens on the year MISMO is reporting on, and moves to the next year on its own once September&rsquo;s final numbers are in. Pick another year at the top; each new year&rsquo;s budget is added once the Board approves it. It is laid out like the Statement of Activities: Revenue, Expenses and Net, with Year to Date (the months that have ended) and the Full Year first, then every month from October to September. Lines start folded to their main lines; click a line with an arrow to see the lines under it, or Expand All. It is view only, exactly as MISMO Money shows it. Download for Excel saves every line.</p>" +
-      "<h2>Certification Complete</h2><p>Every certification the CMS recorded as complete, with its Aptify order, fee, payment and the assessor&rsquo;s fee. It is the same list as the Certification Completions page. Pick a month or a year at the top, or All Time.</p>" +
-      "<h2>IIF Payments</h2><p>Every Innovation Investment Fee payment, by fiscal year or month, with Member 360&rsquo;s count of lenders paid in full and partly paid. Pick a fiscal year or a month at the top, or All Time and search.</p>" +
+      "<h2>Certification Complete</h2><p>Every certification the CMS recorded as complete, with its Aptify order, fee, payment and the assessor&rsquo;s fee. It is the same list as the Certification Completions page. Pick a month or a year at the top, or All Time. Find searches every completion, from all time.</p>" +
+      "<h2>IIF Payments</h2><p>Every Innovation Investment Fee payment, by fiscal year or month, with Member 360&rsquo;s count of lenders paid in full and partly paid. Pick a fiscal year or a month at the top, or All Time. Find searches every payment, from all time.</p>" +
       "<h2>Invoices</h2><p>Every contractor and expense invoice MISMO logs and sends to AP, by the month the work was done, with when it went to AP, its NetSuite number, when it was approved and paid. Where MISMO has the invoice itself, its panel has View the Invoice, which opens the PDF right there, and Save a Copy. Invoices logged on MISMO&rsquo;s Invoice Log since October 2026 carry their PDF. Older invoices show the files that were attached to them on the old Invoice Tracking sheet (the invoice, and often the approval and payment emails): View opens a PDF or picture in the panel, and Save a Copy saves any of them. An email file (.msg) opens in Outlook once saved. Pick a service month or a fiscal year at the top, or All Time; it opens on the newest month that is over.</p>" +
       "<h2>Monthly Close</h2><p>Each month&rsquo;s six close steps and who each one waits on. Open a month to see each step&rsquo;s date and note, and the Monthly Summary exactly as MISMO sent it. Pick a year or a fiscal year at the top, or All Time (the default) for every month, newest first.</p>" +
-      "<h2>New and Renewing Members</h2><p>New members and 2027 renewals from Member 360, by month, with the payments MISMO holds for each and its membership term (when it starts and ends, and whether it is a dues deal). Pick a month or a year, or choose All Time and search.</p>" +
+      "<h2>New and Renewing Members</h2><p>New members and 2027 renewals from Member 360, by month, with the payments MISMO holds for each and its membership term (when it starts and ends, and whether it is a dues deal). Pick a month or a year, or All Time. Find searches every month.</p>" +
       "<h2>Receivables</h2><p>Your AR aging as MISMO reads it. Each morning MISMO checks every item against the Aptify payments. An item paid since your report shows as Paid. When something is still owed, the list opens on the open items. Once Aptify's Monday workbook carries each order's status and balance, this becomes what is still owed on Aptify's own orders (every order Shipped with a balance over $0), and the AR aging is no longer needed. Pick the month or year an item was invoiced at the top, or All Time (the default); the tiles then add up only what was invoiced in it.</p>" +
       "<h2>Sponsorships</h2><p>Every summit, AI webinar and workgroup sponsorship MISMO has been paid for, for accrual: the sponsor, what it is, the Aptify order, what was paid and when, and when it is earned. A summit sponsorship is earned in the month the summit is held (the month it ends, if it runs into the next), and a series sponsorship is split evenly over that year&rsquo;s three summits. An AI webinar is earned in the month it is held, and MISMO keeps half (MBA gets the other half, as Accounting books it). A workgroup sponsorship is earned evenly over the months it runs (the last month takes any leftover cents). The tiles split what is still to earn in two: what is left on sponsorships that are running, and sponsorships paid ahead that have not started yet. Pick a type, or open one to see it month by month and by fiscal year. Workgroup sponsorships ordered in Aptify but not paid yet are listed apart. Summit dates come from MISMO Money&rsquo;s own summit records; a summit it does not have yet (such as next year&rsquo;s) takes the dates Summit HQ publishes with its agenda, read every morning, or failing that dates MISMO has confirmed. Until a summit&rsquo;s dates are published, its sponsorships say the date is not set yet and count as still to earn. Pick a month or a fiscal year at the top to see only the sponsorships earned in it and how much each earns there (the Earned In column and tile take the place of Earned Through); All Time (the default) shows every one.</p>" +
       "<h2>Sorting a List in a Panel</h2><p>Every list in a details panel sorts by any of its columns: press a column heading for the largest or newest first, and press it again to turn it round. The arrow shows which column the list is sorted by. Sorting only changes the order; a total under the list stays the same.</p>" +

@@ -192,6 +192,57 @@ const noErrors = errs => expect(!errs.length, 'Page errors:\n' + errs.join('\n')
     }
   });
 
+  /* 10. A find box searches all time, says so above the list, and clearing it goes back to the period showing (CN-300, Dec 6, 2026) */
+  await check('Find boxes search all time and say so; clearing goes back to the period', async () => {
+    const m = thisMonth(), w = '2026-12-01T12:00:00Z';
+    const store = {
+      'data/accounting/completions.json': { rows: [
+        { month: '2025-10', completedOn: '2025-10-14', org: 'ICE Mortgage Technology', program: 'eClosing', fee: 450, order: '11', balance: 0 },
+        { month: '2025-11', completedOn: '2025-11-03', org: 'Snapdocs', program: 'eClosing', fee: 450, order: '12', balance: 0 },
+        { month: '2026-07', completedOn: '2026-07-20', org: 'PhoenixTeam', program: 'eNote', fee: 450, order: '13', balance: 0 },
+        { month: m, completedOn: m + '-02', org: 'Recent Co', program: 'eNote', fee: 450, order: '14', balance: 0 }] },
+      'accounting-desk/invoices.json': { writtenAt: w, rows: [
+        { id: 'a', invoiceNo: 'A1', vendor: 'Oldvendor LLC', serviceMonth: '2025-10', amount: 100, status: 'Paid' },
+        { id: 'b', invoiceNo: 'B1', vendor: 'Newvendor LLC', serviceMonth: '2026-11', amount: 100, status: 'Paid' }] },
+      'accounting-desk/receivables.json': { writtenAt: w, owedTotal: 1000, items: [
+        { key: 'a', company: 'Oldowe Bank', order: '21', invoicedOn: '2025-03-01', amount: 500, status: 'Open' },
+        { key: 'b', company: 'Newowe Bank', order: '22', invoicedOn: m + '-01', amount: 500, status: 'Open' }] },
+      'accounting-desk/members.json': { writtenAt: w, rows: [
+        { month: '2025-11', kind: 'New Member', company: 'Oldmember Inc' }, { month: m, kind: 'Renewal', company: 'Newmember Inc' }] },
+      'accounting-desk/iif.json': { writtenAt: w, rows: [
+        { fy: 'FY2025', month: '2025-02', company: 'Oldlender', order: '31', amount: 100 }, { fy: fyOf(m), month: m, company: 'Newlender', order: '32', amount: 100 }], member360: {} },
+      'accounting-desk/sponsorships.json': { writtenAt: w, earnedThrough: '2026-11', rows: [
+        { type: 'Workgroup', start: '2025-04-01', end: '2025-04-30', company: 'Oldsponsor', group: 'Data Workgroup', amount: 1, mismo: 1, earned: 1, toEarn: 0, order: '41', months: [['2025-04', 1]], payments: [] },
+        { type: 'Workgroup', start: m + '-01', end: m + '-28', company: 'Newsponsor', group: 'Data Workgroup', amount: 1, mismo: 1, earned: 1, toEarn: 0, order: '42', months: [[m, 1]], payments: [] }] },
+    };
+    const s = await open(opts({ store }));
+    const go = async tab => { await s.page.click('.hq nav button[data-hq="' + tab + '"]'); await s.page.waitForTimeout(900); };
+    const listed = tab => s.page.evaluate(t => document.getElementById(t + '-list').textContent, tab);
+    const scope = tab => s.page.evaluate(t => { const p = document.getElementById(t + '-scope'); return p && !p.hidden ? p.textContent : ''; }, tab);
+    const type = async (box, v) => { await s.page.fill('#' + box, v); await s.page.waitForTimeout(300); };
+    await go('certs');
+    expect(/Recent Co/.test(await listed('certs')) && !/Snapdocs/.test(await listed('certs')), 'Certifications should open on the current month');
+    expect(!(await scope('certs')), 'no all-time line before anything is typed');
+    for (const name of ['ICE', 'Snapdocs', 'PhoenixTeam']) {
+      await type('certs-q', name);
+      expect(new RegExp(name).test(await listed('certs')), 'searching ' + name + ' should find its completion from another month: ' + (await listed('certs')).slice(0, 200));
+      expect(/Matches from all time/.test(await scope('certs')), 'the list should say the matches are from all time: ' + (await scope('certs')));
+    }
+    expect((await s.page.$('#certs-q')) && (await s.page.evaluate(() => document.activeElement && document.activeElement.id)) === 'certs-q', 'the find box should keep its place while typing');
+    await type('certs-q', '');
+    expect(/Recent Co/.test(await listed('certs')) && !/PhoenixTeam/.test(await listed('certs')) && !(await scope('certs')), 'clearing the box should go back to the current month');
+    for (const [tab, box, old] of [['invoices', 'inv-q', 'Oldvendor'], ['ar', 'ar-q', 'Oldowe'], ['members', 'mem-q', 'Oldmember'], ['iif', 'iif-q', 'Oldlender'], ['wg', 'wg-q', 'Oldsponsor']]) {
+      await go(tab);
+      if (tab === 'ar' || tab === 'wg') { await s.page.click('[data-' + tab + '-period="month"]'); await s.page.waitForTimeout(300); }   /* these open on All Time */
+      expect(!new RegExp(old).test(await listed(tab)), tab + ': the older row should not show before searching');
+      await type(box, old);
+      expect(new RegExp(old).test(await listed(tab)) && /Matches from all time/.test(await scope(tab)), tab + ': the search should find the older row and say all time: ' + (await listed(tab)).slice(0, 160));
+      await type(box, '');
+      expect(!new RegExp(old).test(await listed(tab)) && !(await scope(tab)), tab + ': clearing should go back to the period showing');
+    }
+    noErrors(s.errs); await s.close();
+  });
+
   await browser.close();
   const failed = results.filter(r => !r.ok);
   console.log('\n' + (results.length - failed.length) + ' passed, ' + failed.length + ' failed');
