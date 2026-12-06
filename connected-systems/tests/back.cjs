@@ -78,8 +78,9 @@ const teamPick = page => page.evaluate(() => { const p = document.querySelector(
 /* a made-up map with something waiting on Jonna in every kind Today lists */
 function busyMap() {
   const map = JSON.parse(JSON.stringify(MAP)), c = map.docs.current;
-  c.notices = [{ n: 'CN-901', posted: 'Dec 5, 2026', from: 'Alpha Desk', what: 'Approved by Jonna Dec 5, 2026: a pretend change.', for: 'Beta Hub', todo: 'Do the pretend part.', status: 'Needs Jonna: press the pretend button' },
-    { n: 'CN-902', posted: 'Dec 5, 2026', from: 'Alpha Desk', what: 'Another pretend change.', for: 'Alpha Desk', todo: 'Nothing real.', status: 'Waiting' }];
+  /* posted today, so the History order holds whatever day the tests run (Dec 6, 2026) */
+  c.notices = [{ n: 'CN-901', posted: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }), from: 'Alpha Desk', what: 'Approved by Jonna Dec 5, 2026: a pretend change.', for: 'Beta Hub', todo: 'Do the pretend part.', status: 'Needs Jonna: press the pretend button' },
+    { n: 'CN-902', posted: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }), from: 'Alpha Desk', what: 'Another pretend change.', for: 'Alpha Desk', todo: 'Nothing real.', status: 'Waiting' }];
   c.todos = [{ sys: 'alpha', items: [{ id: 'a1', t: 'Pretend task for you', d: 'Made up.', who: 'You', kind: 'Testing' }, { id: 'a2', t: 'Renew its pretend key before Jan 5, 2099', who: 'You', kind: 'Security' }, { id: 'a3', t: 'A task for its Claude', who: 'claude', kind: 'Safety net' }] }];
   c.failures = [{ at: new Date(Date.now() - 36e5).toISOString(), failed: new Date(Date.now() - 4e6).toISOString(), system: 'Beta Hub', repo: 'GitMISMO/x', workflow: 'Beta Hub Checks', url: '', times: 1, wf: 'GitMISMO/x|Beta Hub Checks|main', outcome: 'Needs Jonna', cause: 'Pretend.', done: 'Nothing.', forJonna: "What's wrong: pretend.", link: 'https://example.org/issue/1' },
     { at: new Date(Date.now() - 2 * 36e5).toISOString(), failed: new Date(Date.now() - 2 * 36e5).toISOString(), system: 'Alpha Desk', repo: 'GitMISMO/y', workflow: 'Alpha Desk Checks', url: '', times: 1, wf: 'GitMISMO/y|Alpha Desk Checks|main', outcome: 'Looked into', cause: 'Pretend.', done: 'Rerun.', forJonna: '', link: '' }];

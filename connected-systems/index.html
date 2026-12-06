@@ -458,6 +458,15 @@ svg.fm-wires{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-
 #hdrawer .hd-top{background:transparent;border:0;padding:0 0 12px}
 #hdrawer .hd-body{overflow:visible;padding:0}
 #hdrawer .help{max-width:none}
+.sf-live{border-color:#74bfeb!important}
+.sf-pulse{width:10px;height:10px;border-radius:50%;background:#1a8fe3;flex:none;box-shadow:0 0 0 0 rgba(26,143,227,.55);animation:sfp 1.6s ease-out infinite}
+@keyframes sfp{0%{box-shadow:0 0 0 0 rgba(26,143,227,.55)}100%{box-shadow:0 0 0 9px rgba(26,143,227,0)}}
+@media(prefers-reduced-motion:reduce){.sf-pulse{animation:none}}
+.sf-lg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:4px 16px 14px}
+@media(max-width:800px){.sf-lg{grid-template-columns:1fr}}
+.sf-lcol h3{margin:0 0 6px;font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3)}
+.sf-lcol ul{margin:0;padding:0;list-style:none;display:grid;gap:4px}.sf-lcol li{font-size:13.5px;color:var(--ink);padding:6px 10px;border:1px solid var(--rule);border-radius:4px;background:var(--surface-2)}
+.sf-lcol.w li{border-color:#74bfeb;background:var(--surface)}.sf-lcol li.sf-none{color:var(--ink-3);background:transparent}
 .rs-def{margin:8px 0 0;max-width:1000px;font-size:14px;line-height:1.55;color:var(--ink-2)}.rs-def b{color:var(--ink)}
 .hp-lede{margin:4px 0 0;color:var(--ink-2);font-size:14px}
 .hp-secs{list-style:none;padding:0!important;margin:10px 0 22px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
@@ -813,7 +822,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
 <script>
 (function(){
   'use strict';
-  var BUILD = '20261205-1600';
+  var BUILD = '20261206-0745';
   var RELAY = 'https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws';
   var KEY = 'connected-systems', FILE = '/file/data/systemsmap.json';
   var EDITORS = ['jcritchley@mismo.org', 'jcritchley@mba.org', 'vrios@mismo.org', 'vrios@mba.org'];
@@ -1267,6 +1276,22 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
     [[S.all + '%', 'Ready Overall', S.all < 70], [S.cnt.green, 'In Place'], [S.cnt.amber, 'In Progress'], [S.cnt.red, 'Missing', S.cnt.red > 0], [S.soon, 'Keys Due Within 60 Days', S.soon > 0]].forEach(function(x, i){
       var d = el('div', 'cs2-fig' + (i === 0 ? ' big' : '') + (x[2] ? ' you' : '')); d.appendChild(el('b', null, String(x[0]))); d.appendChild(el('span', null, x[1])); figs.appendChild(d); });
     figs.id = 'sc-figs'; v.appendChild(figs);
+    /* Working Now: what the systems are doing with their notices right now (Jonna, Dec 6, 2026: "when it's working can i
+       get a indicated on the safety page?"). From docs.live, which Connected Systems Copy fills from the Change Notices run. */
+    var LV = lastData && lastData.docs && lastData.docs.live;
+    if (LV && LV.running && LV.at && Date.now() - Date.parse(LV.at) < 45 * 60e3) {
+      var hm = function(t){ var d = new Date(t); return isNaN(d) ? '' : d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); };
+      var lc = el('section', 'cs2-card sf-live'); lc.id = 'sf-live';
+      var lh = el('div', 'cs2-ch'); var dot = el('span', 'sf-pulse'); dot.setAttribute('aria-hidden', 'true'); lh.appendChild(dot);
+      lh.appendChild(el('h2', null, 'Working Now')); lh.appendChild(el('small', null, 'As of ' + hm(LV.at) + '. Each system makes its changes, runs its own checks and goes live, three at a time.')); lc.appendChild(lh);
+      var lg = el('div', 'sf-lg');
+      var col = function(title, items, cls){ var c = el('div', 'sf-lcol ' + cls); c.appendChild(el('h3', null, title + ' (' + items.length + ')')); var u = el('ul');
+        items.forEach(function(x){ u.appendChild(el('li', null, x)); }); if (!items.length) u.appendChild(el('li', 'sf-none', 'None')); c.appendChild(u); return c; };
+      lg.appendChild(col('Working On', (LV.working || []).map(function(x){ return x.name + (x.since ? ' · since ' + hm(x.since) : ''); }), 'w'));
+      lg.appendChild(col('Up Next', LV.waiting || [], 'q'));
+      lg.appendChild(col('Finished This Round', (LV.finished || []).map(function(x){ return x.name + (x.ok ? ' · done ' + hm(x.at) : ' · didn’t finish (the Failure Watcher looks into it)'); }), 'f'));
+      lc.appendChild(lg); v.appendChild(lc);
+    }
     /* (a) the Readiness Scorecard */
     var card = el('section', 'cs2-card'); card.id = 'sf-score'; var ch = el('div', 'cs2-ch'); ch.appendChild(el('h2', null, 'Readiness Scorecard')); ch.appendChild(el('small', null, S.n + ' systems, most important first in each area. Select a cell for what it means and what is open.')); card.appendChild(ch);
     var wr = el('div', 'sc-wrap'), t = el('table', 'sc-t'), th = el('thead'), tr = el('tr'); t.setAttribute('aria-label', 'Readiness Scorecard');

@@ -1,5 +1,6 @@
 # Connected Systems: Changes
 
+- **Dec 6, 2026** — Safety shows **Working Now** whenever the systems are working through their notices (the Safety Worker's included): which systems are working right now and since when, which are up next, and which finished this round. It appears only while work is going on and updates as each system starts and finishes.
 - **Dec 5, 2026** — What Rock Solid means is now said where its items live: under Safety's heading, and as a question in Help (What does To Rock Solid mean?).
 - **Dec 5, 2026** — Help is its own page in the menu instead of a panel over the page. It opens with What Each Section Is: a card for Map, At a Glance, Systems, How Work Moves, Safety, History and Help saying what each is for, with a button that opens it. Who Keeps the Systems Updated is the second tab on the same page. Back leaves Help like any other page; old #help and #who links open it.
 - **Dec 5, 2026** — Every right rail can be expanded, like the other MISMO tools: the Expand button at its top (next to ×) widens it to the full width beside the menu, and Shrink puts it back. It works on History's and Safety's details, a system picked on the Full Map and the Focus Map's panel, and the page remembers your choice. Phones are unchanged.
