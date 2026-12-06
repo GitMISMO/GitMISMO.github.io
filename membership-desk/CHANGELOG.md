@@ -2,6 +2,7 @@
 
 One line per change people would notice, newest first.
 
+- 2026-12-06: IIF Lenders show the membership quotation to ship and the level the lender's IIF payments reach (from Member 360). Pick IIF Lenders above the list and each line gets a check box: Select All, Copy Quotation Numbers (for Aptify) and Mark Shipped, which saves the checked lenders as done in one save. A lender's pane shows the quotation to ship, says when it has to change level first, and fills in its number.
 - 2026-12-06: Easier to read and use with a screen reader: small grey text and the Still Needed heading are darker, the read-only name boxes are labelled, and Case Management no longer stops before the first weekly case report. The automatic checks now scan every page for accessibility problems; a data inventory lists the personal data the desk keeps (CN-241).
 - 2026-11-30: People list saves in smaller pieces so it never hits the save limit: the desk reads the list in pieces as one list, never half-loaded, and Jonna sees the largest saved file at the foot of the menu (CN-124).
 - 2026-11-30: Background problems now show on System Health instead of pop-ups: the line about a save that's waiting no longer names GitHub (CN-120).
