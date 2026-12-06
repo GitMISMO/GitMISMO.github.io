@@ -90,6 +90,26 @@ let ready = false; for (let i = 0; i < 90 && !ready; i++) { ready = await page.e
 if (!ready) { console.log('The MMS did not finish opening.', errs.slice(0, 3).join(' | ')); await browser.close(); process.exit(1); }
 await page.waitForTimeout(RUN_MS);
 for (let i = 0; i < 60; i++) { const busy = await page.evaluate(() => !!(window.__hqRelay && window.__hqRelay.pending())).catch(() => false); if (!busy) break; await page.waitForTimeout(1000); }
+/* CN-282 (Dec 6, 2026, Jonna): the storage watch. Every data file the MMS and its portals save (mms-data, im-review-data
+   and awg-review-data data/*.json) is measured from GitHub's file list (one read per repository) and checked against 70%
+   of the relay's 1 MB limit (716,800 bytes). The result goes to the page (System Health's Storage line, red when a file is
+   over, so the health report below hands it to the Failure Watcher) and to mms-data data/storage.json for staff tabs,
+   rewritten only when what is over or the five biggest change, or once a day. */
+const WATCH = 716800;
+const store = await (async () => { const files = []; let read = 0;
+  for (const repo of ['mms-data', 'im-review-data', 'awg-review-data']) {
+    try { const r = await fetch(`${GH}/repos/${ORG}/${repo}/git/trees/HEAD?recursive=1`, { headers: ghHead(RW) }); if (!r.ok) continue; const b = await r.json(); read++;
+      for (const t of b.tree || []) if (t.type === 'blob' && /^data\/[^/]+\.json$/.test(t.path)) files.push({ repo, path: t.path, bytes: t.size }); } catch (e) {} }
+  files.sort((a, b) => b.bytes - a.bytes);
+  return read ? { checkedAt: new Date().toISOString(), limit: WATCH, repos: read, over: files.filter(f => f.bytes > WATCH), files: files.slice(0, 10) } : null; })();
+if (store) {
+  for (const f of store.over) console.log(`Storage: ${f.repo} ${f.path} is ${f.bytes.toLocaleString('en-US')} bytes, over the 716,800-byte line (70% of the 1 MB limit); it needs splitting or rolling into months.`);
+  if (!store.over.length) console.log(`Storage: every data file is under 716,800 bytes (the biggest, ${store.files[0] ? store.files[0].repo + ' ' + store.files[0].path + ', ' + store.files[0].bytes.toLocaleString('en-US') + ' bytes' : 'none'}).`);
+  await page.evaluate(s => { try { window.__mms.storeScan = s; } catch (e) {} }, store).catch(() => {});
+  try { const prev = await ghGet('mms-data', 'data/storage.json', RW).catch(() => null), P = prev && prev.data;
+    const sig = x => JSON.stringify([((x && x.over) || []).map(f => f.repo + f.path), ((x && x.files) || []).slice(0, 5).map(f => f.repo + f.path)]);
+    if (!P || sig(P) !== sig(store) || Date.now() - Date.parse(P.checkedAt || 0) > 864e5) await ghPut('mms-data', 'data/storage.json', store, prev && prev.sha, RW); } catch (e) {}
+}
 const sum = await page.evaluate(() => { try { if (typeof hCheck === 'function') hCheck(); } catch (e) {}   /* a fresh check, after this run's steps */
   return { tickets: Object.keys(__mms.tickets || {}).length, health: __mms.health && __mms.health.level, red: __mms.health ? __mms.health.rows.filter(r => r.level === 'bad').map(r => r.label) : [], stale: !!__mms.stale,
     rows: __mms.health ? __mms.health.rows.map(r => ({ k: r.k, label: r.label, level: r.level, text: r.text, who: r.who || '' })) : null }; }).catch(() => ({}));
