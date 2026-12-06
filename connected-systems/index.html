@@ -21,11 +21,11 @@
 <style>
 :root{--navy:#0d314c;--sky:#74bfeb;--navy-deep:#06202f;--navy-mid:#14486e;--sky-soft:#a9d8f3;--sky-wash:#e4f2fb;
   --ground:#f1f6fa;--surface:#fff;--surface-2:#f6fafd;--surface-3:#e9f1f8;--sunk:#f6fafd;--border:#d5e2ed;--border-strong:#adc4d6;--rule:#e5eef5;--line:#e5eef5;
-  --ink:#0d314c;--ink-2:#456179;--ink-3:#7794aa;--good:#0f7b5c;--bad:#b3372c;--warn:#a2701a;--accent-soft:#e4f2fb;--btn:#0d314c;--btn-ink:#fff;
+  --ink:#0d314c;--ink-2:#456179;--ink-3:#547086;--good:#0f7b5c;--bad:#b3372c;--warn:#8a5c10;--accent-soft:#e4f2fb;--btn:#0d314c;--btn-ink:#fff;
   --display:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--ui:var(--display);--mono:var(--display);
   --hq-h:68px;--rail-w:240px;--rail-mini:62px;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ground:#061722;--surface:#0d2837;--surface-2:#123143;--surface-3:#173c52;--sunk:#123143;--border:#1f4a63;--border-strong:#2f6688;--rule:#173547;--line:#173547;--ink:#e9f4fb;--ink-2:#a6c5d9;--ink-3:#7a9db4;--good:#4fc79b;--bad:#f08579;--warn:#e0a83c;--accent-soft:#173c52;--btn:#74bfeb;--btn-ink:#06202f;color-scheme:dark}}
-:root[data-theme="dark"]{--ground:#061722;--surface:#0d2837;--surface-2:#123143;--surface-3:#173c52;--sunk:#123143;--border:#1f4a63;--border-strong:#2f6688;--rule:#173547;--line:#173547;--ink:#e9f4fb;--ink-2:#a6c5d9;--ink-3:#7a9db4;--good:#4fc79b;--bad:#f08579;--warn:#e0a83c;--accent-soft:#173c52;--btn:#74bfeb;--btn-ink:#06202f;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ground:#061722;--surface:#0d2837;--surface-2:#123143;--surface-3:#173c52;--sunk:#123143;--border:#1f4a63;--border-strong:#2f6688;--rule:#173547;--line:#173547;--ink:#e9f4fb;--ink-2:#a6c5d9;--ink-3:#8aaac0;--link:#74bfeb;--good:#4fc79b;--bad:#f08579;--warn:#e0a83c;--accent-soft:#173c52;--btn:#74bfeb;--btn-ink:#06202f;color-scheme:dark}}
+:root[data-theme="dark"]{--ground:#061722;--surface:#0d2837;--surface-2:#123143;--surface-3:#173c52;--sunk:#123143;--border:#1f4a63;--border-strong:#2f6688;--rule:#173547;--line:#173547;--ink:#e9f4fb;--ink-2:#a6c5d9;--ink-3:#8aaac0;--link:#74bfeb;--good:#4fc79b;--bad:#f08579;--warn:#e0a83c;--accent-soft:#173c52;--btn:#74bfeb;--btn-ink:#06202f;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--ground);color:var(--ink);font-family:var(--display);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
@@ -803,6 +803,8 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
       <p>The search box in the menu finds systems, stories and sections. Press Ctrl+K (Cmd+K on a Mac) to jump to it, and the backslash key to narrow or widen the menu.</p>
       <h2>The Back Button</h2>
       <p>Your browser’s Back button goes to the last page or view you were on and closes an open panel or list first (the right-hand panel too); it never undoes a change.</p>
+      <h2>Keyboard, Screen Readers and Contrast</h2>
+      <p>Everything works from the keyboard: Tab moves between items, Enter or Space opens one, and the × (or Escape) closes a panel. Each box, tile and button has a name a screen reader reads out, and text is dark enough to read in both light and dark mode. An automatic accessibility scan checks every section, Help and the right-hand panel in both modes each time the page changes, and the page’s checks fail if it finds a problem.
       <h2>When It Says It Will Open in a Few Minutes</h2>
       <p>Now and then the map takes a few minutes to open (MISMO’s tools share a limit on how often they can read). The page says until when, then opens or catches up on its own. Nothing is lost and there is nothing to do. Problems behind the scenes never show here as pop-ups; Jonna hears about them directly.</p>
       </details>
@@ -823,7 +825,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
 <script>
 (function(){
   'use strict';
-  var BUILD = '20261206-0750';
+  var BUILD = '20261206-1830';
   var RELAY = 'https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws';
   var KEY = 'connected-systems', FILE = '/file/data/systemsmap.json';
   var EDITORS = ['jcritchley@mismo.org', 'jcritchley@mba.org', 'vrios@mismo.org', 'vrios@mba.org'];
@@ -1810,8 +1812,8 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
       var b = el('button', 'fm-tile'); b.type = 'button'; b.dataset.id = s.id;
       b.style.setProperty('--ac', s.zone === 'apps' ? areaColor(s.area) : 'var(--ink-3)');
       var n = C.filter(function(c){ return c.from === s.id || c.to === s.id; }).length;
-      b.appendChild(el('span', 'fm-dot ' + String(s.status || '').replace(/[^A-Za-z]/g, ''))); b.appendChild(el('span', 'nm', s.name)); var ct = el('span', 'ct', String(n)); ct.title = 'connections'; b.appendChild(ct);
-      b.setAttribute('aria-label', s.name + ', ' + (s.status || '') + ', ' + n + ' connections');
+      b.appendChild(el('span', 'fm-dot ' + String(s.status || '').replace(/[^A-Za-z]/g, ''))); b.appendChild(el('span', 'nm', s.name)); b.appendChild(document.createTextNode(' ')); var ct = el('span', 'ct', String(n)); ct.title = 'connections'; b.appendChild(ct);
+      b.setAttribute('aria-label', s.name + ' ' + n + (n === 1 ? ' connection' : ' connections') + (s.status ? ', ' + s.status : '')); /* CN-244: starts with the tile's own words (name, then its count) */
       b.addEventListener('click', function(){ pick(SEL === s.id ? null : s.id); });
       b.addEventListener('mouseenter', function(){ if (!SEL && mode === 'map') draw(s.id, true); });
       b.addEventListener('mouseleave', function(){ if (!SEL && mode === 'map') draw(null); });

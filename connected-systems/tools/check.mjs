@@ -54,4 +54,10 @@ if (scripts.length >= 2) ok(scripts.length + ' scripts parse');
 /* CN-212 (Dec 5, 2026): Today is At a Glance; #at-a-glance, and #today still opens it */
 /data-hq="today" title="At a Glance">[\s\S]{0,600}?<span>At a Glance<\/span>/.test(s) && /k === 'today' \? '#at-a-glance'/.test(s) && /l === 'at-a-glance' \|\| l === 'at a glance' \|\| l === 'today'/.test(s) && /\['today','At a Glance','today'\]/.test(s) && /'cs2-k', 'At a Glance'/.test(s) && !/<span>Today<\/span>/.test(s)
   ? ok('At a Glance in the menu, kicker and phone tab; #at-a-glance, with #today as the old link (CN-212)') : no('Today must be At a Glance everywhere, with #today still opening it (CN-212).');
+/* CN-244 (Dec 6, 2026, csys-a11y): readable text, and the browser checks scan every section for accessibility problems */
+const T = fs.readFileSync(new URL('../tests/back.cjs', import.meta.url), 'utf8');
+const W = fs.readFileSync(new URL('../../.github/workflows/connected-systems-checks.yml', import.meta.url), 'utf8');
+/:root\{[^}]*--ink-3:#547086;[^}]*--warn:#8a5c10;/.test(s) && (s.match(/--ink-3:#8aaac0;--link:#74bfeb;/g) || []).length === 2 && !/--ink-3:#7794aa/.test(s)
+  && /axe\.run\(document, \{ runOnly: \{ type: 'tag', values: \['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'\] \} \}\)/.test(T) && /for \(const theme of \['light', 'dark'\]\)/.test(T) && /axe-core@\d/.test(W)
+  ? ok('readable muted text and links in both themes; the browser checks run an accessibility scan in light and dark (CN-244)') : no('The muted text must stay readable and the browser checks must keep their accessibility scan (CN-244).');
 console.log(bad ? bad + ' problem(s).' : 'No problems.'); process.exit(bad ? 1 : 0);

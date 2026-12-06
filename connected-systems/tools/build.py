@@ -44,6 +44,15 @@ for l in css_shell.split('\n'):
   lines.append(l)
 css_shell=re.sub(r'--hq-h:\d+px','--hq-h:68px','\n'.join(lines),count=1)
 assert all(css_shell.count(k)>=1 for k in MAST) and '--hq-h:68px' in css_shell and 'santa' not in css_shell
+# CN-244 (Dec 6, 2026, csys-a11y): readable text. The brand's muted --ink-3 #7794aa is 3.2:1 on white, under the 4.5:1
+# small text needs, and --warn #a2701a is 4.3:1, so light mode uses the same shades darker (#547086, 4.5:1 or more on
+# every light surface, as the Membership Desk did in CN-241; #8a5c10, 5:1 or more). Dark mode's #7a9db4 is under 4.5:1 on
+# the raised dark surfaces (4:1 on a picked story in How Work Moves), so dark uses #8aaac0 (4.7:1 or more on every dark
+# surface). Links (--link, unset until now, so #2477b8 everywhere) are the brand sky #74bfeb in dark (3.2:1 before).
+# The browser checks' accessibility scan catches anything too faint.
+css_shell=css_shell.replace('--ink-3:#7794aa;','--ink-3:#547086;',1).replace('--warn:#a2701a;','--warn:#8a5c10;',1)
+css_shell=css_shell.replace('--ink-3:#7a9db4;','--ink-3:#8aaac0;--link:#74bfeb;')
+assert '--ink-3:#547086;' in css_shell and '--warn:#8a5c10;' in css_shell and css_shell.count('--ink-3:#8aaac0;--link:#74bfeb;')==2
 defs='\n'.join(l for l in defs.split('\n') if 'id="mismo-hat"' not in l)
 I=lambda d:'<svg viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>'
 ICONS={
@@ -730,6 +739,8 @@ __DEFS__
       <p>The search box in the menu finds systems, stories and sections. Press Ctrl+K (Cmd+K on a Mac) to jump to it, and the backslash key to narrow or widen the menu.</p>
       <h2>The Back Button</h2>
       <p>Your browser’s Back button goes to the last page or view you were on and closes an open panel or list first (the right-hand panel too); it never undoes a change.</p>
+      <h2>Keyboard, Screen Readers and Contrast</h2>
+      <p>Everything works from the keyboard: Tab moves between items, Enter or Space opens one, and the × (or Escape) closes a panel. Each box, tile and button has a name a screen reader reads out, and text is dark enough to read in both light and dark mode. An automatic accessibility scan checks every section, Help and the right-hand panel in both modes each time the page changes, and the page’s checks fail if it finds a problem.
       <h2>When It Says It Will Open in a Few Minutes</h2>
       <p>Now and then the map takes a few minutes to open (MISMO’s tools share a limit on how often they can read). The page says until when, then opens or catches up on its own. Nothing is lost and there is nothing to do. Problems behind the scenes never show here as pop-ups; Jonna hears about them directly.</p>
       </details>
@@ -1737,8 +1748,8 @@ __DEFS__
       var b = el('button', 'fm-tile'); b.type = 'button'; b.dataset.id = s.id;
       b.style.setProperty('--ac', s.zone === 'apps' ? areaColor(s.area) : 'var(--ink-3)');
       var n = C.filter(function(c){ return c.from === s.id || c.to === s.id; }).length;
-      b.appendChild(el('span', 'fm-dot ' + String(s.status || '').replace(/[^A-Za-z]/g, ''))); b.appendChild(el('span', 'nm', s.name)); var ct = el('span', 'ct', String(n)); ct.title = 'connections'; b.appendChild(ct);
-      b.setAttribute('aria-label', s.name + ', ' + (s.status || '') + ', ' + n + ' connections');
+      b.appendChild(el('span', 'fm-dot ' + String(s.status || '').replace(/[^A-Za-z]/g, ''))); b.appendChild(el('span', 'nm', s.name)); b.appendChild(document.createTextNode(' ')); var ct = el('span', 'ct', String(n)); ct.title = 'connections'; b.appendChild(ct);
+      b.setAttribute('aria-label', s.name + ' ' + n + (n === 1 ? ' connection' : ' connections') + (s.status ? ', ' + s.status : '')); /* CN-244: starts with the tile's own words (name, then its count) */
       b.addEventListener('click', function(){ pick(SEL === s.id ? null : s.id); });
       b.addEventListener('mouseenter', function(){ if (!SEL && mode === 'map') draw(s.id, true); });
       b.addEventListener('mouseleave', function(){ if (!SEL && mode === 'map') draw(null); });

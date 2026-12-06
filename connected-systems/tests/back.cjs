@@ -471,6 +471,63 @@ function scoreMap() {
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
     });
+    /* Accessibility scan (Dec 6, 2026, CN-244 csys-a11y): axe-core (pinned in the checks workflow) scans every section, Help,
+       a system's right rail on the Full Map and a scorecard item's rail, in light and dark, against WCAG 2.1 A and AA (labels,
+       contrast, names, roles, keyboard rules), and fails on any problem it finds. */
+    let AXE = null;
+    try { AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'); } catch (e) { no('Accessibility scan: axe-core is not installed (npm install axe-core with playwright)'); }
+    /* Two problems are in the drawing Team HQ's systems.js makes (Connected Systems never edits it; CN-245 asks Team HQ to fix
+       them): a map box's spoken name leaves out its "used by every app" line, and How Work Moves' story list items are
+       role="button" inside an <ol>. Only those two rules, only inside those parts, are held back; drop them here once Team HQ's are live. */
+    const TEAM_HQ = [['label-content-name-mismatch', '#csw .cs-n'], ['list', '#csw ol.cs-sbs']];
+    const axeScan = async (page, where) => {
+      const r = await page.evaluate(async held => {
+        const res = await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } });
+        res.violations.forEach(v => { v.nodes = v.nodes.filter(n => !held.some(([id, sel]) => id === v.id && [...document.querySelectorAll(sel)].includes(document.querySelector(n.target[0])))); });
+        res.violations = res.violations.filter(v => v.nodes.length);
+        return res;
+      }, TEAM_HQ);
+      return r.violations.map(v => where + ': ' + v.id + ' (' + v.help + ') on ' + v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ') + (v.nodes.length > 3 ? ' and ' + (v.nodes.length - 3) + ' more' : ''));
+    };
+    if (AXE) for (const theme of ['light', 'dark']) {
+      await check('Accessibility scan (' + theme + '): every section, Help and the right rail pass WCAG 2.1 A and AA (CN-244)', async () => {
+        const { page, errs } = await open(browser, '', { map: scoreMap() });
+        await page.evaluate(t => document.documentElement.setAttribute('data-theme', t), theme);
+        await page.evaluate(AXE);
+        const found = [];
+        for (const k of ['map', 'map/focus', 'map/flows', 'today', 'systems/alpha', 'work', 'safety', 'history']) {
+          await page.evaluate(k => window.__cs.show(k), k); await page.waitForTimeout(500);
+          found.push(...await axeScan(page, k));
+        }
+        await page.evaluate(() => window.__cs.show('map')); await page.waitForTimeout(400);
+        await pickSystem(page, 'Alpha Desk'); await page.waitForTimeout(400);
+        found.push(...await axeScan(page, 'a system on the Full Map'));
+        await back(page);
+        await go(page, 'safety'); await page.click('#v-safe .sc-c[data-k="alpha|csp"]'); await page.waitForTimeout(400);
+        found.push(...await axeScan(page, 'a scorecard item in the right rail'));
+        await back(page);
+        await go(page, 'help'); await page.waitForTimeout(400);
+        found.push(...await axeScan(page, 'Help'));
+        expect(!found.length, found.length + ' accessibility problem(s):\n' + found.join('\n'));
+        expect(!errs.length, 'page errors: ' + errs.join(' | '));
+        await page.close();
+      });
+    }
+    /* Keyboard use (CN-244): the left menu, a scorecard item and the right rail's × work with the keyboard alone */
+    await check('Keyboard: the menu, a scorecard item and the right rail work without a mouse (CN-244)', async () => {
+      const { page, errs } = await open(browser, '', { map: scoreMap() });
+      await page.focus('#nav button[data-hq="safety"]'); await page.keyboard.press('Enter'); await page.waitForTimeout(500);
+      expect(await current(page) === 'safety', 'Enter on Safety in the menu opened ' + await current(page));
+      await page.focus('#v-safe .sc-c[data-k="alpha|csp"]'); await page.keyboard.press('Enter'); await page.waitForTimeout(400);
+      expect(await railOpen(page), 'Enter on a scorecard item did not open the right rail');
+      expect(await page.evaluate(() => document.activeElement && document.activeElement.closest('#xrail') != null), 'focus did not move into the right rail');
+      await page.keyboard.press('Enter'); await page.waitForTimeout(400);
+      expect(!(await railOpen(page)) && await current(page) === 'safety', 'Enter on the rail’s × did not close it');
+      await page.focus('#nav button[data-hq="history"]'); await page.keyboard.press('Space'); await page.waitForTimeout(500);
+      expect(await current(page) === 'history', 'Space on History in the menu opened ' + await current(page));
+      expect(!errs.length, 'page errors: ' + errs.join(' | '));
+      await page.close();
+    });
   } finally { await browser.close(); }
   console.log(bad ? bad + ' problem(s).' : 'No problems.');
   process.exit(bad ? 1 : 0);

@@ -99,10 +99,46 @@ lowers it for people given Connected Systems on its own (they keep it).
   hero on every Map view, the Readiness Scorecard (cells, percentages, the rail, What Needs Doing's groups and paging)
   and History (order, 7-day counts, kind, system and search filters, the relay request's Word document, one read). Locally: `npm install --prefix /tmp/pw playwright`, then
   `NODE_PATH=/tmp/pw/node_modules CHROME_PATH=/usr/bin/google-chrome node connected-systems/tests/back.cjs`.
+  Since CN-244 the install is `npm install --prefix /tmp/pw playwright axe-core` (the workflow pins playwright@1.63.0 and
+  axe-core@4.14.1). See "Accessibility Scan" below.
 - Version stamp: `BUILD` in the page, shown at the foot of Help.
 - Nothing saves: the stand-in db refuses every save, and the key has no writable folder.
 - System Health and incoming-data warnings live in Team HQ's Connected Systems (the record's own data); the copy job's
   failures reach the Failure Watcher like every other GitHub job.
+
+## Accessibility Scan (CN-244, Dec 6, 2026)
+
+Approved by Jonna Dec 5, 2026 ("yes on safety worker"); To Rock Solid item csys-a11y. `tests/back.cjs` ends with an
+**accessibility scan**: axe-core checks every section (the three map views, At a Glance, a system page, How Work Moves,
+Safety, History), Help, a system picked on the Full Map and a scorecard item's right rail, in light and dark, against
+WCAG 2.1 A and AA (labels, contrast, names, roles, keyboard rules). Any problem fails the checks. A **keyboard check**
+opens Safety from the menu with Enter, a scorecard item with Enter (focus moves into the right rail), closes it with
+Enter on its ×, and opens History with Space. A new section, panel or rail gets a step in the scan.
+
+What the first scan found, and the fixes (all in `tools/build.py`):
+- Muted text was too faint: the shell's `--ink-3` #7794aa is 3.2:1 on white (4.5:1 is the minimum). Light mode now uses
+  #547086 (4.5:1 or more on every light surface, as the Membership Desk did in CN-241) and `--warn` #8a5c10 (was #a2701a,
+  4.3:1). Dark mode's `--ink-3` is #8aaac0 (was #7a9db4, 4:1 on the raised surfaces).
+- `--link` was never set, so Help's Open … buttons were #2477b8 on dark navy (3.2:1); dark mode sets it to sky #74bfeb.
+- Focus Map tiles: the spoken name now starts with the tile's own words (name, count, then status), and a space sits
+  between the name and the count so the visible text reads as two words.
+
+Two problems are in the drawing Team HQ's `systems.js` makes, which this page loads but never edits: a map box's spoken
+name ("Pretend Relay, Live") leaves out its visible "used by every app" line, and How Work Moves' story list puts
+`role="button"` on the `<li>`s of an `<ol>`. The scan holds back only those two rules, only inside `#csw .cs-n` and
+`#csw ol.cs-sbs` (`TEAM_HQ` in `tests/back.cjs`); CN-245 asks Team HQ to fix them. Remove the entries once that is live.
+`check.mjs` checks the colors and that the scan is still there, in both themes, with axe-core in the workflow.
+
+## Page Errors and the Health Report (CN-244 csys-errs, Dec 6, 2026: waiting on Jonna)
+
+To Rock Solid item csys-errs asks for errors on people's screens to go into the system's health report
+(`data/health-report.json` in connected-systems-data) so the Failure Watcher sees them. Not built: the page has no way to
+save. Its relay key `connected-systems` is read only (`writable: []`, in Forms and shared pages' `_internal/projects.json`),
+`check.mjs` fails the page if it ever saves, and everything in connected-systems-data can be read by everyone given
+Connected Systems (MBA staff included). Doing it needs Jonna to decide whether this view-only page may write one file
+(a writable `data/health-report.json` on its key, or a separate write-only key), which is a key permission change made by
+Forms and shared pages. Until then a page error goes to the browser console only, and the browser checks fail on any
+page error in the made-up runs.
 
 ## GitHub's Hourly Limit (CN-117, Nov 29, 2026)
 
