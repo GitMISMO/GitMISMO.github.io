@@ -8,7 +8,8 @@ name: "Membership Desk: Publish a Version"
 #     - leave "test copy" to make the test copy live
 #     - or type an earlier version (from membership-desk/releases/index.json, for example 20261122-1530) to roll back
 #
-# Each version made live is kept in membership-desk/releases/ (never deleted). Details: membership-desk/DEVELOPING.md.
+# Each version made live is kept in membership-desk/releases/ (never deleted). It saves through _internal/save-to-main.sh (the
+# one save queue for main, CN-317), not a concurrency group, which would drop a waiting run. Details: membership-desk/DEVELOPING.md.
 
 on:
   workflow_dispatch:
@@ -23,9 +24,6 @@ on:
         default: ""
 permissions:
   contents: write
-concurrency:
-  group: membership-desk-publish
-  cancel-in-progress: false
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -50,10 +48,6 @@ jobs:
           ACTOR: ${{ github.actor }}
         run: node membership-desk/tools/desk.js publish
       - name: Save it
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add membership-desk
-          git commit -m "Membership Desk: publish version $(cat membership-desk/releases/LAST)"
-          git pull --rebase
-          git push
+        # Through the one save queue for this repository's main (CN-296, CN-317): commits only membership-desk/ and keeps
+        # trying until it's in, so it never collides with another job's save or gets dropped.
+        run: bash _internal/save-to-main.sh "Membership Desk: publish version $(cat membership-desk/releases/LAST)" membership-desk

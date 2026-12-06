@@ -204,6 +204,24 @@ const noErrors = (errs) => expect(!errs.length, 'Page errors:\n' + errs.join('\n
     noErrors(s.errs); await s.close();
   });
 
+  /* 11. Page errors to the health report (CN-313 desk-errs): an error on the screen is saved to data/pageerrors (once, a few
+     seconds later) for the Health Check; nothing is shown, and a page with no errors never reads or saves that file */
+  await check('Page errors: an error on the screen is saved to pageerrors, quietly', async () => {
+    const opts = { browser, writable: true };
+    const s = await open(opts);
+    expect(!s.reads.includes('pageerrors'), 'pageerrors was read with no error on the page');
+    await s.page.evaluate(() => setTimeout(() => { throw new Error('Made-up desk error'); }, 0));
+    await s.page.waitForTimeout(17500);
+    const P = s.store.pageerrors;
+    expect(P && Array.isArray(P.items) && P.items.length === 1, 'pageerrors was not saved with one note: ' + JSON.stringify(P));
+    const it = P.items[0];
+    expect(/Made-up desk error/.test(it.msg) && it.by === 'tester@example.org' && it.at, 'the note is missing what happened or who: ' + JSON.stringify(it));
+    expect((opts.puts || []).filter(x => x.name === 'pageerrors').length === 1, 'pageerrors was saved more than once');
+    const shown = await s.page.evaluate(() => document.body.innerText);
+    expect(!/Made-up desk error/.test(shown) && !(await s.page.evaluate(() => { const n = document.getElementById('rl-note'); return n && !n.hidden; })), 'the error showed on the page');
+    await s.close();
+  });
+
   await browser.close();
   const failed = results.filter(r => !r.ok);
   console.log('\n' + (results.length - failed.length) + ' of ' + results.length + ' checks passed.');

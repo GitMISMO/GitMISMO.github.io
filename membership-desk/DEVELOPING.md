@@ -72,7 +72,8 @@ more). Stay inside `membership-desk/` and the two `membership-desk-*` workflows.
 2. Saving it runs **Membership Desk Page Checks** automatically. Try it at the test address with real data.
 3. Make it live with **Actions > Membership Desk: Publish a Version > Run workflow**: leave "test copy" and add a short
    note. It runs the same checks, takes the test-only parts out, writes `index.html`, keeps the version in `releases/`
-   and lists it in `releases/index.json`.
+   and lists it in `releases/index.json`. It saves through the shared `_internal/save-to-main.sh` (the one save queue for this repository's main, CN-317), which
+   keeps trying until the save is in, so it never collides with another job's save; there is no concurrency group.
 4. To roll back, run the same workflow and type an earlier version from `releases/index.json` (for example
    `20261122-1530`). The test copy is reset to match.
 
@@ -99,6 +100,8 @@ same session as any change to one. Add fields; never rename or remove one anothe
 | `contactupdates` | the desk | Member 360 | Contact changes sent from Contact Updates (add someone, change details or roles, someone has left), with who and when. Never deleted: Withdraw only marks one. Member 360 applies each one once (Nov 24, 2026) |
 | `people` (+ `people-0`, `people-1` …) | Member 360, whenever someone who can save has it open (and every 5 minutes) | the desk | Each member's and prospect's current contacts and roles, for the Contact Updates form, and what Member 360 did with each update (In Member 360, or Needs a Look with the reason). Either one file (`companies`, or `companiesPacked`) or, since CN-124, a small `people` that points at pieces (see Rules and Decisions) |
 | `invoices` | the desk | the desk, Member 360 | Invoices added on Payment in Process. Never deleted: Entered by Mistake only marks one |
+| `pageerrors` | the desk page itself, only when an error happens on someone's screen | the desk's Health Check (membership-desk-data) | Errors the page noted (what, where in the page, which page, who, when), 30 days and at most 200 notes (CN-313) |
+| `health-report` | the Health Check in membership-desk-data, every 6 hours | the Failure Watcher | Problems for Jonna in the shared health report shape: page errors in the last 24 hours and any file over 70% of 1 MB (CN-313) |
 | `cases` | the weekly Aptify email (MISMO Cases sheet); administrators can also drop the report on Case Management | the desk | MISMO-only case management numbers and the latest cases. Its date is the Aptify Data Updated date at the foot of the menu |
 
 The desk sends no email of its own.
@@ -174,6 +177,17 @@ The desk sends no email of its own.
 - Own keys (Dec 6, 2026, CN-270): every desk job uses its repository's built-in `GITHUB_TOKEN` with the least it needs
   (Page Checks and the Storage Watch read only; Publish a Version writes `membership-desk/` and starts no other job). None
   uses `NOTICES_TOKEN` or another personal key.
+- Page errors to the health report (Dec 6, 2026, CN-313 desk-errs): a small script right after `back.js` notes every
+  error on the person's screen (`error` and `unhandledrejection`; not "Script error.", browser add-ons, network drops or
+  the hourly limit), at most 20 per open, in `window.__deskErrs`. The sender in the sign-in script (`__deskErrSend`) saves
+  them to `data/pageerrors` 15 seconds after the first, at most 3 saves per open, never from the test copy and never during
+  the hourly limit; a page with no errors never reads or saves that file. It does not go through `__deskKeep` on purpose:
+  it is not the person's own action, so it must never show the `#rl-note` line, and a note that can't save is dropped.
+  Nothing is shown to staff. `tools/health-check.mjs` in **membership-desk-data** (workflow `health-check.yml`, every 6
+  hours at :23, with a Run button, its own built-in key) turns the last 24 hours of notes into `data/health-report.json`,
+  one amber problem per different error (key `page-error-<id>`, the same key and note while it's the same error), plus a
+  red problem for any file over the Storage Watch's line. The Failure Watcher reads that report; one older than 36 hours
+  counts as a problem itself. Browser check 11 makes an error and checks it is saved once and not shown.
 - Plain language and Title Case headings; squared-off buttons and tags, never pills; no big empty spaces.
 - Readable text (Dec 6, 2026, CN-241): the brand's muted text colour `--ink-3` #7794aa is too faint for small text (3.2:1
   on white; 4.5:1 is the minimum), so the desk's light mode uses #547086, the same navy-tinted shade, darker (4.6:1 or more on

@@ -21,6 +21,7 @@ The page itself (`membership-desk/` here) holds no personal data. GitHub keeps e
 | `done` | Who on staff marked each set-up done (name and work email); the member company | Staff | 8 set-ups | Kept with no end date ("archive, never delete": Undo only marks one) |
 | `invoices` | Who on staff added or archived each invoice | Staff | 2 invoices | Kept with no end date (Entered by Mistake only marks one) |
 | `contactupdates` | Contact changes sent to Member 360: the person's name, email, phone, title, roles; who sent it | Member contacts; staff | None sent yet (the file doesn't exist yet) | Kept with no end date (Withdraw only marks one) |
+| `pageerrors` | The work email of the staff member whose screen showed an error (with the error, page and time) | Staff | None yet (written only when an error happens; added Dec 6, 2026, CN-313) | 30 days, at most 200 notes (older ones drop off on the next save) |
 | `square` | Company names and set-up dates only | (none) | 12 companies | Replaced by MISMO Money |
 
 Staff names (`savedBy`, `by`, `byName`) are the record of who did the work, not people MISMO keeps details about.

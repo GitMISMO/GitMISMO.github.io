@@ -8,6 +8,18 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
 <script src="/assets/session.js"></script>
 <script src="/assets/back.js"></script>
+<script>/* Page errors to the health report (CN-313 desk-errs, Jonna, Dec 6, 2026): an error on someone's screen is noted here, and the
+   sign-in script saves the notes to membership-desk/data/pageerrors. The Membership Desk Health Check (membership-desk-data) puts
+   them in data/health-report.json, so the Failure Watcher sees them. Nothing is shown to staff. At most 20 notes per open. */
+(function(){const L=window.__deskErrs=[];
+  const skip=/^Script error\.?$|ResizeObserver loop|Failed to fetch|NetworkError|Load failed|RATE_LIMITED|\b429$|rate limit exceeded|test copy/i;
+  const add=(msg,src,line,col,stack)=>{msg=String(msg==null?"":msg).slice(0,300);src=String(src||"").split(/[?#]/)[0].slice(0,200);
+    if(!msg||L.length>=20||skip.test(msg)||/^(chrome|moz|safari|edge)-extension:/.test(src))return;
+    L.push({at:new Date().toISOString(),msg,src,line:line||0,col:col||0,stack:String(stack||"").split("\n").slice(0,4).join("\n").slice(0,600)});
+    if(typeof window.__deskErrSend==="function")window.__deskErrSend();};
+  window.addEventListener("error",e=>{if(!e||!(e.message||e.error))return;add(e.message||(e.error&&e.error.message),e.filename,e.lineno,e.colno,e.error&&e.error.stack);});
+  window.addEventListener("unhandledrejection",e=>{const r=e&&e.reason;add("Unhandled: "+String((r&&r.message)||r),"",0,0,r&&r.stack);});
+})();</script>
 <style>
 :root{--navy:#0d314c;--sky:#74bfeb;--navy-deep:#06202f;--navy-mid:#14486e;--sky-soft:#a9d8f3;--sky-wash:#e4f2fb;
   --ground:#f1f6fa;--surface:#fff;--surface-2:#f6fafd;--surface-3:#e9f1f8;--sunk:#f6fafd;--border:#d5e2ed;--border-strong:#adc4d6;--rule:#e5eef5;--line:#e5eef5;
@@ -739,6 +751,22 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
       await new Promise(r=>setTimeout(r,3000*(t+1)));}};
   window.__deskGetPeople=getPeople;
   const put=async(p,content,sha)=>fetch(URL(p),{method:"PUT",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok()},body:JSON.stringify({content,sha:sha||undefined})});
+  /* Page errors (CN-313 desk-errs): send what the collector at the top of the page noted to data/pageerrors, 15 seconds after the
+     first, at most 3 saves per open. Never from the test copy, never during GitHub's hourly limit, never shown to staff, and not
+     through __deskKeep, so it never shows the "Your change is kept" line. Keeps 30 days, at most 200 notes. */
+  (function(){let t=0,sends=0,sent=0;
+    window.__deskErrSend=()=>{if(window.DESK_TEST||t||sends>=3)return;t=setTimeout(go,15000);};
+    async function go(){t=0;const L=(window.__deskErrs||[]).slice(sent);if(!L.length||sends>=3)return;
+      if(!tok()||(window.__deskLimited&&window.__deskLimited())){t=setTimeout(go,10*60000);return;}
+      sends++;const me=window.__deskMe(),pg=((document.querySelector(".hq nav button[aria-current]")||{}).textContent||"").trim().slice(0,60);
+      const add=L.map(x=>Object.assign({},x,{page:pg,by:me.email||""}));
+      try{for(let i=0;i<3;i++){const g=await get("pageerrors").catch(e=>{if(/ 404$/.test(String(e&&e.message)))return {data:null,sha:undefined};throw e;});
+        const P=(g.data&&Array.isArray(g.data.items))?g.data:{items:[]},cut=Date.now()-30*864e5;
+        P.items=P.items.filter(x=>Date.parse(x.at)>cut).concat(add).slice(-200);P.writtenAt=new Date().toISOString();P.writtenBy=me.email||"";
+        const r=await put("pageerrors",P,g.sha);if(r.ok){sent+=L.length;break;}if(r.status!==409)break;}}catch(e){console.warn("Page error note not saved",e);}
+      if((window.__deskErrs||[]).length>sent&&sends<3&&!t)t=setTimeout(go,60000);}
+    if((window.__deskErrs||[]).length)window.__deskErrSend();
+  })();
   const slug=v=>String(v||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
   const PRE={members:"m",square:"sq",free:"free",iif:"iif",fix:"fix"},idOf=(k,x)=>x.id||PRE[k]+"-"+(x.cid||slug(x.name));
   /* a set-up built from the application alone, the same shape Member 360 sends (Jonna, Nov 22, 2026) */
@@ -1367,6 +1395,7 @@ notes:["<b>Sent one by mistake?</b> Open it and select Withdraw This Update whil
   ["Do I need the Person ID?","Only if you added a new person record in Aptify for this set-up. Otherwise leave it blank."],
   ["Something's on Your To Do that shouldn't be.","Email Jonna with the company name. Nothing here is deleted; she'll close it out."],
   ["It says my change will save shortly.","Every MISMO app saves through the same shared account, which allows so many saves an hour. When it's used up, the desk keeps your change on the page and saves it on its own when it's ready again, usually within a few minutes. Nothing is lost or undone. Keep the tab open until the line at the bottom goes away."],
+  ["Something on the page went wrong.","If the desk hits an error on your screen, it quietly notes what went wrong, on which page, your email and the time, and a check every 6 hours passes it to Jonna. You don't need to report it, and nothing you entered is in the note. Notes are kept for 30 days."],
   ["I can't sign in.","Use your own MISMO sign-in, the one Jonna set up for you. If it still won't let you in, email Jonna."],
   ["Who can see what I enter?","The MISMO team in Member 360 and MISMO Money, with your name and the time on each set-up. Aptify stays the record."]]}];
 let hcur="start";
