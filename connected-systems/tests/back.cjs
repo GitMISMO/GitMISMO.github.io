@@ -371,11 +371,11 @@ function scoreMap() {
         { id: 'r1', area: 'relay', sys: 'alpha', t: 'A made-up ask for the next request', d: 'Made up.', on: '2026-12-01' },
         { id: 'r2', area: 'aws', sys: 'alpha', t: 'A made-up ask on hold', d: 'Made up.', on: '2026-11-20', later: true },
         { id: 'r3', area: 'relay', sys: 'alpha', t: 'A made-up ask that is done', d: 'Made up.', on: '2026-11-01', done: true, doneOn: '2026-11-10' }] };
-      const rr = [{ id: '1', request: 1, date: 'November 1, 2026', deployed: '2026-11-02', status: 'Deployed by IT, Nov 2, 2026' }, { id: '2', request: 2, date: 'December 5, 2026', deployed: null, status: 'With MBA IT: Monday' }];
+      const rr = [{ id: '1', request: 1, date: 'November 1, 2026', deployed: '2026-11-02', status: 'Deployed by IT, Nov 2, 2026' }, { id: '2', request: 2, date: 'December 5, 2026', deployed: null, status: 'With MBA IT: Monday', file: 'IT-Relay-Request-2.docx' }];
       const { page, errs } = await open(browser, '#relay', { map, rr });
       await page.waitForTimeout(600);
       const r = await page.evaluate(() => [location.hash, !document.getElementById('v-relay').hidden, document.querySelector('#nav [data-hq="relay"]').getAttribute('aria-current'),
-        document.querySelector('#rl-now').textContent.includes('Request 2'), document.querySelector('#rl-next').textContent.includes('A made-up ask for the next request') && document.querySelector('#rl-next h2').textContent === 'Going in Request 3',
+        document.querySelector('#rl-now').textContent.includes('Request 2') && /Download Request 2’s Word Document/.test(document.querySelector('#rl-now .rl-dl').textContent) && /within half an hour of MBA IT deploying Request 2, Request 3/.test(document.querySelector('#rl-next .rl-how').textContent), document.querySelector('#rl-next').textContent.includes('A made-up ask for the next request') && document.querySelector('#rl-next h2').textContent === 'Going in Request 3',
         document.querySelector('#rl-held').textContent.includes('A made-up ask on hold'), document.querySelectorAll('#rl-sent tbody tr').length, document.querySelector('#rl-done').textContent.includes('A made-up ask that is done'),
         [...document.querySelectorAll('#v-safe .wd-row')].some(x => /made-up ask/.test(x.textContent))]);
       expect(JSON.stringify(r) === JSON.stringify(['#relay', true, 'page', true, true, true, 2, true, false]), 'the page shows ' + JSON.stringify(r));

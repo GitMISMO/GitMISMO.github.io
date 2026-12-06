@@ -464,6 +464,8 @@ body.railmini .hq nav .navgrp{display:none}
 .hq nav#nav{flex:1 1 auto}
 .hq nav#nav button.nav-foot{margin-top:auto}
 .gs-list{margin:0;padding:0 0 0 18px;display:grid;gap:6px;font-size:13.5px;color:var(--ink-2)}.gs-list b{color:var(--ink)}
+.rl-dl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0 2px}.rl-dl small{font-size:12.5px;color:var(--ink-3)}
+.rl-how{margin:10px 0 0;font-size:13px;line-height:1.5;color:var(--ink-2)}
 .rl-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:16px}.rl-two>.cs2-card{margin:0}
 @media(max-width:900px){.rl-two{grid-template-columns:1fr}}
 .rl-st{margin:4px 0 0;font-size:13px;line-height:1.45;color:var(--ink-2)}
@@ -845,7 +847,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
 <script>
 (function(){
   'use strict';
-  var BUILD = '20261206-1053';
+  var BUILD = '20261206-1059';
   var RELAY = 'https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws';
   var KEY = 'connected-systems', FILE = '/file/data/systemsmap.json';
   var EDITORS = ['jcritchley@mismo.org', 'jcritchley@mba.org', 'vrios@mismo.org', 'vrios@mba.org'];
@@ -1397,6 +1399,10 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
   /* ---------- Relay and AWS: what MBA IT runs for MISMO, and what has been asked of it (Jonna, Dec 6, 2026:
      "aws relay requests should be it's own tab with information") ---------- */
   var rlDonePage = 0, rlPer = 10;
+  function rrDownload(x, btn){ btn.disabled = true; var was = btn.textContent; btn.textContent = 'Getting It…';
+    window.__S.readBytes('data/relay-requests/' + x.file).then(function(bytes){ var url = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }));
+      var a = document.createElement('a'); a.href = url; a.download = x.file; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(url); }, 4000); btn.textContent = was; },
+      function(e){ if (window.console) console.warn(e); btn.textContent = 'It Didn’t Download. Try Again'; }).then(function(){ btn.disabled = false; }); }
   function nextRR(){ var n = 0; (RRL || []).forEach(function(x){ var r = +x.request; if (r > n) n = r; }); return n ? n + 1 : 0; }
   function rrOpen(x){ return x && !x.notSent && !x.deployed && !/replaced|never sent/i.test(String(x.status || '')); }
   function paintRelay(){
@@ -1424,11 +1430,15 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
     else withIT.forEach(function(x){ var r = el('button', 'wd-row'); r.type = 'button'; var tx = el('div', 'tx');
       tx.appendChild(el('b', null, rrName(x) + (x.title ? ': ' + x.title : ''))); tx.appendChild(el('span', 'cs2-tag you', rrWord(x)));
       tx.appendChild(el('small', null, [x.date ? 'sent ' + x.date : '', x.requestedBy ? 'by ' + x.requestedBy : ''].filter(Boolean).join(' · ')));
-      if (x.status) tx.appendChild(el('p', 'rl-st', x.status)); r.appendChild(tx); r.addEventListener('click', function(){ openRelay(x); }); c1.appendChild(r); });
+      if (x.status) tx.appendChild(el('p', 'rl-st', x.status)); r.appendChild(tx); r.addEventListener('click', function(){ openRelay(x); }); c1.appendChild(r);
+      if (x.file) { var dw = el('div', 'rl-dl'), db = el('button', 'cs2-btn pri', 'Download ' + rrName(x) + '’s Word Document'); db.type = 'button';
+        db.addEventListener('click', function(){ rrDownload(x, db); }); dw.appendChild(db); dw.appendChild(el('small', null, 'Send it to MBA IT (Marlon).')); c1.appendChild(dw); } });
     two.appendChild(c1);
     var c2 = el('section', 'cs2-card'); c2.id = 'rl-next'; var h2 = el('div', 'cs2-ch'); h2.appendChild(el('h2', null, nextRR() ? 'Going in Request ' + nextRR() : 'Waiting for the Next Request')); h2.appendChild(el('em', null, String(open.length))); c2.appendChild(h2);
     if (!open.length) c2.appendChild(el('p', 'cs2-calm', 'Nothing new is waiting to go to MBA IT.'));
-    else { var l2 = el('div', 'wd-list'); open.forEach(function(it){ l2.appendChild(row(it, 'Next Request')); }); c2.appendChild(l2); }
+    else { var l2 = el('div', 'wd-list'); open.forEach(function(it){ l2.appendChild(row(it, 'Next Request')); }); c2.appendChild(l2);
+      c2.appendChild(el('p', 'rl-how', withIT.length ? 'Made for you automatically: within half an hour of MBA IT deploying ' + rrName(withIT[0]) + ', ' + (nextRR() ? 'Request ' + nextRR() : 'the next request') + ' and its Word document appear under With MBA IT Now, ready to download and send. Needs You tells you too.'
+        : 'Made for you automatically by the relay job; its Word document then appears under With MBA IT Now, ready to download and send.')); }
     two.appendChild(c2); v.appendChild(two);
     /* (b) on hold */
     if (held.length) { var c3 = el('section', 'cs2-card'); c3.id = 'rl-held'; var h3 = el('div', 'cs2-ch'); h3.appendChild(el('h2', null, 'On Hold')); h3.appendChild(el('small', null, 'Asked for, and held until you say go.')); c3.appendChild(h3);
