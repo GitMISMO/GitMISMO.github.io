@@ -65,7 +65,11 @@ async function open(browser, hash, opts) {
       if (relay.calls <= (opts.limit || 0)) return r.fulfill({ status: 429, contentType: 'application/json',
         body: JSON.stringify({ error: 'RATE_LIMITED', message: 'API rate limit exceeded', resetAt: new Date(relay.t0 + (opts.resetMs || 4000)).toISOString() }) });
       if (u.includes('relay-requests') && /\.docx/.test(u)) return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: fs.readFileSync(process.env.CS_DOCX || path.join(__dirname, 'fixtures', 'made-up-request.docx')).toString('base64') }) });
+      /* CN-326: the part files (csnotices, csfailures, cstodos); not there (404) unless a test gives them in opts.parts */
+      const pm = u.match(/data\/(csnotices|csfailures|cstodos)\.json/);
+      if (pm) { relay.parts = (relay.parts || 0) + 1; const pj = (opts.parts || {})[pm[1]]; return pj ? r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: Buffer.from(JSON.stringify(pj)).toString('base64') }) }) : r.fulfill({ status: 404, contentType: 'application/json', body: '{"error":"NOT_FOUND"}' }); }
       if (u.includes('relay-requests')) { relay.rr = (relay.rr || 0) + 1; return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: Buffer.from(JSON.stringify({ requests: opts.rr || [] })).toString('base64') }) }); }
+      relay.map = (relay.map || 0) + 1;
       return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: Buffer.from(JSON.stringify(opts.map || MAP)).toString('base64') }) });
     }
     if (u.startsWith('http://cs.test')) return r.fulfill({ status: 404, body: '' });
@@ -524,7 +528,7 @@ function scoreMap() {
       expect(/few minutes/.test(say) && /on its own/.test(say) && !/GitHub|relay|limit|HTTP/i.test(say), 'no calm waiting line: ' + say);
       expect(relay.calls === 1, 'it read the relay ' + relay.calls + ' times during the pause');
       await page.waitForSelector('html[data-cs-ready]', { timeout: 15000 });
-      expect(relay.calls === 2, 'expected one read after the pause, saw ' + (relay.calls - 1));
+      expect(relay.map === 1 && relay.calls === 2 + (relay.parts || 0), 'expected one map read after the pause, saw ' + relay.map);
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
     });
@@ -532,7 +536,18 @@ function scoreMap() {
       const { page, errs, relay } = await open(browser);
       await page.evaluate(() => { window.dispatchEvent(new Event('focus')); document.dispatchEvent(new Event('visibilitychange')); });
       await page.waitForTimeout(1500);
-      expect(relay.calls === 1, 'it read the relay ' + relay.calls + ' times');
+      expect(relay.map === 1 && (relay.parts || 0) <= 3, 'it read the map ' + relay.map + ' times and the part files ' + relay.parts + ' times');
+      expect(!errs.length, 'page errors: ' + errs.join(' | '));
+      await page.close();
+    });
+    await check('Reads notices, failures and todos from their own files when live, else from systemsmap.json (CN-326)', async () => {
+      const wf = { docs: { current: { failures: [{ at: '2026-12-05T18:00:00Z', failed: '2026-12-05T17:46:00Z', system: 'S', repo: 'GitMISMO/x', workflow: 'From Its Own File', url: '', times: 1, wf: 'GitMISMO/x|From Its Own File|main', outcome: 'Needs Jonna', cause: 'c', done: 'd', forJonna: 'f', link: '' }], at: '2026-12-05T18:00:00Z', by: 'Failure Watcher' } } };
+      const seed = { docs: { current: { notices: [{ n: 'CN-999', what: 'seed only' }], at: '2026-12-05T18:00:00Z', by: 'Team HQ', seed: true } } };
+      const { page, errs, relay } = await open(browser, '', { parts: { csfailures: wf, csnotices: seed } });
+      const got = await page.evaluate(() => { const c = window.__cs && window.__cs.data ? window.__cs.data() : null; return c ? { f: (c.failures || []).map(x => x.workflow), n: (c.notices || []).length } : null; });
+      expect(got && got.f.length === 1 && got.f[0] === 'From Its Own File', 'failures did not come from csfailures.json: ' + JSON.stringify(got && got.f));
+      expect(got && got.n === (MAP.docs.current.notices || []).length, 'a seed csnotices.json replaced the notices');
+      expect(relay.parts === 3 && relay.map === 1, 'expected the map once and each part file once, saw ' + relay.map + ' and ' + relay.parts);
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
     });

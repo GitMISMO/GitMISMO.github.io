@@ -60,7 +60,10 @@ const W = fs.readFileSync(new URL('../../.github/workflows/connected-systems-che
 /:root\{[^}]*--ink-3:#547086;[^}]*--warn:#8a5c10;/.test(s) && (s.match(/--ink-3:#8aaac0;--link:#74bfeb;/g) || []).length === 2 && !/--ink-3:#7794aa/.test(s)
   && /axe\.run\(document, \{ runOnly: \{ type: 'tag', values: \['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'\] \} \}\)/.test(T) && /for \(const theme of \['light', 'dark'\]\)/.test(T) && /axe-core@\d/.test(W)
   ? ok('readable muted text and links in both themes; the browser checks run an accessibility scan in light and dark (CN-244)') : no('The muted text must stay readable and the browser checks must keep their accessibility scan (CN-244).');
-/var CEIL = 716800, SIZES = \{\};/.test(s) && /SIZES\['data\/systemsmap\.json'\] = bytes\.length;/.test(s) && /over 70% of the save relay’s 1 MB limit \(716,800 bytes\)/.test(s)
+/var CEIL = 716800, SIZES = \{\};/.test(s) && /SIZES\[path\] = bytes\.length;/.test(s) && /over 70% of the save relay’s 1 MB limit \(716,800 bytes\)/.test(s)
   && /const SHIFT = process\.env\.CS_NOW/.test(T) && /page\.addInitScript\(shiftClock, SHIFT\)/.test(T) && /Storage watch \(CN-271\)/.test(T)
   ? ok('storage watch: a file near the relay’s 1 MB shows on System Health; the browser checks can run on any date with CS_NOW (CN-271)') : no('The storage watch on System Health and the date-proof clock in the browser checks must stay (CN-271).');
+/* CN-326 (Dec 6, 2026): one writer per shared file; notices, failures and todos from their own files when live (no seed), else systemsmap.json */
+/var PARTS = \[\['notices', 'data\/csnotices\.json'\], \['failures', 'data\/csfailures\.json'\], \['todos', 'data\/cstodos\.json'\]\]/.test(s) && /Array\.isArray\(c\[part\]\) && !j\.seed && !d\.seed && !c\.seed/.test(s) && /return read\(FILE\.replace\('\/file\/', ''\)\)\.then\(withParts\)/.test(s) && /Reads notices, failures and todos from their own files/.test(T)
+  ? ok('reads notices, failures and todos from csnotices, csfailures and cstodos when live, falling back to systemsmap.json (CN-326)') : no('Notices, failures and todos must come from their own files when live, with systemsmap.json as the fallback (CN-326).');
 console.log(bad ? bad + ' problem(s).' : 'No problems.'); process.exit(bad ? 1 : 0);

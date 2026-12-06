@@ -36,6 +36,8 @@ Vanessa (and any Team HQ admin) see **Edit in Team HQ**, which opens
   `data/systemsmap.json` in GitMISMO/team-hq-data (records `current` and `requests`). Read with
   `GET <relay>/connected-systems/file/data/systemsmap.json` (reply `{content: base64}`), once on opening, then every
   15 minutes while the tab shows (see GitHub's Hourly Limit below).
+- **The part files (CN-326, Dec 6, 2026):** notices, failures and todos each also have their own file, `data/csnotices.json`,
+  `data/csfailures.json` and `data/cstodos.json` (see One Writer per Shared File below).
 - **The copy:** GitMISMO/mismo-connections `.github/workflows/connected-systems-copy.yml` (Connected Systems Copy),
   every 10 minutes: copies team-hq-data data/systemsmap.json to connected-systems-data when it changed. Uses that
   repository's NOTICES_TOKEN. Since CN-181 it also brings team-hq-data `data/relay-requests/` (the relay requests'
@@ -133,7 +135,7 @@ name ("Pretend Relay, Live") leaves out its visible "used by every app" line, an
 `#csw ol.cs-sbs` (`TEAM_HQ` in `tests/back.cjs`); CN-245 asks Team HQ to fix them. Remove the entries once that is live.
 `check.mjs` checks the colors and that the scan is still there, in both themes, with axe-core in the workflow.
 
-## Page Errors and the Health Report (CN-244 csys-errs, Dec 6, 2026: waiting on Jonna)
+## Page Errors and the Health Report (CN-244 csys-errs, Dec 6, 2026: approved, waiting on CN-298)
 
 To Rock Solid item csys-errs asks for errors on people's screens to go into the system's health report
 (`data/health-report.json` in connected-systems-data) so the Failure Watcher sees them. Not built: the page has no way to
@@ -143,6 +145,32 @@ Connected Systems (MBA staff included). Doing it needs Jonna to decide whether t
 (a writable `data/health-report.json` on its key, or a separate write-only key), which is a key permission change made by
 Forms and shared pages. Until then a page error goes to the browser console only, and the browser checks fail on any
 page error in the made-up runs.
+
+Jonna said yes on Dec 6, 2026 (CN-299): the page may write that one file. It is built once Forms and shared pages
+finishes CN-298 (the key may write `data/health-report.json` only) and says the exact path; until then nothing changes
+here and `check.mjs` still fails on any save.
+
+## One Writer per Shared File (CN-294, CN-326, Dec 6, 2026)
+
+Approved by Jonna (CN-295, CN-326). Team HQ split the parts of its record that other jobs write into their own files in
+team-hq-data, each `{"docs":{"current":{"<part>":[...],"at":"<ISO time>","by":"<writer>"}}}`: `data/csnotices.json`
+(notices; the Change Notices job), `data/csfailures.json` (failures, newest 100; the Failure Watcher) and
+`data/cstodos.json` (todos; the Safety Worker, plus Jonna's tick in Team HQ). Each starts as a copy marked `"seed": true`
+until its writer saves it. mismo-connections' Connected Systems Copy brings them into connected-systems-data next to
+systemsmap.json (asked for in CN-327).
+
+- `readMap()` reads systemsmap.json, then `withParts()` reads the three files (`PARTS`) with the same `read(path)`, in
+  parallel, once per refresh. `partLive()` uses a file only when `docs.current[part]` is a list and no `seed` is set (at the
+  top, on docs or on current); it then replaces that part of `current`, so Team HQ's drawing and every section see the
+  same lists. Otherwise the part in systemsmap.json stays. A part file that answers 404 (not copied yet) is not asked for
+  again for 6 hours; any other failure just keeps the fallback. Only the map read can ask the person to sign in again.
+- Reads: the map once, then up to three small part reads, every 15 minutes (CN-117 still holds: nothing more on focus or
+  showing the tab; a 429 pauses all of them). The tests count map reads and part reads separately.
+- From Dec 20, 2026 Team HQ's saves leave out any part whose own file is live, so these reads must stay.
+- Nothing here saves: Connected Systems writes none of these files (CN-295 part 2: its only save will be the health report,
+  CN-299, once CN-298 allows it).
+- `check.mjs` checks `PARTS`, the seed rule and `readMap()`; `tests/back.cjs` checks a live csfailures.json replaces the
+  failures, a seed csnotices.json does not, and each file is read once per open.
 
 ## GitHub's Hourly Limit (CN-117, Nov 29, 2026)
 

@@ -825,7 +825,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
       <h2>On a Phone</h2>
       <p>The sections are in the bar along the bottom: Map, At a Glance, Systems, Work and Safety, with History, Help, Search and Dark Mode under More. The scorecard scrolls sideways inside its box, with the system names kept in view. Turn your phone sideways on the Full Map and the whole System Map opens full screen: pinch to zoom, drag to move around, and double-tap to zoom in or out. Tap a box and its lines light up across the whole map, with its name in a bar along the bottom; Details there opens its full story beside the map, and × lets go. Fit shows the whole map again, Key shows what the lines mean, and Back returns to the page. Turn the phone upright to leave the full-screen map, or choose Full Screen on the Map to open it upright.</p>
       <h2>How Current It Is</h2>
-      <p>Connected Systems is kept in Team HQ. This page picks up every change within about 25 minutes: it is brought over from Team HQ every 10 minutes, and an open page looks for a new copy every 15 minutes (and once when you come back to its tab). Every section reads the same copy; nothing on this page saves. The date at the foot of the menu (As Of) is the date of the latest map.</p>
+      <p>Connected Systems is kept in Team HQ. This page picks up every change within about 25 minutes: it is brought over from Team HQ every 10 minutes, and an open page looks for a new copy every 15 minutes (and once when you come back to its tab). Every section reads the same copy; nothing on this page saves. Since Dec 6, 2026 the Change Notices, the Failure Log and To Rock Solid each have their own file in Team HQ’s storage, kept by the one job that writes it (the Change Notices job, the Failure Watcher and the Safety Worker), so two saves never collide; this page reads each one once its job has saved it and otherwise uses the same list in the map. The date at the foot of the menu (As Of) is the date of the latest map.</p>
       <h2>Getting Access</h2>
       <p>Access is its own item in People &amp; Access (Connected Systems). Everyone with Team HQ has it too, at the same level as their Team HQ access; anyone given Connected Systems on its own keeps it. Ask Jonna Critchley. Having it doesn’t give access to Team HQ or anything else. Jonna and Vanessa see Edit in Team HQ at the top right.</p>
       <h2>Search</h2>
@@ -854,7 +854,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
 <script>
 (function(){
   'use strict';
-  var BUILD = '20261206-1300';
+  var BUILD = '20261206-1405';
   var RELAY = 'https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws';
   var KEY = 'connected-systems', FILE = '/file/data/systemsmap.json';
   /* Storage watch (CN-271, Dec 6, 2026): the size of each file read from connected-systems-data. One over 70% of the save
@@ -903,13 +903,26 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
   function waitSay(){ return 'The map is taking a few minutes to open. It will open on its own at ' +
     new Date(RL_UNTIL).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + '; there is nothing you need to do.'; }
 
-  /* ---------- the data: one file, read only ---------- */
-  function read(){
+  /* ---------- the data: read only ----------
+     One writer per shared file (CN-294, CN-326, Dec 6, 2026): notices, failures and To Rock Solid (todos) have their own
+     files in team-hq-data, and the copy job brings them here. After the map, each is read once per refresh and used only
+     when it has its part and no "seed"; otherwise the same part in systemsmap.json stays. A part file that isn't there yet
+     (404) is not asked for again for 6 hours. From Dec 20, 2026 the parts leave systemsmap.json. */
+  var PARTS = [['notices', 'data/csnotices.json'], ['failures', 'data/csfailures.json'], ['todos', 'data/cstodos.json']], GONE = {};
+  function partLive(j, part){ var d = j && j.docs, c = d && d.current; return !!(c && Array.isArray(c[part]) && !j.seed && !d.seed && !c.seed); }
+  function withParts(data){
+    var cur = data && data.docs && data.docs.current; if (!cur) return data;
+    return Promise.all(PARTS.map(function(p){
+      if (GONE[p[1]] && Date.now() - GONE[p[1]] < 6 * 3600000) return null;
+      return read(p[1]).then(function(j){ if (j === null) GONE[p[1]] = Date.now(); else delete GONE[p[1]]; if (partLive(j, p[0])) cur[p[0]] = j.docs.current[p[0]]; }, function(){});
+    })).then(function(){ return data; });
+  }
+  function readMap(){ lastRead = Date.now(); return read(FILE.replace('/file/', '')).then(withParts); }
+  function read(path){
     if (Date.now() < RL_UNTIL) return Promise.reject(rlError());
-    var rs = window.ResourcesSession, t = rs && rs.token();
-    lastRead = Date.now();
-    return fetch(RELAY + '/' + KEY + FILE, { headers: { Authorization: 'Bearer ' + t }, cache: 'no-store' }).then(function(r){
-      if (r.status === 401) { rs.signIn({ reason: 'expired', toolName: 'Connected Systems', gated: true }); throw new Error('signed out'); }
+    var rs = window.ResourcesSession, t = rs && rs.token(), main = '/file/' + path === FILE;
+    return fetch(RELAY + '/' + KEY + '/file/' + path, { headers: { Authorization: 'Bearer ' + t }, cache: 'no-store' }).then(function(r){
+      if (r.status === 401) { if (main) rs.signIn({ reason: 'expired', toolName: 'Connected Systems', gated: true }); throw new Error('signed out'); }
       if (r.status === 404) return null;
       if (r.ok) return r.json();
       return r.text().then(function(x){ return x; }, function(){ return ''; }).then(function(x){
@@ -919,13 +932,13 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
         if (!b || !b.content) return null;
         var bin = atob(String(b.content).replace(/\s/g, '')), bytes = new Uint8Array(bin.length);
         for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        SIZES['data/systemsmap.json'] = bytes.length;
+        SIZES[path] = bytes.length;
         return JSON.parse(new TextDecoder('utf-8').decode(bytes)); });
   }
   function snap(data){ var d = (data && data.docs) || {}; return { docs: Object.keys(d).map(function(id){ return { id: id, data: function(){ return d[id]; } }; }) }; }
   function longDate(iso){ if(!iso) return ''; var p = String(iso).split('-'); var d = new Date(+p[0], +p[1]-1, +p[2]); return isNaN(d) ? iso : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
   function refresh(){
-    return read().then(function(data){
+    return readMap().then(function(data){
       var sig = JSON.stringify(data && data.docs); if (sig === last) return; last = sig; lastData = data;
       var cur = data && data.docs && data.docs.current;
       if (cur && cur.asOf) { document.getElementById('rail-upd-t').textContent = longDate(cur.asOf); document.getElementById('rail-upd').hidden = false; }
@@ -2230,7 +2243,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
       close: function(){ press('.cs-panel .cs-krow .cs-all, .cs-panel .cs-ph > button.x'); } });
     MismoBack.layer({ isOpen: function(){ return !xr.hidden; }, close: closeRail });
   }
-  window.__cs = { show: show, page: function(){ return page; }, isFull: function(){ return page === 'map'; }, sel: function(){ return SEL; } };
+  window.__cs = { show: show, page: function(){ return page; }, isFull: function(){ return page === 'map'; }, sel: function(){ return SEL; }, data: function(){ return lastData && lastData.docs && lastData.docs.current; } };
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', boot) : boot();
 })();
 </script>

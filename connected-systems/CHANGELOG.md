@@ -1,5 +1,6 @@
 # Connected Systems: Changes
 
+- **Dec 6, 2026** — One writer per shared file (CN-295, CN-326): the Change Notices, the Failure Log and To Rock Solid are read from their own files (each kept by the one job that writes it) as soon as that job has saved them, and from the map until then, so nothing goes missing when they leave the map on Dec 20. Help says so.
 - **Dec 6, 2026** — A file near the save relay's 1 MB limit is seen early (CN-271): when the map file this page reads is over 70% of 1 MB, Connected Systems turns amber on At a Glance's System Health (red over 90%), naming the file and its size, and a daily Storage Watch job in its storage fails with the same message so the Failure Watcher picks it up. The automatic tests no longer depend on today's date. Help says so.
 - **Dec 6, 2026** — Relay and AWS: View It shows a relay request's Word document right in the page (widened right rail), next to Download. Every sent request's panel has it too.
 - **Dec 6, 2026** — Relay and AWS: the request with MBA IT has its own Download button for its Word document, and Going in Request 15 says the next request is made automatically within half an hour of IT deploying the one before.
