@@ -51,6 +51,7 @@ async function open(browser, hash, opts) {
       /* opts.limit: answer the first N reads with GitHub's hourly limit (CN-117), resetting opts.resetMs from now */
       if (relay.calls <= (opts.limit || 0)) return r.fulfill({ status: 429, contentType: 'application/json',
         body: JSON.stringify({ error: 'RATE_LIMITED', message: 'API rate limit exceeded', resetAt: new Date(relay.t0 + (opts.resetMs || 4000)).toISOString() }) });
+      if (u.includes('relay-requests') && /\.docx/.test(u)) return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: fs.readFileSync(process.env.CS_DOCX || path.join(__dirname, 'fixtures', 'made-up-request.docx')).toString('base64') }) });
       if (u.includes('relay-requests')) { relay.rr = (relay.rr || 0) + 1; return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: Buffer.from(JSON.stringify({ requests: opts.rr || [] })).toString('base64') }) }); }
       return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: Buffer.from(JSON.stringify(opts.map || MAP)).toString('base64') }) });
     }
@@ -379,6 +380,10 @@ function scoreMap() {
         document.querySelector('#rl-held').textContent.includes('A made-up ask on hold'), document.querySelectorAll('#rl-sent tbody tr').length, document.querySelector('#rl-done').textContent.includes('A made-up ask that is done'),
         [...document.querySelectorAll('#v-safe .wd-row')].some(x => /made-up ask/.test(x.textContent))]);
       expect(JSON.stringify(r) === JSON.stringify(['#relay', true, 'page', true, true, true, 2, true, false]), 'the page shows ' + JSON.stringify(r));
+      await page.click('#rl-now .rl-dl .cs2-btn:not(.pri)'); await page.waitForTimeout(800);
+      const dx = await page.evaluate(() => { const pg = document.querySelector('#xr-b .dx-page'); return pg && [pg.querySelector('.dx-p').textContent, !!pg.querySelector('.dx-code'), pg.querySelectorAll('ol li').length, !!pg.querySelector('a[href="https://example.com/made-up"]'), pg.querySelectorAll('table td').length]; });
+      expect(JSON.stringify(dx) === JSON.stringify(['A Made-Up Request', true, 2, true, 2]), 'View It shows ' + JSON.stringify(dx));
+      await page.click('#xr-x'); await page.waitForTimeout(200);
       await page.click('#rl-next .wd-row'); await page.waitForTimeout(300);
       expect(/A made-up ask for the next request/.test(await page.evaluate(() => document.getElementById('xr-h').textContent)), 'the ask does not open in the right rail');
       expect(!errs.length, 'page errors: ' + errs.join(' | ')); await page.close();

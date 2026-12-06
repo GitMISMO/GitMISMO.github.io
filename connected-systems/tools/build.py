@@ -430,6 +430,13 @@ body.railmini .hq nav .navgrp{display:none}
 .hq nav#nav{flex:1 1 auto}
 .hq nav#nav button.nav-foot{margin-top:auto}
 .gs-list{margin:0;padding:0 0 0 18px;display:grid;gap:6px;font-size:13.5px;color:var(--ink-2)}.gs-list b{color:var(--ink)}
+.dx-wrap{margin-top:12px}
+.dx-page{background:#fff;color:#1d2b3a;border:1px solid var(--border);border-radius:4px;padding:34px 40px;font-family:Calibri,'Segoe UI',Arial,sans-serif;font-size:10.5pt;line-height:1.45;box-shadow:0 6px 18px -12px rgba(13,49,76,.35);overflow-wrap:anywhere}
+.dx-p{margin:0 0 7px}.dx-p.dx-gap{min-height:6px}.dx-code{font-family:Consolas,'Courier New',monospace;font-size:9pt}
+.dx-page p.dx-p:has(> .dx-code:only-child){padding:1px 10px}
+.dx-l{margin:0 0 8px;padding-left:22px}.dx-l li{margin:0 0 4px}
+.dx-t{width:100%;border-collapse:collapse;margin:4px 0 12px}.dx-t td{border:1px solid #d5d9e2;padding:6px 9px;vertical-align:top}.dx-t td.dx-nob{border-color:transparent}.dx-t td .dx-p:last-child{margin-bottom:0}
+.dx-img{max-width:100%;height:auto;vertical-align:middle}.dx-page a{color:#1f5fbf}
 .rl-dl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0 2px}.rl-dl small{font-size:12.5px;color:var(--ink-3)}
 .rl-how{margin:10px 0 0;font-size:13px;line-height:1.5;color:var(--ink-2)}
 .rl-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:16px}.rl-two>.cs2-card{margin:0}
@@ -1203,7 +1210,8 @@ __DEFS__
             window.__S.readBytes('data/relay-requests/' + x.file).then(function(bytes){ var url = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }));
               var a = document.createElement('a'); a.href = url; a.download = x.file; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(url); }, 4000); dl.textContent = was; },
               function(e){ if (window.console) console.warn(e); dl.textContent = 'It Didn’t Download. Try Again'; }).then(function(){ dl.disabled = false; }); });
-          w.appendChild(dl); w.appendChild(el('small', 'sy-note', ' ' + x.file)); b.appendChild(w); } }
+          var vw = el('button', 'cs2-btn', 'View the Word Document'); vw.type = 'button'; vw.addEventListener('click', function(){ rrView(x); });
+          w.appendChild(vw); w.appendChild(dl); w.appendChild(el('small', 'sy-note', ' ' + x.file)); b.appendChild(w); } }
       acts(b, sysActs('relay')); });
   }
   function openJob(j, cad){
@@ -1336,6 +1344,94 @@ __DEFS__
   /* ---------- Relay and AWS: what MBA IT runs for MISMO, and what has been asked of it (Jonna, Dec 6, 2026:
      "aws relay requests should be it's own tab with information") ---------- */
   var rlDonePage = 0, rlPer = 10;
+  /* View a relay request's Word document in the page (Jonna, Dec 6, 2026: "not only the download but view ability"):
+     the .docx is unzipped here (the browser's own deflate) and its paragraphs, runs, lists, tables, links and pictures are
+     drawn as a page. Nothing is sent anywhere; the file is the same one Download gives. */
+  function dxUnzip(buf){
+    var u8 = new Uint8Array(buf), dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), e = -1, td = new TextDecoder('utf-8'), F = {};
+    for (var i = u8.length - 22; i >= Math.max(0, u8.length - 66000); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+    if (e < 0) throw new Error('not a Word document');
+    var n = dv.getUint16(e + 10, true), q = dv.getUint32(e + 16, true);
+    for (var k = 0; k < n && dv.getUint32(q, true) === 0x02014b50; k++) {
+      var m = dv.getUint16(q + 10, true), cs = dv.getUint32(q + 20, true), nl = dv.getUint16(q + 28, true), xl = dv.getUint16(q + 30, true), cl = dv.getUint16(q + 32, true), lh = dv.getUint32(q + 42, true);
+      var name = td.decode(u8.subarray(q + 46, q + 46 + nl)), st = lh + 30 + dv.getUint16(lh + 26, true) + dv.getUint16(lh + 28, true);
+      F[name] = { m: m, d: u8.subarray(st, st + cs) }; q += 46 + nl + xl + cl; }
+    return function(name){ var f = F[name]; if (!f) return Promise.resolve(null);
+      if (f.m === 0) return Promise.resolve(f.d);
+      return new Response(new Blob([f.d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer().then(function(b){ return new Uint8Array(b); }); };
+  }
+  function dxRender(buf){
+    var get = dxUnzip(buf), td = new TextDecoder('utf-8'), W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main', R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+    var xml = function(u){ return u ? new DOMParser().parseFromString(td.decode(u), 'application/xml') : null; };
+    var kids = function(n, ln){ return [].filter.call(n.childNodes, function(c){ return c.nodeType === 1 && (!ln || c.localName === ln); }); };
+    var one = function(n, ln){ return n ? kids(n, ln)[0] || null : null; };
+    var av = function(n, a){ return n ? (n.getAttributeNS(W, a) || n.getAttribute('w:' + a) || '') : ''; };
+    return Promise.all([get('word/document.xml'), get('word/_rels/document.xml.rels'), get('word/numbering.xml')]).then(function(x){
+      var doc = xml(x[0]), rels = {}, fmt = {}, media = {};
+      if (!doc) throw new Error('no document in it');
+      var rx = xml(x[1]); if (rx) [].forEach.call(rx.getElementsByTagName('Relationship'), function(r){ rels[r.getAttribute('Id')] = { t: r.getAttribute('Target'), ext: r.getAttribute('TargetMode') === 'External' }; });
+      var nx = xml(x[2]); if (nx) { var ab = {};
+        [].forEach.call(nx.getElementsByTagNameNS(W, 'abstractNum'), function(a){ ab[av(a, 'abstractNumId')] = kids(a, 'lvl').map(function(l){ return av(one(l, 'numFmt'), 'val'); }); });
+        [].forEach.call(nx.getElementsByTagNameNS(W, 'num'), function(nm){ fmt[av(nm, 'numId')] = ab[av(one(nm, 'abstractNumId'), 'val')] || []; }); }
+      var pics = [].map.call(doc.getElementsByTagNameNS('*', 'blip'), function(b){ return b.getAttributeNS(R, 'embed') || b.getAttribute('r:embed'); }).filter(Boolean);
+      return Promise.all(pics.map(function(id){ var r = rels[id]; return r ? get('word/' + r.t.replace(/^\/?word\//, '')).then(function(u){ if (u) media[id] = URL.createObjectURL(new Blob([u], { type: /\.jpe?g$/i.test(r.t) ? 'image/jpeg' : 'image/png' })); }) : null; }))
+        .then(function(){ return { doc: doc, rels: rels, fmt: fmt, media: media }; });
+    }).then(function(D){
+      var page = el('div', 'dx-page');
+      var run = function(r, into){ var pr = one(r, 'rPr'), sp = el('span');
+        if (pr) { if (one(pr, 'b') && av(one(pr, 'b'), 'val') !== '0') sp.style.fontWeight = '700'; if (one(pr, 'i')) sp.style.fontStyle = 'italic';
+          if (one(pr, 'u') && av(one(pr, 'u'), 'val') !== 'none') sp.style.textDecoration = 'underline';
+          var c = av(one(pr, 'color'), 'val'); if (c && c !== 'auto') sp.style.color = '#' + c;
+          var z = av(one(pr, 'sz'), 'val'); if (z) sp.style.fontSize = (+z / 2) + 'pt';
+          if (/consolas|courier|mono/i.test(av(one(pr, 'rFonts'), 'ascii'))) sp.className = 'dx-code'; }
+        kids(r).forEach(function(c){ var ln = c.localName;
+          if (ln === 't') sp.appendChild(document.createTextNode(c.textContent));
+          else if (ln === 'tab') sp.appendChild(document.createTextNode(' '));
+          else if (ln === 'br') sp.appendChild(el('br'));
+          else if (ln === 'drawing') { var b = c.getElementsByTagNameNS('*', 'blip')[0], id = b && (b.getAttributeNS(R, 'embed') || b.getAttribute('r:embed')), ext = c.getElementsByTagNameNS('*', 'extent')[0];
+            if (id && D.media[id]) { var im = el('img', 'dx-img'); im.src = D.media[id]; im.alt = ''; if (ext) im.style.width = Math.round(+ext.getAttribute('cx') / 9525) + 'px'; sp.appendChild(im); } } });
+        into.appendChild(sp); };
+      var inline = function(p, into){ kids(p).forEach(function(c){ var ln = c.localName;
+        if (ln === 'r') run(c, into);
+        else if (ln === 'hyperlink') { var r = D.rels[c.getAttributeNS(R, 'id') || c.getAttribute('r:id')], a = el('a');
+          if (r && r.ext && /^https?:/i.test(r.t)) { a.href = r.t; a.target = '_blank'; a.rel = 'noopener noreferrer'; } kids(c, 'r').forEach(function(rr){ run(rr, a); }); into.appendChild(a); }
+        else if (ln === 'fldSimple' || ln === 'smartTag' || ln === 'ins') inline(c, into); }); };
+      var para = function(p){ var pp = one(p, 'pPr'), d = el('p', 'dx-p');
+        if (pp) { var sh = av(one(pp, 'shd'), 'fill'); if (sh && sh !== 'auto') d.style.background = '#' + sh;
+          var jc = av(one(pp, 'jc'), 'val'); if (jc === 'center' || jc === 'right') d.style.textAlign = jc; else if (jc === 'both') d.style.textAlign = 'justify';
+          var bd = one(one(pp, 'pBdr'), 'bottom'); if (bd && av(bd, 'val') !== 'none') d.style.borderBottom = '2px solid #' + (av(bd, 'color') && av(bd, 'color') !== 'auto' ? av(bd, 'color') : '0D314C');
+          var ind = av(one(pp, 'ind'), 'left'); if (ind && !one(pp, 'numPr')) d.style.paddingLeft = Math.round(+ind / 15) + 'px'; }
+        inline(p, d); if (!d.textContent && !d.querySelector('img')) d.classList.add('dx-gap'); return d; };
+      var block = function(parent, into){ var list = null, lkey = '';
+        kids(parent).forEach(function(c){
+          if (c.localName === 'p') { var np = one(one(c, 'pPr'), 'numPr');
+            if (np) { var id = av(one(np, 'numId'), 'val'), lv = +av(one(np, 'ilvl'), 'val') || 0, f = (D.fmt[id] || [])[lv] || 'bullet', key = id + '|' + lv;
+              if (!list || lkey !== key) { list = el(f === 'bullet' ? 'ul' : 'ol', 'dx-l'); list.style.marginLeft = (lv * 22) + 'px'; lkey = key; into.appendChild(list); }
+              var li = el('li'); inline(c, li); list.appendChild(li); return; }
+            list = null; into.appendChild(para(c)); }
+          else if (c.localName === 'tbl') { list = null; var t = el('table', 'dx-t');
+            kids(c, 'tr').forEach(function(tr){ var row = el('tr');
+              kids(tr, 'tc').forEach(function(tc){ var cp = one(tc, 'tcPr'), cell = el('td');
+                if (cp) { var f2 = av(one(cp, 'shd'), 'fill'); if (f2 && f2 !== 'auto') cell.style.background = '#' + f2;
+                  var gs = av(one(cp, 'gridSpan'), 'val'); if (gs) cell.colSpan = +gs;
+                  var tb = one(cp, 'tcBorders'); if (tb && kids(tb).every(function(b){ return av(b, 'val') === 'none' || av(b, 'val') === 'nil'; })) cell.classList.add('dx-nob');
+                  var va = av(one(cp, 'vAlign'), 'val'); if (va) cell.style.verticalAlign = va === 'center' ? 'middle' : va; }
+                block(tc, cell); row.appendChild(cell); });
+              t.appendChild(row); });
+            into.appendChild(t); }
+          else if (c.localName === 'sdt') block(one(c, 'sdtContent') || c, into); }); };
+      block(one(D.doc.documentElement, 'body'), page);
+      return page; });
+  }
+  function rrView(x){
+    if (!document.documentElement.classList.contains('rail-wide')) rwSet(true);
+    openRail('Relay Request · Word Document', rrName(x) + (x.title ? ': ' + x.title : ''), function(b){
+      var w = el('div', 'xr-acts'), dl = el('button', 'cs2-btn pri', 'Download It'); dl.type = 'button'; dl.addEventListener('click', function(){ rrDownload(x, dl); }); w.appendChild(dl);
+      w.appendChild(el('small', 'sy-note', ' ' + x.file)); b.appendChild(w);
+      var hold = el('div', 'dx-wrap'); hold.appendChild(el('p', 'cs2-calm', 'Opening the document…')); b.appendChild(hold);
+      window.__S.readBytes('data/relay-requests/' + x.file).then(dxRender).then(function(pg){ hold.textContent = ''; hold.appendChild(pg); },
+        function(e){ if (window.console) console.warn(e); hold.textContent = ''; hold.appendChild(el('p', 'cs2-calm', 'The document didn’t open here. Download It still works.')); }); });
+  }
   function rrDownload(x, btn){ btn.disabled = true; var was = btn.textContent; btn.textContent = 'Getting It…';
     window.__S.readBytes('data/relay-requests/' + x.file).then(function(bytes){ var url = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }));
       var a = document.createElement('a'); a.href = url; a.download = x.file; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(url); }, 4000); btn.textContent = was; },
@@ -1369,7 +1465,8 @@ __DEFS__
       tx.appendChild(el('small', null, [x.date ? 'sent ' + x.date : '', x.requestedBy ? 'by ' + x.requestedBy : ''].filter(Boolean).join(' · ')));
       if (x.status) tx.appendChild(el('p', 'rl-st', x.status)); r.appendChild(tx); r.addEventListener('click', function(){ openRelay(x); }); c1.appendChild(r);
       if (x.file) { var dw = el('div', 'rl-dl'), db = el('button', 'cs2-btn pri', 'Download ' + rrName(x) + '’s Word Document'); db.type = 'button';
-        db.addEventListener('click', function(){ rrDownload(x, db); }); dw.appendChild(db); dw.appendChild(el('small', null, 'Send it to MBA IT (Marlon).')); c1.appendChild(dw); } });
+        db.addEventListener('click', function(){ rrDownload(x, db); }); var vb = el('button', 'cs2-btn', 'View It'); vb.type = 'button'; vb.addEventListener('click', function(){ rrView(x); });
+        dw.appendChild(vb); dw.appendChild(db); dw.appendChild(el('small', null, 'Send it to MBA IT (Marlon).')); c1.appendChild(dw); } });
     two.appendChild(c1);
     var c2 = el('section', 'cs2-card'); c2.id = 'rl-next'; var h2 = el('div', 'cs2-ch'); h2.appendChild(el('h2', null, nextRR() ? 'Going in Request ' + nextRR() : 'Waiting for the Next Request')); h2.appendChild(el('em', null, String(open.length))); c2.appendChild(h2);
     if (!open.length) c2.appendChild(el('p', 'cs2-calm', 'Nothing new is waiting to go to MBA IT.'));
