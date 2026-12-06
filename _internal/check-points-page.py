@@ -8,6 +8,9 @@ shutil.rmtree(W, ignore_errors=True); os.makedirs(W + '/forms/points')
 s = open(SRC + '/forms/points/index.html', encoding='utf-8').read()
 import re
 s = re.sub(r"var FLOW_ENDPOINT = '[^']*';", "var FLOW_ENDPOINT = '';", s, count=1)          # closed: no flow set
+# this check changes the page's script and sends to a stand-in flow, so it takes the page safety list off its own copy;
+# the list itself is checked by _internal/page-safety.py and check-page-safety.py (CN-232)
+s = re.sub(r'[ \t]*<meta http-equiv="Content-Security-Policy" content="[^"]*">\n?', '', s, count=1)
 open(W + '/forms/points/index.html', 'w', encoding='utf-8').write(s)
 open(W + '/forms/points/flow.html', 'w', encoding='utf-8').write(s.replace("var FLOW_ENDPOINT = '';", "var FLOW_ENDPOINT = 'https://flow.test/points';"))
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 8797), functools.partial(http.server.SimpleHTTPRequestHandler, directory=W)); threading.Thread(target=srv.serve_forever, daemon=True).start()

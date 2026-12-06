@@ -71,6 +71,49 @@ org-admin control — so an entry here naming a repository the token cannot reac
 refused. Keep write access to this repository with a small group, and require a pull
 request on `main`.
 
+## Page safety lists (CN-232, Dec 6, 2026)
+
+Every published page of Forms and shared pages (the forms, the home page, `help.html`, `reset-password.html`,
+`signature.html`, `certified/`, `portal/`, Submit an Idea and the old-address pages in `qr/` and `service-orders/`)
+has one `<meta http-equiv="Content-Security-Policy">` right after `<meta charset>`. It names the only places the page
+may load code from and send data to: this site, Google Fonts, the website's images on Higher Logic's S3, the Power
+Automate flows' host, the save relay and Cloudflare Turnstile, each only where that page uses it. Inline scripts are
+allowed one by one by fingerprint, never with `'unsafe-inline'`.
+
+- The lists are made by `_internal/page-safety.py` (its `PAGES` table says which page sends where). **After changing a
+  page's own `<script>` (a flow address, any code), run `python3 _internal/page-safety.py write`**, or the page's
+  script is blocked and the check fails. A new page goes into `PAGES` first; the check fails for a published page
+  with no list.
+- The applicant portals (`portal/frame`, `ron`, `consultant`, `evault`, `eclosing`, `product`), `forms/renewal/` and
+  `cert-completions/` keep the lists they already had; the check only makes sure they are there and safe.
+- Checks: `python3 _internal/page-safety.py check` (every list there, current and safe),
+  `python3 _internal/check-scripts.py` (every script valid, no keys or tokens), `python3 _internal/check-page-safety.py`
+  (every page opened in a browser as resources.mismo.org with its list on: fails on anything blocked).
+
+## Publishing the Site (CN-232, Dec 6, 2026)
+
+resources.mismo.org is published by `.github/workflows/publish-the-site.yml` (Actions > Publish the Site), not by
+GitHub's own Pages build, once Settings > Pages > Source is **GitHub Actions**. Only a repository admin can switch it
+(the automation's key can't); until then (Dec 6, 2026) GitHub's own build still publishes each change as before and
+this job runs the checks on every change and marks each version that passed, so the gate is on from its next run once
+the source is switched. Merging to main still puts a change live, a few minutes later, for every tool in this
+repository.
+
+1. **Checks** run first: the three above, `_internal/check-signup-forms.py` and `_internal/check-cert-forms.py`. All use
+   made-up records and stand-ins for the flows and the relay; nothing is sent anywhere. (`check-points-page.py` needs a
+   personal link from cms-data, so it is run by hand.)
+2. **Publish** builds the whole site with Jekyll exactly as before (`_internal/` and other `_` folders stay unpublished)
+   and makes it live. If a check failed, Forms and shared pages' own `.html`, `.js`, `.mjs` and `.css` files (the
+   `HOLD` folders in the workflow) are put back to the last version whose checks passed (git tag
+   `site-checks-passed`) before building, so their change doesn't go live; every other tool's change here, and data
+   files such as `certified/individuals.json`, still do. The run then ends as failed.
+
+It starts on every change to main, after each job here that saves to main with GitHub's own key (GitHub starts no other
+job for those saves, so they are listed under `workflow_run`; **a new job here that saves to main goes on that list**),
+every 3 hours as a backstop (skipped when nothing changed; tag `site-published` is what is live), and by hand. To roll
+back, revert the commit on main. To go back to GitHub's own build in an emergency: Settings > Pages > Source: Deploy from
+a branch (main, /).
+
 ## Adding a new tool: the checklist (Perry, 5 Oct 2026)
 
 First ask Perry which **section** it belongs in. Then add it to:
@@ -108,8 +151,8 @@ out; the glossary has its own search.
 Submit an Idea (`submit-an-idea/`) and the MISMO Matters forms (`forms/subscribe/`, `forms/unsubscribe/`) show
 Cloudflare Turnstile just above their button (approved by Jonna Dec 3, 2026; site key from Marlon Dyer, MBA IT, Nov 30,
 public and limited to resources.mismo.org). Each page loads `https://challenges.cloudflare.com/turnstile/v0/api.js`
-itself. None of these pages has a page safety list (Content-Security-Policy); one added later must allow
-`challenges.cloudflare.com` in `script-src` and `frame-src`.
+itself. Their page safety lists (CN-232) allow `challenges.cloudflare.com` in `script-src`, `frame-src` and
+`connect-src`.
 
 - **Submit an Idea** sends the token in an `X-Turnstile-Token` header to `/hub-requests/ideas/submit` (details in
   `submit-an-idea/_build/README.md`).

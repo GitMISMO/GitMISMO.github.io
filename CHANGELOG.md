@@ -4,6 +4,11 @@ What changed in this repository's own pages (the home page, `assets/`, `forms/`,
 tools with their own folder here (Membership Desk, Accounting Desk, Connected Systems, MMS, IM Review, AWG Review)
 keep their own changelogs.
 
+## Dec 6, 2026
+
+- **Every form and shared page has a page safety list** (CN-232, signin-csp, approved by Jonna Dec 5). The public forms, the home page, Help, Reset Password, the email signature page, Certified, the applicant portals, Submit an Idea and the old-address pages now each say exactly which places they may load code from and send answers to (a Content-Security-Policy), so a script slipped into a page can't run or send anyone's details elsewhere. Nothing looks or works differently. After changing a page's own `<script>`, run `python3 _internal/page-safety.py write`.
+- **The site goes live only after its checks pass** (CN-232, signin-gate). New Publish the Site job: once Settings > Pages > Source is GitHub Actions (an admin switch, still to do), resources.mismo.org is published by it instead of GitHub's own build. It checks every page's safety list, every script and the forms first, and if one fails, this repository's own pages and code stay at the last version that passed (the other tools here still go live) and the run is marked failed.
+
 ## Dec 5, 2026
 
 - **No holiday touches on MyMISMO at all** (assets/holiday.js, Jonna, Dec 5): it had kept December's snow; now it gets no hat, no snow, no Santa and none of the other holidays.

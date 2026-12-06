@@ -87,3 +87,6 @@ head = head.replace('</head>', CSS + '</head>', 1)
 out = head + '<body>' + chrome + MAIN + SCRIPT + '</body>\n</html>\n'
 assert 'home.js' not in out.split('<body>', 1)[1]
 open(os.path.join(ROOT, 'help.html'), 'w', encoding='utf-8').write(out); print('help.html', round(len(out) / 1024), 'KB')
+# help.html's scripts differ from the home page's, so its page safety list is rewritten for them (CN-232)
+import subprocess, sys
+subprocess.run([sys.executable, os.path.join(ROOT, '_internal', 'page-safety.py'), 'write'], check=True)

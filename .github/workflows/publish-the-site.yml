@@ -1,0 +1,155 @@
+# Publish the Site (CN-232, signin-gate, Dec 6, 2026): resources.mismo.org goes live through this job, not GitHub's
+# own Pages build, so Forms and shared pages' checks run first and nothing of theirs goes live if one fails.
+#
+#   1. Checks: the page safety lists (_internal/page-safety.py), every script valid and no keys (check-scripts.py), every
+#      page opened in a browser with its list on (check-page-safety.py), and the form checks (check-signup-forms.py,
+#      check-cert-forms.py). All on made-up records; nothing is sent anywhere.
+#   2. Publish: builds the whole site the way GitHub Pages always has (Jekyll; _internal/ and other _ folders are still
+#      left out) and makes it live. If a check failed, Forms and shared pages' own pages and code (HOLD below: .html,
+#      .js, .mjs and .css only, never data files) are put back to the last version whose checks passed (tag
+#      site-checks-passed) before building, so their change does not go live while every other system's change in this
+#      repository still does. The run then ends as failed, which the Failure Watcher reports.
+#
+# Until Settings > Pages > Source is set to GitHub Actions (only an admin can; Dec 6, 2026 it was still "Deploy from a
+# branch"), GitHub's own build still publishes every change and this job only runs the checks and marks the versions
+# that passed; the moment the source is switched, the next run publishes and the gate is on.
+#
+# It starts on every change to main, after each job here that saves to main with GitHub's own key (GitHub doesn't
+# start other jobs for those saves), every 3 hours as a backstop (skipped when nothing changed), and by hand
+# (Actions > Publish the Site > Run workflow). To roll back, revert the commit on main; this publishes the result.
+# Details: README.md, "Publishing the Site".
+name: Publish the Site
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows:
+      - "Membership Desk: Publish a Version"
+      - "Publish Mic'd Up Episodes"
+      - "MMS Robot"
+      - "Summit Sponsor Feed (Summit pages)"
+      - "Summit Agenda PDF (Download the Agenda button)"
+      - "Summit Agenda Feed (Summit Agenda page)"
+      - "MISMO Webinar Feed (Education page)"
+    types: [completed]
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: publish-the-site
+  cancel-in-progress: false
+env:
+  HOLD: forms assets site-chrome portal certified submit-an-idea qr service-orders cert-completions index.html help.html signature.html reset-password.html
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pages: read
+    outputs:
+      sha: ${{ steps.what.outputs.sha }}
+      skip: ${{ steps.what.outputs.skip }}
+      mode: ${{ steps.what.outputs.mode }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: What is being published
+        id: what
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(git rev-parse HEAD); echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          # "workflow" once Settings > Pages > Source is GitHub Actions; until then GitHub's own build publishes
+          # and this job only runs the checks
+          mode=$(gh api "repos/${{ github.repository }}/pages" --jq .build_type || echo unknown)
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"; echo "Pages is published by: $mode"
+          live=$(git rev-parse -q --verify 'refs/tags/site-published^{commit}' || true)
+          if [ "${{ github.event_name }}" = "schedule" ] && { [ "$live" = "$sha" ] || [ "$mode" != "workflow" ]; }; then
+            echo "Nothing to publish ($sha)."; echo "skip=yes" >> "$GITHUB_OUTPUT"
+          else echo "skip=no" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-python@v5
+        if: steps.what.outputs.skip != 'yes'
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        if: steps.what.outputs.skip != 'yes'
+        with:
+          node-version: "20"
+      - name: Page safety lists are there and up to date
+        if: steps.what.outputs.skip != 'yes'
+        run: python3 _internal/page-safety.py check
+      - name: Every script is valid, no keys or tokens
+        if: steps.what.outputs.skip != 'yes'
+        run: python3 _internal/check-scripts.py
+      - name: Get the browser
+        if: steps.what.outputs.skip != 'yes'
+        run: |
+          pip install --quiet playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Every page opens with its safety list on, nothing blocked
+        if: steps.what.outputs.skip != 'yes'
+        run: python3 _internal/check-page-safety.py || { echo "Trying once more (a font or image host may have been slow)"; python3 _internal/check-page-safety.py; }
+      - name: MISMO Matters sign-up forms
+        if: steps.what.outputs.skip != 'yes'
+        run: python3 _internal/check-signup-forms.py
+      - name: Certification forms
+        if: steps.what.outputs.skip != 'yes'
+        run: python3 _internal/check-cert-forms.py
+      - name: Remember this version passed
+        if: steps.what.outputs.skip != 'yes'
+        run: git push -f origin "${{ steps.what.outputs.sha }}:refs/tags/site-checks-passed"
+
+  publish:
+    needs: checks
+    if: ${{ !cancelled() && needs.checks.outputs.skip != 'yes' && needs.checks.outputs.mode == 'workflow' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.checks.outputs.sha || 'main' }}
+          fetch-depth: 0
+      - name: A check failed, so hold back Forms and shared pages' change
+        if: needs.checks.result != 'success'
+        run: |
+          good=$(git rev-parse -q --verify 'refs/tags/site-checks-passed^{commit}' || true)
+          if [ -z "$good" ]; then echo "No version has passed the checks yet, so nothing is published."; exit 1; fi
+          echo "Forms and shared pages' pages and code go back to $good (the last version whose checks passed)."
+          keep() { grep -E '\.(html|js|mjs|css)$' || true; }
+          git ls-tree -r --name-only HEAD -- $HOLD | keep | sort > now.txt
+          git ls-tree -r --name-only "$good" -- $HOLD | keep | sort > good.txt
+          comm -23 now.txt good.txt | while read -r f; do rm -f -- "$f"; done
+          cat good.txt | while read -r f; do mkdir -p "$(dirname "$f")"; git show "$good:$f" > "$f"; done
+          rm -f now.txt good.txt
+          git status --short | head -50
+      - uses: actions/configure-pages@v5
+      - name: Build the site (Jekyll, as GitHub Pages always has)
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./
+          destination: ./_site
+      - uses: actions/upload-pages-artifact@v3
+      - name: Make it live
+        id: deploy
+        uses: actions/deploy-pages@v4
+      - name: Remember what is live
+        run: |
+          sha="${{ needs.checks.outputs.sha }}"; [ -n "$sha" ] || sha=$(git rev-parse HEAD)
+          git push -f origin "$sha:refs/tags/site-published"
+      - name: Say so if a check failed
+        if: needs.checks.result != 'success'
+        run: |
+          echo "A Forms and shared pages check failed: everything else is live, but their pages and code stayed at the last version that passed."
+          exit 1

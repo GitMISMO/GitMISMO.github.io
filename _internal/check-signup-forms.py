@@ -18,6 +18,9 @@ TURNSTILE = '''window.turnstile = (function(){ var n = 0, w = {}, k = 0, log = w
       var d = document.createElement('div'); d.style.cssText = 'width:300px;height:65px;background:#fafafa;border:1px solid #e0e0e0;box-sizing:border-box';
       el.appendChild(d); w[id] = 'tok-' + (++n); return id; },
     getResponse: function(id){ return w[id]; }, reset: function(id){ log.resets++; w[id] = 'tok-' + (++n); } }; })();'''
+import importlib.util
+_spec = importlib.util.spec_from_file_location('ps', os.path.join(ROOT, '_internal', 'page-safety.py'))
+PS = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(PS)
 fails = []
 def ck(c, m, d=None): print(('PASS ' if c else 'FAIL ') + m + ('' if c or d is None else '  ' + str(d)[:300])); (None if c else fails.append(m))
 
@@ -45,6 +48,10 @@ with sync_playwright() as p:
                 html = open(os.path.join(ROOT, 'forms', name, 'index.html'), encoding='utf-8').read()
                 html2 = re.sub(r'var FLOW_ENDPOINT = "[^"]*";', 'var FLOW_ENDPOINT = "' + RELAY + '";', html)
                 assert html2 != html
+                # changing the address changes the script, so its page safety list is rewritten too, as
+                # python3 _internal/page-safety.py write does when the real switch is made (CN-232)
+                page = 'forms/' + name + '/index.html'
+                html2 = PS.place(html2, PS.meta_for(page, html2))
                 r.fulfill(status=200, content_type='text/html; charset=utf-8', body=html2)
             pg.route(f'http://127.0.0.1:{PORT}/forms/{name}/', swap)
         pg.goto(f'http://127.0.0.1:{PORT}/forms/{name}/'); pg.wait_for_timeout(400)
