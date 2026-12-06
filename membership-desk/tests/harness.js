@@ -9,13 +9,21 @@ const { execFileSync } = require('child_process');
 
 const DESK = path.resolve(__dirname, '..');
 
+/* Date-proof (CN-270, Dec 6, 2026): no check may assume today's date. DESK_TEST_NOW (for example 2026-12-31T22:00:00Z)
+   moves the clock, both here and in the page, so the checks can be run as if it were the last day of a month or Dec 31:
+     DESK_TEST_NOW=2026-11-30T22:00:00Z npm test     DESK_TEST_NOW=2026-12-31T22:00:00Z npm test
+   Sample dates are always built from now(), never written in. */
+const SHIFT = process.env.DESK_TEST_NOW ? Date.parse(process.env.DESK_TEST_NOW) - Date.now() : 0;
+if (Number.isNaN(SHIFT)) throw new Error('DESK_TEST_NOW is not a date: ' + process.env.DESK_TEST_NOW);
+const now = () => new Date(Date.now() + SHIFT);
+
 const SESSION = (me) => `window.ResourcesSession={current:()=>(${JSON.stringify(me || { email: 'tester@example.org', name: 'Test Person' })}),
   token:()=>'t',canEdit:()=>true,role:()=>'admin',requireAccess:()=>Promise.resolve(),signIn:()=>Promise.resolve(),
   onChange:()=>{},require:()=>Promise.resolve(),ready:Promise.resolve()};`;
 
 /* made-up records, the same shapes the real files have */
 function sample() {
-  const day = new Date().toISOString().slice(0, 10);
+  const day = now().toISOString().slice(0, 10);
   return {
     todos: { asOf: day, todo: { members: [], free: [], iif: [] }, done: {}, pip: [], invPaid: {} },
     square: { pending: [], done: [], waitingPay: [] },
@@ -62,7 +70,7 @@ async function open(opts = {}) {
       const m = r.request().method();
       /* opts.limit: answer the next N relay calls as GitHub's hourly limit (CN-117), with a reset time a few seconds away */
       if (opts.limit && opts.limit.n > 0) { opts.limit.n--; opts.limit.hits = (opts.limit.hits || 0) + 1;
-        return r.fulfill({ status: 429, contentType: 'application/json', body: JSON.stringify({ error: 'RATE_LIMITED', message: 'API rate limit exceeded', resetAt: new Date(Date.now() + (opts.limit.ms || 3000)).toISOString() }) }); }
+        return r.fulfill({ status: 429, contentType: 'application/json', body: JSON.stringify({ error: 'RATE_LIMITED', message: 'API rate limit exceeded', resetAt: new Date(now().getTime() + (opts.limit.ms || 3000)).toISOString() }) }); }
       if (m !== 'GET' && opts.writable && name) { const b = JSON.parse(r.request().postData() || '{}'); store[name] = b.content; (opts.puts = opts.puts || []).push({ name, at: Date.now() });
         return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, sha: 's' + opts.puts.length }) }); }
       if (m !== 'GET') return r.fulfill({ status: 403, contentType: 'application/json', body: '{"error":"read only in tests"}' });
@@ -73,9 +81,10 @@ async function open(opts = {}) {
     if (u.startsWith('http://desk.test')) return r.fulfill({ status: 404, body: '' });
     return r.abort();
   });
+  if (SHIFT) await page.clock.setSystemTime(now());
   await page.goto('http://desk.test/membership-desk/' + (opts.hash || ''));
   await page.waitForTimeout(opts.settle || 2500);
   return { browser, page, errs, store, get reads() { return opts.reads || []; }, backLoaded: !!BACK, close: () => opts.browser ? page.close() : browser.close() };
 }
 
-module.exports = { open, DESK, backJs, sample };
+module.exports = { open, DESK, backJs, sample, now };

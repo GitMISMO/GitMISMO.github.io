@@ -3,7 +3,7 @@
 // The run fails (exit code 1) if any check fails. Page Checks (tools/desk.js check) run alongside these.
 const { chromium } = require('playwright');
 const fs = require('fs');
-const { open, backJs } = require('./harness');
+const { open, backJs, now } = require('./harness');
 const { pieced, stored } = require('./pieces');
 const harnessSample = () => require('./harness').sample();
 
@@ -163,7 +163,7 @@ const noErrors = (errs) => expect(!errs.length, 'Page errors:\n' + errs.join('\n
     return r.violations.map(v => where + ': ' + v.id + ' (' + v.help + ') on ' + v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ') + (v.nodes.length > 3 ? ' and ' + (v.nodes.length - 3) + ' more' : ''));
   };
   /* a made-up weekly case report, the same shape as the real cases file, so Case Management is scanned with its tiles and list */
-  const madeUpCases = () => { const d = new Date(), y = d.getFullYear(), mm = String(d.getMonth() + 1).padStart(2, '0'), ymd = y + '-' + mm + '-01', short = String(y).slice(2) + mm + '01';
+  const madeUpCases = () => { const d = now(), y = d.getFullYear(), mm = String(d.getMonth() + 1).padStart(2, '0'), ymd = y + '-' + mm + '-01', short = String(y).slice(2) + mm + '01';
     return { asOf: ymd, total: 3, months: { [y + '-' + mm]: 3, [(y - 1) + '-' + mm]: 2 }, topicsY: { 'Join MISMO': 2, 'Invoice': 1 }, channelY: { Phone: 1, Email: 2 }, byY: { 'Pat Example': 3 },
       sameDay: 2, closed: 3, latest: ymd, list: { T: ['Join MISMO', 'Invoice'], C: ['Phone', 'Email'], B: ['Pat Example'],
         R: [[1, short, 0, 0, 0, 'Example Lending Co', 'Join MISMO', { co: 'Example Lending Co', ct: 'Sam Sample', cl: ymd, st: 'Completed', ti: 'Join MISMO' }],

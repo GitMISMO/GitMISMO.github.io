@@ -46,6 +46,10 @@ membership start and end dates.
   names, roles, keyboard rules), and a keyboard check opens the menu, a set-up and its X with Enter alone. Any problem
   fails the checks. WCAG 2.2's touch-target size is left out on purpose: the Case Management bars are sized by their
   numbers. A new page, panel or form gets a step in the scan in `tests/run.js`.
+  The checks are **date-proof** (Dec 6, 2026, CN-270): no check assumes today's date, month or year; sample dates are built
+  from the harness's `now()`. `DESK_TEST_NOW=<ISO time>` moves the clock in the harness and the page
+  (`page.clock.setSystemTime`), and `npm run test:dates` runs every check as if it were Nov 30 and Dec 31 (both passed
+  when this was added). Run it after changing anything that works with dates.
 - **Data inventory:** `membership-desk/DATA-INVENTORY.md` lists the personal data the desk holds, where, what counts as
   activity, how long it's kept and what MISMO's retention rule would clear (counts only). Update it when a file or a
   field with personal data is added.
@@ -155,9 +159,21 @@ The desk sends no email of its own.
   shape still reads. Member 360 writes it (the pieces first, `people` last, then removes any piece numbered `n` or above);
   `tests/pieces.js` is the reference splitter and the shape the browser checks use (checks 5 to 8). Checked with the real
   list (2 pieces, 400 and 376 KB) and a doubled copy (4 pieces, none over 400 KB): every record came back unchanged.
-- Largest Saved File (CN-124): every file the desk reads is measured as stored (`window.__deskSizes`), and the largest
-  shows against the 1 MB limit as one quiet line at the foot of the menu, to Jonna only (the desk has no System Health
-  page; CN-120). It turns pink at 80% or more. It adds no relay reads.
+- Largest Saved File (CN-124): every file the desk reads is still measured as stored (`window.__deskSizes`), but Jonna had
+  the quiet line at the foot of the menu taken off (Nov 30, 2026), so `__deskSizeLine` does nothing and the foot of the menu
+  shows only the Aptify data date (browser check "Menu foot" fails if the line comes back). File sizes are watched by the
+  Storage Watch instead (next).
+- Storage Watch (Dec 6, 2026, CN-270): `tools/storage-watch.mjs` and `.github/workflows/storage-watch.yml` in
+  **membership-desk-data** run every day (11:37 UTC, with a Run button) and measure every file under `data/` as stored
+  (the application PDFs are left out: Member 360's job copies them and they are read as files). A file over 70% of 1 MB
+  (716,800 bytes) fails the run with a plain message naming the file and its size, so the Failure Watcher picks it up;
+  nothing shows to staff and nothing is sent. On Dec 6, 2026 the largest were the people pieces at 400 KB (39%). The files
+  that only grow (`done` 4 KB, `invoices` 1 KB, `contactupdates`) are not rolled into monthly files: they are a long way
+  from the line, and Member 360 and MISMO Money read them by name, so splitting them would need those systems to change
+  too. When the Storage Watch flags one, roll it by month with a Change Notice to its readers.
+- Own keys (Dec 6, 2026, CN-270): every desk job uses its repository's built-in `GITHUB_TOKEN` with the least it needs
+  (Page Checks and the Storage Watch read only; Publish a Version writes `membership-desk/` and starts no other job). None
+  uses `NOTICES_TOKEN` or another personal key.
 - Plain language and Title Case headings; squared-off buttons and tags, never pills; no big empty spaces.
 - Readable text (Dec 6, 2026, CN-241): the brand's muted text colour `--ink-3` #7794aa is too faint for small text (3.2:1
   on white; 4.5:1 is the minimum), so the desk's light mode uses #547086, the same navy-tinted shade, darker (4.6:1 or more on
