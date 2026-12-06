@@ -11,11 +11,11 @@
 <style>
 :root{--navy:#0d314c;--sky:#74bfeb;--navy-deep:#06202f;--navy-mid:#14486e;--sky-soft:#a9d8f3;--sky-wash:#e4f2fb;
   --ground:#f1f6fa;--surface:#fff;--surface-2:#f6fafd;--surface-3:#e9f1f8;--sunk:#f6fafd;--border:#d5e2ed;--border-strong:#adc4d6;--rule:#e5eef5;--line:#e5eef5;
-  --ink:#0d314c;--ink-2:#456179;--ink-3:#7794aa;--good:#0f7b5c;--bad:#b3372c;--warn:#a2701a;--accent-soft:#e4f2fb;--btn:#0d314c;--btn-ink:#fff;
+  --ink:#0d314c;--ink-2:#456179;--ink-3:#547086;--good:#0f7b5c;--bad:#b3372c;--warn:#a2701a;--need-ink:#8a5c10;--accent-soft:#e4f2fb;--btn:#0d314c;--btn-ink:#fff;
   --display:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--ui:var(--display);--mono:var(--display);
   --hq-h:68px;--rail-w:240px;--rail-mini:62px;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ground:#061722;--surface:#0d2837;--surface-2:#123143;--surface-3:#173c52;--sunk:#123143;--border:#1f4a63;--border-strong:#2f6688;--rule:#173547;--line:#173547;--ink:#e9f4fb;--ink-2:#a6c5d9;--ink-3:#7a9db4;--good:#4fc79b;--bad:#f08579;--warn:#e0a83c;--accent-soft:#173c52;--btn:#74bfeb;--btn-ink:#06202f;color-scheme:dark}}
-:root[data-theme="dark"]{--ground:#061722;--surface:#0d2837;--surface-2:#123143;--surface-3:#173c52;--sunk:#123143;--border:#1f4a63;--border-strong:#2f6688;--rule:#173547;--line:#173547;--ink:#e9f4fb;--ink-2:#a6c5d9;--ink-3:#7a9db4;--good:#4fc79b;--bad:#f08579;--warn:#e0a83c;--accent-soft:#173c52;--btn:#74bfeb;--btn-ink:#06202f;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ground:#061722;--surface:#0d2837;--surface-2:#123143;--surface-3:#173c52;--sunk:#123143;--border:#1f4a63;--border-strong:#2f6688;--rule:#173547;--line:#173547;--ink:#e9f4fb;--ink-2:#a6c5d9;--ink-3:#7a9db4;--good:#4fc79b;--bad:#f08579;--warn:#e0a83c;--need-ink:#e0a83c;--accent-soft:#173c52;--btn:#74bfeb;--btn-ink:#06202f;color-scheme:dark}}
+:root[data-theme="dark"]{--ground:#061722;--surface:#0d2837;--surface-2:#123143;--surface-3:#173c52;--sunk:#123143;--border:#1f4a63;--border-strong:#2f6688;--rule:#173547;--line:#173547;--ink:#e9f4fb;--ink-2:#a6c5d9;--ink-3:#7a9db4;--good:#4fc79b;--bad:#f08579;--warn:#e0a83c;--need-ink:#e0a83c;--accent-soft:#173c52;--btn:#74bfeb;--btn-ink:#06202f;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--ground);color:var(--ink);font-family:var(--display);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
@@ -1051,7 +1051,7 @@ function deskSetup(x,left,kv){
  cp.addEventListener("click",()=>{const t=txt();(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{cp.textContent="Copied";setTimeout(()=>cp.textContent="Copy All for Aptify",1800);},()=>{const ta=h("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");cp.textContent="Copied";}catch(e){}ta.remove();});});
  left.appendChild(h("div",{class:"copyrow"},cp));
  if(!document.getElementById("desk-setup-css")){const st=document.createElement("style");st.id="desk-setup-css";st.textContent=
-  ".sect.need{border-color:#e7b65a;background:rgba(240,185,74,.10)}.sect.need h3{color:#a2701a}.sect.need p{margin:8px 14px 0;font-size:13px;line-height:1.5}.sect.need p:last-child{margin-bottom:12px}"
+  ".sect.need{border-color:#e7b65a;background:rgba(240,185,74,.10)}.sect.need h3{color:var(--need-ink)}.sect.need p{margin:8px 14px 0;font-size:13px;line-height:1.5}.sect.need p:last-child{margin-bottom:12px}"
   +".pre{white-space:pre-line}.ct{padding:8px 14px;border-top:1px solid rgba(127,150,170,.25)}.ct:first-of-type{border-top:0}"
   +".ct-r{font-size:11px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;opacity:.7}.ct-n{font-weight:600;font-size:13.5px;margin-top:2px}.ct-n span{font-weight:400;opacity:.8}"
   +".ct-d{font-size:13px;margin-top:2px;overflow-wrap:anywhere}.muted{opacity:.75;font-size:13px;margin:8px 14px 4px}.copyrow{display:flex;justify-content:flex-end;margin:6px 0 14px}"
@@ -1084,7 +1084,7 @@ markDone(x,c,o,per.value.trim(),note.value.trim(),fst.value,fen.value);}},"Mark 
    h("div",{class:"fld"},h("label",{for:"f-cid"},"Aptify Company ID"),cid,h("small",null,"Required")),
    h("div",{class:"fld"},h("label",{for:"f-ord"},"Aptify Order Number"),ord,h("small",null,x.kind==="square"?"So MISMO Money can tie the payment":"From the membership order in Aptify")),
    h("div",{class:"fld"},h("label",{for:"f-per"},"Aptify Person ID"),per,h("small",null,"Optional")),
-   h("div",{class:"fld"},h("label",null,"Set Up By"),h("input",{value:((window.__deskMe&&window.__deskMe().name)||""),disabled:""}),h("small",null,"From your sign-in")),
+   h("div",{class:"fld"},h("label",null,"Set Up By"),h("input",{"aria-label":"Set Up By",value:((window.__deskMe&&window.__deskMe().name)||""),disabled:""}),h("small",null,"From your sign-in")),
    h("div",{class:"fld"},h("label",{for:"f-start"},"Membership Starts"),fst,h("small",null,"As set up in Aptify")),
 h("div",{class:"fld"},h("label",{for:"f-end"},"Membership Through"),fen,h("small",null,"Saved back to Member 360")),
 h("div",{class:"fld wide"},h("label",{for:"f-note"},"Note"),note),
@@ -1198,8 +1198,8 @@ function caseDrop(){const box=$("case-drop");if(!box)return;box.hidden=!(window.
 function renderCases(keep){const C=D.cases,yr=TODAY.slice(0,4),ytd=caseYTD(),cm=TODAY.slice(5,7),pm=Object.keys(C.months).filter(m=>m.startsWith(String(+yr-1))&&m.slice(5)<cm).map(m=>m.slice(5)),py=pm.reduce((a,mm)=>a+C.months[(+yr-1)+"-"+mm],0),cy=pm.reduce((a,mm)=>a+(C.months[yr+"-"+mm]||0),0),span=pm.length?MON[+pm[0]-1]+"–"+MON[+pm[pm.length-1]-1]:"",nmo=Object.keys(C.months).filter(m=>m.startsWith(yr)).length||1;
  const anim=!keep;
  $("cases-sub").textContent="MISMO cases only (Aptify Case Category: MISMO), as of "+fmt(C.asOf)+". Select any month, topic, way in or person to narrow the list.";
- const tpAll=Object.entries(C.topicsY).sort((a,b)=>b[1]-a[1]);
- if(!keep)tiles($("case-tiles"),[{k:"#74bfeb",lab:"Cases in "+yr,v:ytd,sub:span+": "+cy+", "+(cy>=py?"up ":"down ")+Math.abs(cy-py)+" on "+(+yr-1),go:()=>{CF={m:"",t:"",c:"",b:""};cpage=0;renderCases(true);}},{k:"#5fd39a",lab:"Closed the Same Day",v:Math.round(100*C.sameDay/C.closed),sub:C.sameDay+" of "+C.closed,f:v=>Math.round(v)+"%"},{k:"#f0b94a",lab:"Most Asked About",v:tpAll[0][1],sub:tpAll[0][0],go:()=>caseSet("t",tpAll[0][0])},{k:"#b79cff",lab:"By Phone",v:Math.round(100*C.channelY.Phone/ytd),sub:C.channelY.Phone+" of "+ytd+" cases",f:v=>Math.round(v)+"%",go:()=>caseSet("c","Phone")}]);
+ const tpAll=Object.entries(C.topicsY).sort((a,b)=>b[1]-a[1]),tp0=tpAll[0]||["None yet",0],pct=(n,d)=>d?Math.round(100*n/d):0,phone=(C.channelY||{}).Phone||0;
+ if(!keep)tiles($("case-tiles"),[{k:"#74bfeb",lab:"Cases in "+yr,v:ytd,sub:span+": "+cy+", "+(cy>=py?"up ":"down ")+Math.abs(cy-py)+" on "+(+yr-1),go:()=>{CF={m:"",t:"",c:"",b:""};cpage=0;renderCases(true);}},{k:"#5fd39a",lab:"Closed the Same Day",v:pct(C.sameDay,C.closed),sub:C.sameDay+" of "+C.closed,f:v=>Math.round(v)+"%"},{k:"#f0b94a",lab:"Most Asked About",v:tp0[1],sub:tp0[0],go:()=>tpAll.length&&caseSet("t",tp0[0])},{k:"#b79cff",lab:"By Phone",v:pct(phone,ytd),sub:phone+" of "+ytd+" cases",f:v=>Math.round(v)+"%",go:()=>caseSet("c","Phone")}]);
  const scope=CF.m?monLab(CF.m):yr;
  const B=$("band");B.textContent="";
  /* cases by month: the other choices apply, every month shows */
@@ -1372,7 +1372,7 @@ function openInv(r){cur=r||{add:true};const B=$("pane-b");B.textContent="";const
    h("div",{class:"fld"},h("label",{for:"i-amt"},"Amount"),amt,h("small",null,"What the invoice is for, in dollars")),
    h("div",{class:"fld"},h("label",{for:"i-dt"},"Invoice Date"),dt,h("small",null,"The day it was sent")),
    h("div",{class:"fld"},h("label",{for:"i-num"},"Invoice or Order Number"),num,h("small",null,"Optional")),
-   h("div",{class:"fld"},h("label",null,"Added By"),h("input",{value:me.name||"",disabled:""}),h("small",null,"From your sign-in")),
+   h("div",{class:"fld"},h("label",null,"Added By"),h("input",{"aria-label":"Added By",value:me.name||"",disabled:""}),h("small",null,"From your sign-in")),
    h("div",{class:"fld wide"},h("label",{for:"i-note"},"Note"),note),
    h("div",{class:"acts"},go,h("button",{type:"button",class:"btn ghost",onclick:closePane},"Cancel"),say))));
   $("pane").classList.add("on");$("pane").setAttribute("aria-hidden","false");setTimeout(()=>nm.focus(),240);return;}
@@ -1491,7 +1491,7 @@ h("div",{class:"fld"},h("label",{for:"cu-ln"},"Last Name"),ln),
 h("div",{class:"fld"},h("label",{for:"cu-ti"},"Title"),ti),
 h("div",{class:"fld"},h("label",{for:"cu-em"},"Email"),em2),
 h("div",{class:"fld"},h("label",{for:"cu-ph"},"Phone"),ph),
-h("div",{class:"fld"},h("label",null,"Sent By"),h("input",{value:me.name||"",disabled:""}),h("small",null,"From your sign-in")),
+h("div",{class:"fld"},h("label",null,"Sent By"),h("input",{"aria-label":"Sent By",value:me.name||"",disabled:""}),h("small",null,"From your sign-in")),
 h("div",{class:"fld wide"},h("label",null,"Roles"),rbox,h("small",null,"For a change, these replace the contact's roles")),
 h("div",{class:"fld wide"},h("label",{for:"cu-note"},"Note"),note,h("small",null,"Optional: where the change came from")),
 h("div",{class:"acts"},send,h("button",{type:"button",class:"btn ghost",onclick:closePane},"Cancel"),say))));
