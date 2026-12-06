@@ -1,6 +1,7 @@
 # MMS automatic checks: run on every change to the MMS (mms/, im-review/, awg-review/) and by hand.
 # 1) every script parses, 2) no keys, tokens or passwords in the published files, 3) the page safety list is there,
-# 4) the MMS opens in a real browser on made-up records (a stand-in sign-in and save relay) with no errors.
+# 4) the MMS opens in a real browser on made-up records (a stand-in sign-in and save relay) with no errors,
+# 5) the browser's Back button, 6) accessibility: axe-core scans every screen (light and dark) and the work request panel, plus a keyboard check (CN-240).
 name: MMS Checks
 on:
   push:
@@ -20,6 +21,6 @@ jobs:
       - name: Get Playwright (the browser is already in the container)
         run: |
           npm init -y >/dev/null
-          for i in 1 2 3; do npm install --no-save playwright@1.48.2 && break; sleep 10; done
+          for i in 1 2 3; do npm install --no-save playwright@1.48.2 axe-core@4.10.2 && break; sleep 10; done
       - name: Run the checks
         run: node .github/mms-checks/check.mjs
