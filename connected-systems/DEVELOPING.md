@@ -11,12 +11,15 @@ people who should see it without being in Team HQ (for example MBA staff and lea
 Nov 24, 2026, "like the Membership Desk or the MBA Accounting Desk", with all the same information as Team HQ's
 Connected Systems page, and so that giving someone access never affects or opens Team HQ.
 
-Left menu (CN-194, CN-196, CN-200, Dec 5, 2026): six sections plus Help. **Map** (first, and the opening page: the hero,
-then Full Map, Focus Map, Where Work Flows), **At a Glance** (Needs You and System Health; called Today until CN-212), **Systems** (one page per system),
-**How Work Moves** (Follow the Work), **Safety** (Readiness Scorecard, What Needs Doing, What Runs on Its Own) and
-**History** (one timeline). Items open in a right rail (`#xrail`). **Help** is a panel over any page holding Help and Who
-Keeps the Systems Updated. Search finds systems, stories and sections. The foot of the menu shows **As Of** (the record's
-asOf date) and Dark Mode. Jonna and Vanessa (and any Team HQ admin) see **Edit in Team HQ**, which opens
+Left menu (CN-194, CN-196, CN-200, Dec 5, 2026; two groups since Dec 6, 2026): **How It Connects**: **Map** (first, and
+the opening page: the hero, then Full Map, Focus Map, Where Work Flows) and **How Work Moves** (Follow the Work); **How
+It’s Doing**: **At a Glance** (Needs You and System Health; called Today until CN-212), **Systems** (one page per system),
+**Safety** (Readiness Scorecard, What Needs Doing, What Runs on Its Own), **Relay and AWS** (the save relay and MBA’s AWS
+account: the request with MBA IT, the asks for the next one, every request sent with its Word document) and **History**
+(one timeline). Items open in a right rail (`#xrail`). **Help** is its own page at the foot of the menu, just above As
+Of (since Dec 5, 2026; it was a panel), with What Each Section Is and Who Keeps the Systems Updated. Search finds
+systems, stories and sections. The foot of the menu shows **As Of** (the record's asOf date) and Dark Mode. Jonna and
+Vanessa (and any Team HQ admin) see **Edit in Team HQ**, which opens
 /team-hq/?page=systems. See "The Five Sections" and "Safety and History Rebuilt" at the end.
 
 ## Where Everything Lives
@@ -35,7 +38,8 @@ asOf date) and Dark Mode. Jonna and Vanessa (and any Team HQ admin) see **Edit i
   15 minutes while the tab shows (see GitHub's Hourly Limit below).
 - **The copy:** GitMISMO/mismo-connections `.github/workflows/connected-systems-copy.yml` (Connected Systems Copy),
   every 10 minutes: copies team-hq-data data/systemsmap.json to connected-systems-data when it changed. Uses that
-  repository's NOTICES_TOKEN. It only ever writes that one file.
+  repository's NOTICES_TOKEN. Since CN-181 it also brings team-hq-data `data/relay-requests/` (the relay requests'
+  list, history.json, and their Word documents); it writes nothing else.
 
 ## The Back Button
 
@@ -417,3 +421,27 @@ the page's kicker and aria-label, Help, the phone tab bar and search (searching 
 is `#at-a-glance` (`hashOf()`); `#today` (and `#at a glance`) still open it (`fromHash()`). The page key inside the code
 stays `today` (`data-hq="today"`, `v-today`, `paintToday()`, `window.__cs.page()`), so Back and the checks are unchanged;
 decided by Connected Systems' Claude. Nothing else changed.
+
+## Storage Watch, Own Key and Date-Proof Tests (CN-271, Dec 6, 2026)
+
+Approved by Jonna Dec 6, 2026 (recommendations 2, 6 and 7 of Why Keeping MISMO's Systems Running Still Feels Manual).
+
+- **Own key (2):** Connected Systems' only GitHub jobs are its page checks (`.github/workflows/connected-systems-checks.yml`,
+  built-in key, `contents: read`, no secrets) and the Storage Watch below (built-in key, read only). Neither uses
+  NOTICES_TOKEN. The Connected Systems Copy job belongs to mismo-connections and needs a personal key (it reads
+  team-hq-data), so it is unchanged.
+- **Storage watch (6):** the page keeps the size of every file it reads (`SIZES`, in `read()` and `__S.readBytes`). One
+  over 70% of the save relay's 1 MB ceiling (`CEIL`, 716,800 bytes) turns Connected Systems amber on System Health (red
+  over 90%), and its light's reason names the file and its size. GitMISMO/connected-systems-data has a **Storage Watch** job
+  (`.github/workflows/storage-watch.yml`, daily at 6:23 AM Mountain, and Run workflow) that fails with a plain message
+  naming every file in `data/` over 716,800 bytes, so the Failure Watcher picks it up. No banner, no email. On Dec 6,
+  2026 `data/systemsmap.json` was already 724,003 bytes: it is Team HQ's record, so the fix is Team HQ's split (CN-294;
+  this page then reads the split files, CN-295). Connected Systems saves nothing itself, so it has no log or history of
+  its own to roll into monthly files; `data/relay-requests/history.json` is a copy of Team HQ's.
+- **Date-proof tests (7):** `tests/back.cjs` builds every date that matters from the test's own clock, and `CS_NOW` runs
+  the whole suite as if it were another moment, in Node and inside the page (`shiftClock`, added to each page with
+  `addInitScript`; timers still run). Proved on Dec 6, 2026 with `CS_NOW` set to 2026-11-30T23:50-07:00,
+  2026-12-31T22:30-07:00, 2026-01-31T00:10-07:00 and 2027-02-28T12:00-07:00: all pass. Run it the same way, e.g.
+  `CS_NOW=2026-12-31T22:30:00-07:00 NODE_PATH=/tmp/pw/node_modules CHROME_PATH=/usr/bin/google-chrome node connected-systems/tests/back.cjs`.
+  `check.mjs` has no dates. A new test must not use a fixed date where the page compares it with now.
+

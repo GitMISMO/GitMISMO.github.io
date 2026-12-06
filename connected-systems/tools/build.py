@@ -728,7 +728,7 @@ __DEFS__
       <h2>Common Questions</h2>
       <div class="hp-qs">
       <details class="hp-q"><summary>What needs me right now?</summary><p>At a Glance › <b>Needs You</b>. Each item says what it is and opens where you act on it. You also get an email only when something needs your approval; everything else is in your Morning Summary.</p></details>
-      <details class="hp-q"><summary>Why is a system’s light amber or red?</summary><p><b>Red:</b> a failed job that needs you, or a red problem on the system’s own health check. <b>Amber:</b> a job failed in the last 24 hours and isn’t fixed yet, or the health check found something worth a look. Select a light to open that system’s page and see the reason.</p></details>
+      <details class="hp-q"><summary>Why is a system’s light amber or red?</summary><p><b>Red:</b> a failed job that needs you, or a red problem on the system’s own health check. <b>Amber:</b> a job failed in the last 24 hours and isn’t fixed yet, or the health check found something worth a look. Connected Systems itself also turns amber (red over 90%) when the map file it reads is over 70% of the 1 MB the save relay can carry, so it is seen long before it stops loading. Select a light to open that system’s page and see the reason.</p></details>
       <details class="hp-q"><summary>What does To Rock Solid mean?</summary><p><b>Rock Solid</b> is the standard every MISMO system is working toward: dependable and safe enough to run like an off-the-shelf product, without depending on one person. That means secure sign-in with roles, automatic checks before anything goes live, a how-it-works guide, a copy kept outside GitHub, keys renewed on time and someone who can step in. <b>To Rock Solid</b> is each system’s list of what it still needs to get there; when a system’s list is empty, it is rock solid. The lists are on Safety, under What Needs Doing, and on each system’s page.</p></details>
       <details class="hp-q"><summary>Who does the work on the To Rock Solid and safety items?</summary><p>The <b>Safety Worker</b> does the items Claude can do, every night, security first, in your systems (MISMO Money included). Items that are yours, Perry’s or MBA IT’s are listed under each of you on Safety’s What Needs Doing.</p></details>
       <details class="hp-q"><summary>How current is this page?</summary><p>It picks up changes from Team HQ within a few minutes of them happening, and an open page checks for a new copy every 15 minutes (and when you come back to its tab). The date in the menu shows how current it is.</p></details>
@@ -794,6 +794,10 @@ __DEFS__
   var BUILD = '__BUILD__';
   var RELAY = 'https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws';
   var KEY = 'connected-systems', FILE = '/file/data/systemsmap.json';
+  /* Storage watch (CN-271, Dec 6, 2026): the size of each file read from connected-systems-data. One over 70% of the save
+     relay's 1 MB ceiling (716,800 bytes) turns Connected Systems amber on System Health (red over 90%), naming the file
+     and its size; connected-systems-data's daily Storage Watch job fails on the same line so the Failure Watcher sees it. */
+  var CEIL = 716800, SIZES = {};
   var EDITORS = ['jcritchley@mismo.org', 'jcritchley@mba.org', 'vrios@mismo.org', 'vrios@mba.org'];
   var ICONS = __ICONS__;
   var wrap = document.getElementById('csw'), nav = document.getElementById('nav');
@@ -852,6 +856,7 @@ __DEFS__
         if (!b || !b.content) return null;
         var bin = atob(String(b.content).replace(/\s/g, '')), bytes = new Uint8Array(bin.length);
         for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        SIZES['data/systemsmap.json'] = bytes.length;
         return JSON.parse(new TextDecoder('utf-8').decode(bytes)); });
   }
   function snap(data){ var d = (data && data.docs) || {}; return { docs: Object.keys(d).map(function(id){ return { id: id, data: function(){ return d[id]; } }; }) }; }
@@ -886,7 +891,7 @@ __DEFS__
       if (!r.ok) { var e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
       return r.json(); }).then(function(b){
       var bin = atob(String((b && b.content) || '').replace(/\s/g, '')), bytes = new Uint8Array(bin.length);
-      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); return bytes; });
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); if (/\.json$/.test(path)) SIZES[path] = bytes.length; return bytes; });
     if (hist) { RB = { p: got, at: Date.now() }; got.catch(function(){ RB = {}; }); }
     return got; };
 
@@ -1673,6 +1678,10 @@ __DEFS__
       (Array.isArray(r.problems) ? r.problems : []).forEach(function(p){ if (p && (p.level === 'red' || p.level === 'amber')) up(s.id, p.level, (p.name ? p.name + ': ' : '') + (p.note || '')); });
       if (r.level === 'red' || r.level === 'amber') up(s.id, r.level, r.note || 'Its health check says so.'); });
     (openFails() || []).forEach(function(f){ var id = failSys(f); if (id) up(id, 'red', (f.workflow || 'A job') + ' failed and needs you.'); });
+    /* CN-271: a file in Connected Systems' own storage near the relay's 1 MB ceiling */
+    var me = S.filter(function(x){ return x.id === 'csys' || sameName(x.name, 'Connected Systems'); })[0];
+    if (me) Object.keys(SIZES).forEach(function(f){ var b = SIZES[f]; if (b <= CEIL) return;
+      up(me.id, b > 0.9 * 1048576 ? 'red' : 'amber', f.split('/').pop() + ' is ' + Math.round(b / 1024).toLocaleString('en-US') + ' KB (' + b.toLocaleString('en-US') + ' bytes), over 70% of the save relay’s 1 MB limit (716,800 bytes).'); });
     /* CN-202 (Dec 5, 2026, approved by Jonna): a failure in the last 24 hours makes a system amber only while it is not
        yet fixed. Left out: rows whose outcome is Resolved, Fixed Itself, Passed On or Not an Issue (fixedOut), and rows
        whose job has run fine since (ranSince): a newer row for the same job with one of those outcomes, or an automation
@@ -1763,7 +1772,7 @@ __DEFS__
       b.title = h.why.length ? h.why.join(' ') : 'Nothing is failing now.'; b.setAttribute('aria-label', s.name + ', ' + h.level + (h.why.length ? ': ' + h.why.join(' ') : ''));
       b.addEventListener('click', function(){ show('systems/' + s.id); }); strip.appendChild(b); });
     hc.appendChild(strip);
-    hc.appendChild(el('p', 'cs2-note', 'Red: a failed job of that system needs you, or its health report shows a red problem. Amber: something of it failed in the last 24 hours and isn’t fixed yet (not Resolved, Fixed Itself, Passed On or Not an Issue, and its job hasn’t run fine since), or its health report shows an amber problem. Point at a light for why; select it to open the system.'));
+    hc.appendChild(el('p', 'cs2-note', 'Red: a failed job of that system needs you, or its health report shows a red problem. Amber: something of it failed in the last 24 hours and isn’t fixed yet (not Resolved, Fixed Itself, Passed On or Not an Issue, and its job hasn’t run fine since), or its health report shows an amber problem, or a file in its own storage is over 70% of the save relay’s 1 MB limit. Point at a light for why; select it to open the system.'));
     v.appendChild(hc);
   }
 

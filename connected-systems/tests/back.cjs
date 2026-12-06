@@ -13,6 +13,18 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 
+/* Date-proof (CN-271, Dec 6, 2026): CS_NOW (any date, e.g. 2026-12-31T22:00:00-07:00) runs every check as if it were
+   that moment, here and inside the page, so a test can't depend on today's date. The clock still moves; only the day
+   changes. The checks workflow runs the suite on today and on the last day of a month and Dec 31. */
+const SHIFT = process.env.CS_NOW ? Date.parse(process.env.CS_NOW) - Date.now() : 0;
+if (process.env.CS_NOW && !isFinite(SHIFT)) throw new Error('CS_NOW is not a date: ' + process.env.CS_NOW);
+function shiftClock(shift) {
+  const R = Date;
+  class D extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + shift); } static now() { return R.now() + shift; } }
+  globalThis.Date = D;
+}
+if (SHIFT) { shiftClock(SHIFT); console.log('Running as if it were ' + new Date().toString()); }
+
 const ROOT = path.resolve(__dirname, '..');
 const MAP = JSON.parse(fs.readFileSync(path.join(__dirname, 'sample-map.json'), 'utf8'));
 const SESSION = `window.ResourcesSession={current:()=>({email:'tester@example.org',name:'Test Person'}),
@@ -37,6 +49,7 @@ async function open(browser, hash, opts) {
   opts = opts || {};
   const relay = { calls: 0, t0: Date.now() };
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  if (SHIFT) await page.addInitScript(shiftClock, SHIFT);
   const errs = [];
   page.on('pageerror', e => errs.push(e.message));
   await page.route('**/*', async r => {
@@ -100,7 +113,7 @@ function scoreMap() {
     { id: 'a5', t: 'Write a full how-it-works guide', who: 'claude', kind: 'Safety net', done: true },
     { id: 'a6', t: 'Renew its other pretend key before Jan 5, 2099', who: 'You', kind: 'Security' }] },
     { sys: 'beta', items: Array.from({ length: 12 }, (_, i) => ({ id: 'b' + i, t: 'Pretend chore ' + (i + 1), who: 'claude', kind: 'Speed' })) }];
-  c.progress = [{ id: 'p1', sys: 'alpha', on: '2026-11-01', t: 'Alpha Desk did a pretend thing', src: 'Made up' }];
+  c.progress = [{ id: 'p1', sys: 'alpha', on: new Date(Date.now() - 35 * 864e5).toISOString().slice(0, 10), t: 'Alpha Desk did a pretend thing', src: 'Made up' }];
   return map;
 }
 
@@ -207,6 +220,15 @@ function scoreMap() {
       L = await lightsOf([F(1, 'Pretend Relay', 'Relay Checks', 'Resolved'), F(2, 'Pretend Relay', 'Relay Checks', 'Looked into'), F(2, 'Beta Hub', 'Other Job', 'Looked into')]);
       expect(L.relay === 'green' && L.beta === 'amber', 'a job that has run fine since (a newer Resolved row) still lights, or an unfixed one does not: ' + JSON.stringify(L));
     });
+    await check('Storage watch (CN-271): a file over 70% of the relay\'s 1 MB turns Connected Systems amber, naming the file and its size', async () => {
+      const lights = async pad => { const map = JSON.parse(JSON.stringify(MAP)); map.docs.current.systems.push({ id: 'csys', name: 'Connected Systems', area: 'ops', zone: 'apps', status: 'Live', what: 'Made up.' });
+        if (pad) map.pad = 'x'.repeat(pad);
+        const { page, errs } = await open(browser, '#today', { map }); await page.waitForTimeout(600);
+        const r = await page.evaluate(() => { const b = document.querySelector('#v-today .hs-l[data-id="csys"]'); return b ? [b.className.split(' ')[1], b.title] : null; });
+        expect(!errs.length, 'page errors: ' + errs.join(' | ')); await page.close(); return r; };
+      let r = await lights(0); expect(r && r[0] === 'green', 'a small file lights Connected Systems: ' + (r && r[0]));
+      r = await lights(730000); expect(r && r[0] === 'amber' && /systemsmap\.json is 7\d\d KB \(7\d\d,\d{3} bytes\), over 70%/.test(r[1]), 'a file over 716,800 bytes is not amber with its name and size: ' + (r && r[0]));
+    });
     await check('Focus Map: no lines until a system is picked, then all of its own, Engine Room ones included (CN-201); the pick carries to the Full Map and back', async () => {
       const { page, errs } = await open(browser, '#map/focus');
       const lines = () => page.evaluate(() => [...document.querySelectorAll('#v-focus .fm-wires path.fm-line')].map(p => p.getAttribute('class')));
@@ -280,8 +302,10 @@ function scoreMap() {
       await page.close();
     });
     await check('Systems (CN-209): a header band with six tiles, Needs Attention most urgent first, Connections as one table, the pair at the same height, compact History; no card empty', async () => {
-      const map = busyMap(); map.docs.current.notices.push({ n: 'CN-903', posted: 'Dec 5, 2026', from: 'Safety Worker', what: 'Approved by Jonna Dec 5, 2026: one To Rock Solid item for Alpha Desk: a3, A task for its Claude.', for: 'Alpha Desk', todo: '1. A task for its Claude (a3): made up.', status: 'Waiting' },
-        { n: 'CN-904', posted: 'Dec 4, 2026', from: 'Alpha Desk', what: 'An older pretend change.', for: 'Alpha Desk', todo: 'Nothing.', status: 'Done Dec 4, 2026 (made up)' });
+      /* posted a day and two days before the test's own date (CN-271: no test assumes today's date) */
+      const daysAgo = n => new Date(Date.now() - n * 864e5).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      const map = busyMap(); map.docs.current.notices.push({ n: 'CN-903', posted: daysAgo(1), from: 'Safety Worker', what: 'Approved by Jonna Dec 5, 2026: one To Rock Solid item for Alpha Desk: a3, A task for its Claude.', for: 'Alpha Desk', todo: '1. A task for its Claude (a3): made up.', status: 'Waiting' },
+        { n: 'CN-904', posted: daysAgo(2), from: 'Alpha Desk', what: 'An older pretend change.', for: 'Alpha Desk', todo: 'Nothing.', status: 'Done ' + daysAgo(2) + ' (made up)' });
       const { page, errs } = await open(browser, '#systems/alpha', { map });
       const t = await page.evaluate(() => document.querySelector('#v-sys .sy-main').textContent);
       for (const w of ['Alpha Desk', 'Owner:', 'Connections', 'Beta Hub', 'Pretend hand-off', 'Automatic', 'Needs Attention', 'CN-902', 'Pretend task for you', 'Renew its pretend key', 'What It Does', 'Owner and Who Can Step In', 'History', 'Alpha Desk Checks', 'CN-904']) expect(t.indexOf(w) >= 0, 'the page is missing ' + w);
@@ -462,7 +486,7 @@ function scoreMap() {
     });
     await check('History: one timeline, newest first, filtered by kind and system and searched; counts for 7 days; each entry opens in the right rail with its Word document (CN-200)', async () => {
       const today = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
-      const { page, errs, relay } = await open(browser, '#history', { map: scoreMap(), rr: [{ id: '1', request: 1, title: 'A Pretend Request', date: today, deployed: '2026-12-01', status: 'Deployed by pretend IT', file: 'IT-Relay-Request-1.docx', intro: 'Made up.' }] });
+      const { page, errs, relay } = await open(browser, '#history', { map: scoreMap(), rr: [{ id: '1', request: 1, title: 'A Pretend Request', date: today, deployed: new Date(Date.now() - 5 * 864e5).toISOString().slice(0, 10), status: 'Deployed by pretend IT', file: 'IT-Relay-Request-1.docx', intro: 'Made up.' }] });
       await page.waitForTimeout(600);
       const kinds = await page.evaluate(() => [...document.querySelectorAll('#v-hist .tl-row')].map(r => r.dataset.kind).join(','));
       expect(kinds === 'cn,cn,rr,fail,fail,chg', 'the timeline is ' + kinds);
