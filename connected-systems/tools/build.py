@@ -422,6 +422,7 @@ svg.fm-wires{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-
 @media(max-width:800px){.sf-lg{grid-template-columns:1fr}}
 .sf-lcol h3{margin:0 0 6px;font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3)}
 .sf-lcol ul{margin:0;padding:0;list-style:none;display:grid;gap:4px}.sf-lcol li{font-size:13.5px;color:var(--ink);padding:6px 10px;border:1px solid var(--rule);border-radius:4px;background:var(--surface-2)}
+.sf-lcol.q ul{display:flex;flex-wrap:wrap;gap:4px}.sf-lcol.q li{padding:3px 8px;font-size:12.5px}
 .sf-lcol.w li{border-color:#74bfeb;background:var(--surface)}.sf-lcol li.sf-none{color:var(--ink-3);background:transparent}
 .rs-def{margin:8px 0 0;max-width:1000px;font-size:14px;line-height:1.55;color:var(--ink-2)}.rs-def b{color:var(--ink)}
 .hp-lede{margin:4px 0 0;color:var(--ink-2);font-size:14px}
