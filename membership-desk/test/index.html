@@ -888,8 +888,8 @@ function iifShip(P){const me=(window.__deskMe&&window.__deskMe())||{},at=new Dat
   const col=B.querySelector(".pcol");if(col)col.insertBefore(sec,col.firstChild);else B.insertBefore(sec,B.firstChild);
   const oi=B.querySelector('input[id^="f-ord"]');if(oi&&!oi.value&&x.quote)oi.value=x.quote;}catch(e){console.error("iif pane",e);}};}
 function todoRow2(x){return h("button",{type:"button",class:"row r2",style:"--k:"+KINDS[x.kind].k,onclick:()=>openPane(x)},h("span",{class:"dot"}),h("span",{class:"nm",title:x.name},x.name,h("small",null,KINDS[x.kind].name+" · "+(x.special?x.special+" · ":"")+x.level+(x.paid?" · paid "+fmtS(x.paid):"")+(x.kind==="iif"?iifNote(x):"")+(x.website?" · "+String(x.website).replace(/^https?:\/\//i,"").replace(/\/$/,""):""))),ageTag(x));}
-function doneRow2(r){return h(r.cs?"button":"div",{type:r.cs?"button":null,class:"row r2",style:"--k:"+KC(r.kind)+(r.cs?"":";cursor:default"),onclick:r.cs?()=>openCase(r.cs):null},h("span",{class:"dot"}),h("span",{class:"nm",title:r.nm+" · "+r.wh},r.nm,h("small",null,fmtS(r.d)+" · "+r.wh)),h("span",{class:"age"},r.by.split(" · ")[0]));}
-function doneRow(r){return h(r.cs?"button":"div",{type:r.cs?"button":null,class:"row",style:"--k:"+KC(r.kind)+(r.cs?"":";cursor:default"),onclick:r.cs?()=>openCase(r.cs):null},h("span",{class:"dot"}),h("span",{class:"nm",title:r.nm},r.nm),h("span",{class:"wh",title:r.wh},r.wh),h("span",{class:"dt"},fmt(r.d)),h("span",{class:"age"},r.by.split(" · ")[0]));}
+function doneRow2(r){return h("button",{type:"button",class:"row r2",style:"--k:"+KC(r.kind),onclick:()=>openDone(r)},h("span",{class:"dot"}),h("span",{class:"nm",title:r.nm+" · "+r.wh},r.nm,h("small",null,fmtS(r.d)+" · "+r.wh)),h("span",{class:"age"},r.by.split(" · ")[0]));}
+function doneRow(r){return h("button",{type:"button",class:"row",style:"--k:"+KC(r.kind),onclick:()=>openDone(r)},h("span",{class:"dot"}),h("span",{class:"nm",title:r.nm},r.nm),h("span",{class:"wh",title:r.wh},r.wh),h("span",{class:"dt"},fmt(r.d)),h("span",{class:"age"},r.by.split(" · ")[0]));}
 
 /* ---------- Home ---------- */
 function tiles(box,list){box.textContent="";list.forEach(t=>{const b=h("button",{type:"button",class:"tile",style:"--k:"+t.k,onclick:t.go},h("b",null,"0"),h("span",{class:"lab"},t.lab),h("span",{class:"sub"},t.sub));count(b.querySelector("b"),t.v,t.f||(v=>Math.round(v).toLocaleString("en-US")));box.appendChild(b);});}
@@ -1151,6 +1151,25 @@ function openCase(x){cur=x;const e=x.x||{};$("pane-t").textContent=x.nm||"Case "
  right.appendChild(h("div",{class:"sect"},h("h3",null,"Other MISMO Cases for "+(x.nm||"Them")),same.length?h("div",{class:"rows"},...same.slice(0,8).map(y=>h("button",{type:"button",class:"row r2",style:"--k:#9fb3c8",onclick:()=>openCase(y)},h("span",{class:"dot"}),h("span",{class:"nm"},fmt(y.d),h("small",null,y.t+" · "+y.ti)),h("span",{class:"age"},y.c)))):h("div",{style:"padding:12px 14px;font-size:13px;color:var(--ink-3)"},x.nm?"No other MISMO cases in the last 18 months.":"No company or contact on this case.")));
  B.append(left,right,h("div",{class:"sect",style:"grid-column:1/-1"},h("div",{style:"padding:10px 14px;font-size:12.5px;color:var(--ink-3)"},"From the weekly Aptify export. The full case, with its notes and history, is case "+x.id+" in Aptify Case Management.")));
  $("pane").classList.add("on");$("pane").setAttribute("aria-hidden","false");}
+/* a finished row opens a read-only view of what was done (Jonna, Dec 6, 2026). A set-up marked on the Desk shows everything
+   saved with it; one Aptify or MISMO Money confirmed shows what they report, plus the Desk's own record when one was kept. */
+function openDone(r){if(r.cs)return openCase(r.cs);cur=r;const f=r.fresh,K=KINDS[r.kind]||{name:"Set-Up"};
+ const kv=rows=>h("div",{class:"kv"},...rows.filter(x=>x&&x[1]).flatMap(x=>[h("div",null,x[0]),h("div",null,String(x[1]))]));
+ const sect=(t,...c)=>h("div",{class:"sect"},h("h3",null,t),...c),para=t=>h("div",{style:"padding:12px 14px;font-size:14px;line-height:1.5;white-space:pre-wrap"},t);
+ const when=s=>{const d=new Date(s);return isNaN(d)?"":d.toLocaleString("en-US",{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"});};
+ const day=s=>s?fmt(String(s).slice(0,10)):"";
+ const key=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+ const m=f||FIN.filter(z=>z&&z.x&&key(z.x.name)===key(r.nm)).sort((a,b)=>String(b.at).localeCompare(String(a.at)))[0];
+ const setup=z=>kv([["Company",z.x.name],["Set-Up",(KINDS[z.x.kind]||K).name],[z.x.kind==="fix"?"What Was Wrong":"Level",z.x.level],["Special Rate",z.x.special],["Price",z.x.price?money(z.x.price):""],
+   ["Sold On",day(z.x.sold)],["Paid On",day(z.x.paid)],["Membership Starts",day(z.start||z.x.start)],["Membership Through",day(z.end||z.x.end)]]);
+ const apt=z=>kv([["Aptify Company ID",z.cid],["Aptify Order Number",z.order],["Aptify Person ID",z.person],["Marked Done By",z.byName||z.by],["Marked Done On",when(z.at)]]);
+ $("pane-t").textContent=r.nm;$("pane-s").textContent=K.name+" · completed "+day(r.d)+" · "+(f?"marked done by "+(f.byName||"the Desk"):"from "+r.by);
+ const B=$("pane-b");B.textContent="";const left=h("div",{class:"pcol"}),right=h("div",{class:"pcol"});
+ if(f){left.appendChild(sect("What Was Set Up",setup(f)));right.appendChild(sect("In Aptify",apt(f)));if(f.note)right.appendChild(sect("Note",para(f.note)));}
+ else{left.appendChild(sect("What Happened",kv([["Company",r.nm],["What",r.wh],["Date",day(r.d)],["From",r.by]])));
+  if(m){left.appendChild(sect("What Was Set Up",setup(m)));right.appendChild(sect("Marked on the Desk",apt(m)));if(m.note)right.appendChild(sect("Note",para(m.note)));}
+  else right.appendChild(sect("Where This Comes From",para(r.by==="Aptify"?"Aptify's daily data shows this company turned on. Nobody marked it done on the Desk, so there is no order number or note here; the full record is in Aptify.":"MISMO Money recorded this Square set-up. The payment and the Aptify record are in MISMO Money and Aptify.")));}
+ B.append(left,right);$("pane").classList.add("on");$("pane").setAttribute("aria-hidden","false");}
 function closePane(){$("pane").classList.remove("on");$("pane").setAttribute("aria-hidden","true");cur=null;}
 $("pane-x").addEventListener("click",closePane);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&cur)closePane();});
@@ -1287,7 +1306,7 @@ const HELP=[
  {id:"start",k:"#74bfeb",name:"How It Works",lead:"Everything that needs setting up in Aptify for MISMO comes to this page, oldest first. You set it up in Aptify as usual, then come back here and record the Aptify IDs, so MISMO Money, Member 360 and the MISMO team all see it's done. No emails back and forth.",
   steps:[["Find What's Waiting","Square set-ups also arrive as an email from MISMO Money to membership@mismo.org, with an Open in the Membership Desk button. New members, free memberships, IIF lenders and Aptify fixes (something in Aptify to correct, with the steps written out) appear on Home, under Your To Do, on their own."],
    ["Open It","The email button, or selecting it under Your To Do on Home, opens that exact item, with everything you need on the left: company, level, price, special rate and membership dates. Sign in with your own MISMO sign-in if asked."],
-   ["Set It Up in Aptify","Add or find the company in Aptify and create the membership order with the level, price and dates shown. Put any special rate (TMC, Broker, ACUMA) in the order line's description. For Square set-ups and IIF lenders, update the IIF quotation already in Aptify to the amount paid and ship it instead."],
+   ["Set It Up in Aptify","Add or find the company in Aptify and create the membership order with the level, price and dates shown. Put any special rate (TMC, Broker, ACUMA) in the order line's description. For Square set-ups, update the IIF quotation already in Aptify to the amount paid and ship it instead. For IIF lenders, ship the membership quotation the Desk shows."],
    ["Record the IDs and Mark Set Up","Back here, enter the Aptify Company ID (required), the Aptify order number and, if you added a person, the Aptify Person ID. Select Mark Set Up. It moves to Completed."]],
   notes:["<b>Marked one by mistake?</b> Select Undo in the message at the bottom of the screen right after. Later than that, email Jonna and she'll reopen it.","<b>Nothing arrives by email?</b> Everything waiting is always on Home, under Your To Do, oldest first, so you can work straight from there.","<b>The browser's Back button</b> goes to the last page you were on, and closes an open panel first. It never undoes a change.","<b>The boxes at the top of Home</b> show how things stand: what's left to set up, payments waiting, what's been completed and how many cases closed the same day. Select any box to go to it. The Set-Ups box shows how much of all the set-up work that has come in is done."]},
  {id:"square",k:"#74bfeb",name:"Square Set-Ups",lead:"A company paid MISMO through Square for a special rate (TMC, Broker or ACUMA). MISMO Money sees the payment and sends the set-up here.",
@@ -1309,9 +1328,9 @@ const HELP=[
    ["What Happens Next","Member 360 counts them as free members, so they don't get renewal invoices."]],
   notes:["<b>Subsidiaries.</b> A company Member 360 has marked as a subsidiary of another member (for example First Funding under First American) comes here as a free Corporate membership, with its parent named. Set it up the same way, at Corporate with no invoice. Member 360 then counts it as a Subsidiary member."]},
  {id:"iif",k:"#f0b94a",name:"IIF Lenders",lead:"A lender paid $1,000 or more to the Innovation Investment Fund (IIF), which makes them a MISMO member, but Aptify doesn't show them as a member yet.",
-  steps:[["Check the Details","The lender and what they paid are on the left."],
-   ["Turn Them On in Aptify","The lender's IIF quotation is already in Aptify. Update it to the amount they paid and ship it."],
-   ["Record the IDs","Enter the Aptify Company ID and select Mark Set Up."],
+  steps:[["Check the Details","Ship This Quotation shows the membership quotation made to match the lender's IIF quotation, and the level their IIF payments reach this cycle: Corporate from $1,000, Associate from $10,000, Executive from $20,000, Chair from $55,000. A partial payment counts at the level it reaches."],
+   ["Ship It in Aptify","Ship that membership quotation. If the Desk says it's at a different level, change it to the level shown first. If there's no quotation yet, make one at that level."],
+   ["Mark It Shipped","Enter the Aptify Company ID (the order number is filled in) and select Mark Set Up. With many at once, pick IIF Lenders above Your To Do: check the ones you shipped (or Select All) and select Mark Shipped. Copy Quotation Numbers copies the checked ones' numbers, one per line, for Aptify."],
    ["What Happens Next","Member 360's IIF numbers and member counts pick them up on the next Aptify pull."]],
   notes:[]},
   {id:"pip",k:"#f0b94a",name:"Payment in Process",lead:"Invoices that have been sent and not paid yet, with Lenders and Non-Lenders apart, so the membership team, Amy and Kelly all see what's still owed.",
@@ -1328,7 +1347,7 @@ const HELP=[
    ["How Often It Updates","Jonna refreshes the case numbers from Aptify each week. The date of the last update is in the subtitle at the top of the page."]],
   notes:[]},
 {id:"finished",k:"#9fb3c8",name:"Completed",lead:"Completed keeps everything that's been set up: what you marked here, the Square set-ups MISMO Money confirmed, IIF lenders and new members Aptify shows, and your MISMO cases.",
-  steps:[["Filter It","Use Everything, Set-Ups or Aptify Cases at the top."],["Page Through It","Twelve at a time, newest first. Use Newer and Older at the bottom."]],
+  steps:[["Filter It","Use Everything, Set-Ups or Aptify Cases at the top."],["Page Through It","Twelve at a time, newest first. Use Newer and Older at the bottom."],["Open One","Select any line to see what was done. A set-up marked here shows the level, price, membership dates, Aptify Company ID, order number, note, and who marked it done and when. One Aptify or MISMO Money confirmed shows what they report, plus the Desk's record if someone marked it here too. A case shows the case details."]],
   notes:["<b>Who else sees it?</b> Jonna, Amy and Kelly can open the desk from Member 360, where they also see how many set-ups are waiting.","<b>Completed</b> on Home counts everything set up since the date it shows, and how many of those were this month."]},
  {id:"dates",k:"#5fd39a",name:"When a Membership Starts",lead:"The membership dates on each set-up follow the same rule as MISMO Money, so Aptify, MISMO Money and Member 360 always agree. They're filled in for you.",
   steps:[["IIF Lenders","A lender's membership through the Innovation Investment Fund (IIF) starts the month the payment arrives, whatever the day. Paid October 27 starts October 1."],
