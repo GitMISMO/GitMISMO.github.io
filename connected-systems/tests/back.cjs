@@ -375,7 +375,7 @@ function scoreMap() {
       const { page, errs } = await open(browser, '#relay', { map, rr });
       await page.waitForTimeout(600);
       const r = await page.evaluate(() => [location.hash, !document.getElementById('v-relay').hidden, document.querySelector('#nav [data-hq="relay"]').getAttribute('aria-current'),
-        document.querySelector('#rl-now').textContent.includes('Request 2'), document.querySelector('#rl-next').textContent.includes('A made-up ask for the next request'),
+        document.querySelector('#rl-now').textContent.includes('Request 2'), document.querySelector('#rl-next').textContent.includes('A made-up ask for the next request') && document.querySelector('#rl-next h2').textContent === 'Going in Request 3',
         document.querySelector('#rl-held').textContent.includes('A made-up ask on hold'), document.querySelectorAll('#rl-sent tbody tr').length, document.querySelector('#rl-done').textContent.includes('A made-up ask that is done'),
         [...document.querySelectorAll('#v-safe .wd-row')].some(x => /made-up ask/.test(x.textContent))]);
       expect(JSON.stringify(r) === JSON.stringify(['#relay', true, 'page', true, true, true, 2, true, false]), 'the page shows ' + JSON.stringify(r));

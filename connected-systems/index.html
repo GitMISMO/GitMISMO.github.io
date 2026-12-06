@@ -845,7 +845,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
 <script>
 (function(){
   'use strict';
-  var BUILD = '20261206-1023';
+  var BUILD = '20261206-1053';
   var RELAY = 'https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws';
   var KEY = 'connected-systems', FILE = '/file/data/systemsmap.json';
   var EDITORS = ['jcritchley@mismo.org', 'jcritchley@mba.org', 'vrios@mismo.org', 'vrios@mba.org'];
@@ -1397,6 +1397,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
   /* ---------- Relay and AWS: what MBA IT runs for MISMO, and what has been asked of it (Jonna, Dec 6, 2026:
      "aws relay requests should be it's own tab with information") ---------- */
   var rlDonePage = 0, rlPer = 10;
+  function nextRR(){ var n = 0; (RRL || []).forEach(function(x){ var r = +x.request; if (r > n) n = r; }); return n ? n + 1 : 0; }
   function rrOpen(x){ return x && !x.notSent && !x.deployed && !/replaced|never sent/i.test(String(x.status || '')); }
   function paintRelay(){
     var v = $('v-relay'), y = window.scrollY; v.textContent = '';
@@ -1408,7 +1409,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
     var done = IT.filter(function(it){ return it.done; }).sort(function(a, b){ return String(b.doneOn || '').localeCompare(String(a.doneOn || '')); });
     var H = (RRL || []).slice(), withIT = H.filter(rrOpen), sent = H.filter(function(x){ return !x.notSent; }).reverse();
     var figs = el('div', 'cs2-figs');
-    [[withIT.length, 'With MBA IT Now', withIT.length > 0], [open.length, 'Waiting for the Next Request', open.length > 0], [held.length, 'On Hold'], [sent.length, 'Requests Sent'], [done.length, 'Asks Done']].forEach(function(x, i){
+    [[withIT.length, 'With MBA IT Now', withIT.length > 0], [open.length, nextRR() ? 'Going in Request ' + nextRR() : 'Waiting for the Next Request', open.length > 0], [held.length, 'On Hold'], [sent.length, 'Requests Sent'], [done.length, 'Asks Done']].forEach(function(x, i){
       var d = el('div', 'cs2-fig' + (i === 0 ? ' big' : '') + (x[2] ? ' you' : '')); d.appendChild(el('b', null, RRL || i > 0 && i < 3 || i === 4 ? String(x[0]) : '…')); d.appendChild(el('span', null, x[1])); figs.appendChild(d); });
     v.appendChild(figs);
     var row = function(it, tag){ var r = el('button', 'wd-row'); r.type = 'button'; var tx = el('div', 'tx'); tx.appendChild(el('b', null, it.t));
@@ -1425,7 +1426,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
       tx.appendChild(el('small', null, [x.date ? 'sent ' + x.date : '', x.requestedBy ? 'by ' + x.requestedBy : ''].filter(Boolean).join(' · ')));
       if (x.status) tx.appendChild(el('p', 'rl-st', x.status)); r.appendChild(tx); r.addEventListener('click', function(){ openRelay(x); }); c1.appendChild(r); });
     two.appendChild(c1);
-    var c2 = el('section', 'cs2-card'); c2.id = 'rl-next'; var h2 = el('div', 'cs2-ch'); h2.appendChild(el('h2', null, 'Waiting for the Next Request')); h2.appendChild(el('em', null, String(open.length))); c2.appendChild(h2);
+    var c2 = el('section', 'cs2-card'); c2.id = 'rl-next'; var h2 = el('div', 'cs2-ch'); h2.appendChild(el('h2', null, nextRR() ? 'Going in Request ' + nextRR() : 'Waiting for the Next Request')); h2.appendChild(el('em', null, String(open.length))); c2.appendChild(h2);
     if (!open.length) c2.appendChild(el('p', 'cs2-calm', 'Nothing new is waiting to go to MBA IT.'));
     else { var l2 = el('div', 'wd-list'); open.forEach(function(it){ l2.appendChild(row(it, 'Next Request')); }); c2.appendChild(l2); }
     two.appendChild(c2); v.appendChild(two);
@@ -1643,7 +1644,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
     (openFails() || []).forEach(function(f){ var id = failSys(f);
       L.push({ kind: 'fail', tag: 'Failed Job', title: (f.workflow || f.wf || 'A job') + (id && S[id] ? ' · ' + S[id].name : f.system ? ' · ' + f.system : ''), text: gist(String(f.forJonna || f.cause || '').replace(/^what'?s wrong:\s*/i, ''), 220), sub: 'Failed ' + when(f.failed || f.at),
         link: f.link, act: f.link ? 'Open the Needs You Issue' : 'Open in History', go: function(){ goItem('history', function(){ openFail(f); }); } }); });
-    (Array.isArray(cur.todos) ? cur.todos : []).forEach(function(g){ (g.items || []).forEach(function(it){ if (!it || it.done || it.who !== 'You' || it.later || later(it)) return;   /* it.later: on hold by Jonna (Dec 5, 2026) */
+    (Array.isArray(cur.todos) ? cur.todos : []).forEach(function(g){ (g.items || []).forEach(function(it){ if (!it || it.done || it.archivedAt || it.who !== 'You' || it.later || later(it)) return;   /* it.later: on hold by Jonna (Dec 5, 2026) */
       L.push({ kind: 'todo', full: String(it.d || '') + ' ' + String(it.src || ''), sysName: S[g.sys] ? S[g.sys].name : '', tag: 'To Rock Solid', title: it.t, text: gist(it.d, 200), sub: (S[g.sys] ? S[g.sys].name : '') + (it.kind ? ' · ' + it.kind : ''), act: 'Open in Safety', go: function(){ goItem('safety', function(){ openTodo(it, g.sys); }); } }); }); });
     /* One GitHub setting, many rows: every Change Notice and To Rock Solid item that waits only on a repository's Pages
        source being switched to GitHub Actions (which only a GitMISMO admin can do) becomes one item (Jonna, Dec 6, 2026:
@@ -1669,7 +1670,12 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
         sub: SET.map(function(e){ return e.name; }).join(', '), act: 'See the List', go: function(){ openSetting(SET); } });
     }
     var rq = lastData && lastData.docs && lastData.docs.requests;
-    ((rq && rq.items) || []).forEach(function(it){ if (!it || it.done || it.later || later(it)) return;
+    /* the asks waiting for the next relay request show once, as the request they will go in (Jonna, Dec 6, 2026) */
+    var RQ = ((rq && rq.items) || []).filter(function(it){ return it && !it.done && !it.later && !later(it); });
+    if (RQ.length > 1) { var nx = nextRR();
+      L.push({ kind: 'relay', tag: 'Relay Request', title: (nx ? 'Relay Request ' + nx : 'The Next Relay Request') + ': ' + RQ.length + ' Asks for MBA IT', text: 'Goes to MBA IT once the request with them now is deployed. Its Word document is prepared for you to send; nothing is sent without you.', sub: RQ.map(function(it){ return it.t.split(':')[0]; }).join(' · '), act: 'Open in Relay and AWS', go: function(){ show('relay'); } });
+      RQ = []; }
+    RQ.forEach(function(it){
       L.push({ kind: 'relay', tag: 'Relay Request', title: it.t, text: gist(String(it.d || '').split('\n')[0], 200), sub: (it.area === 'aws' ? 'AWS' : 'Save relay') + (it.on ? ' · since ' + longDate(it.on) : ''), act: 'Open in Relay and AWS', go: function(){ goItem('relay', function(){ openReq(it); }); } }); });
     return L;
   }

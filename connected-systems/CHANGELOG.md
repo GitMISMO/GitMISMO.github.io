@@ -1,5 +1,6 @@
 # Connected Systems: Changes
 
+- **Dec 6, 2026** — Relay and AWS names the next request by number (Going in Request 15), and Needs You shows its asks once, as that request, instead of one item per ask.
 - **Dec 6, 2026** — Relay and AWS is its own page in the menu, after Safety: what the save relay and MBA’s AWS account are, the request with MBA IT now and the asks waiting for the next request side by side, what is on hold, every request sent (newest first, each with its Word document) and the asks that are done. Needs You opens relay and AWS asks there, and Safety’s What Needs Doing lists To Rock Solid items only.
 - **Dec 6, 2026** — Needs You shows the GitHub setting that turns on checks before publishing once, as Turn On Checks Before Publishing in N Repositories, instead of a Change Notice and a To Rock Solid item for every repository. It opens a list of the repositories, with each one's notice and any change still to merge.
 - **Dec 6, 2026** — The menu is in two sections: How It Connects (Map, How Work Moves) and How It’s Doing (At a Glance, Systems, Safety, History), with Help at the foot just above As Of. The phone tab bar follows the same order.
