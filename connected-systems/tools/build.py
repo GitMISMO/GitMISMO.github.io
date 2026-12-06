@@ -428,6 +428,7 @@ svg.fm-wires{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-
 body.railmini .hq nav .navgrp{display:none}
 .hq nav#nav{flex:1 1 auto}
 .hq nav#nav button.nav-foot{margin-top:auto}
+.gs-list{margin:0;padding:0 0 0 18px;display:grid;gap:6px;font-size:13.5px;color:var(--ink-2)}.gs-list b{color:var(--ink)}
 .sf-live{border-color:#74bfeb!important}
 .sf-pulse{width:10px;height:10px;border-radius:50%;background:#1a8fe3;flex:none;box-shadow:0 0 0 0 rgba(26,143,227,.55);animation:sfp 1.6s ease-out infinite}
 @keyframes sfp{0%{box-shadow:0 0 0 0 rgba(26,143,227,.55)}100%{box-shadow:0 0 0 9px rgba(26,143,227,0)}}
@@ -1132,6 +1133,17 @@ __DEFS__
       var d = dueOf(it); meta(b, [el('span', 'cs2-tag' + (it.who === 'You' ? ' you' : ''), whoWord(it, id) || 'Anyone'), it.kind, d ? 'Due ' + fmtD(d) : '', it.done ? 'Done' : swOf(it) ? el('span', 'cs2-tag sw', swWord(it)) : 'Open']);
       sec('What to Do', it.d); sec('Done', it.doneNote); sec('Where It Came From', it.src); acts(b, sysActs(id)); });
   }
+  function openSetting(SET){
+    openRail('Needs You · GitHub Setting', 'Turn On Checks Before Publishing', function(b, sec){
+      meta(b, [el('span', 'cs2-tag you', 'Jonna'), SET.length + (SET.length === 1 ? ' repository' : ' repositories'), 'Needs a GitMISMO admin signed in']);
+      sec('What to Do', 'In each repository below: Settings › Pages › Source, change “Deploy from a branch” to “GitHub Actions”. After that, each one publishes only once its checks pass. Each system’s own part is already done and live; until the switch, each site keeps publishing as it does today.');
+      var u = el('ul', 'gs-list');
+      SET.forEach(function(e){ var li = el('li'); li.appendChild(el('b', null, e.name));
+        li.append(' · ' + (e.repo ? 'GitMISMO/' + e.repo : 'its repository') + (e.cn.length ? ' (' + e.cn.join(', ') + ')' : ''));
+        if (e.pr) { li.append(' · then merge its waiting change '); var a = el('a', null, 'pull request ' + e.pr.split('/').pop()); a.href = e.pr; a.target = '_blank'; a.rel = 'noopener noreferrer'; li.appendChild(a); }
+        u.appendChild(li); });
+      b.appendChild(el('h4', null, 'The Repositories')); b.appendChild(u); });
+  }
   function openReq(it){
     openRail('Relay and AWS Requests · Jonna', it.t || '', function(b, sec){
       meta(b, [el('span', 'cs2-tag you', 'Jonna'), it.area === 'aws' ? 'AWS' : 'Save relay', it.on ? 'Since ' + longDate(it.on) : '']);
@@ -1490,12 +1502,31 @@ __DEFS__
   function needs(){
     var cur = rec() || {}, L = [], S = {}; sysList().forEach(function(s){ S[s.id] = s; });
     (Array.isArray(cur.notices) ? cur.notices : []).forEach(function(x){ if (!x || nStat(x) !== 'jonna') return;
-      L.push({ kind: 'cn', tag: 'Change Notice', title: x.n + ' · For ' + (x.for || ''), text: cap(gist(String(x.status || '').replace(/^needs jonna\s*[:.\-–—]?\s*/i, ''), 220)), sub: 'Posted ' + (x.posted || ''), act: 'Open in History', go: function(){ goItem('history', function(){ openNotice(x); }); } }); });
+      L.push({ kind: 'cn', n: x.n, full: String(x.status || ''), sysName: x.for || '', tag: 'Change Notice', title: x.n + ' · For ' + (x.for || ''), text: cap(gist(String(x.status || '').replace(/^needs jonna\s*[:.\-–—]?\s*/i, ''), 220)), sub: 'Posted ' + (x.posted || ''), act: 'Open in History', go: function(){ goItem('history', function(){ openNotice(x); }); } }); });
     (openFails() || []).forEach(function(f){ var id = failSys(f);
       L.push({ kind: 'fail', tag: 'Failed Job', title: (f.workflow || f.wf || 'A job') + (id && S[id] ? ' · ' + S[id].name : f.system ? ' · ' + f.system : ''), text: gist(String(f.forJonna || f.cause || '').replace(/^what'?s wrong:\s*/i, ''), 220), sub: 'Failed ' + when(f.failed || f.at),
         link: f.link, act: f.link ? 'Open the Needs You Issue' : 'Open in History', go: function(){ goItem('history', function(){ openFail(f); }); } }); });
     (Array.isArray(cur.todos) ? cur.todos : []).forEach(function(g){ (g.items || []).forEach(function(it){ if (!it || it.done || it.who !== 'You' || it.later || later(it)) return;   /* it.later: on hold by Jonna (Dec 5, 2026) */
-      L.push({ kind: 'todo', tag: 'To Rock Solid', title: it.t, text: gist(it.d, 200), sub: (S[g.sys] ? S[g.sys].name : '') + (it.kind ? ' · ' + it.kind : ''), act: 'Open in Safety', go: function(){ goItem('safety', function(){ openTodo(it, g.sys); }); } }); }); });
+      L.push({ kind: 'todo', full: String(it.d || '') + ' ' + String(it.src || ''), sysName: S[g.sys] ? S[g.sys].name : '', tag: 'To Rock Solid', title: it.t, text: gist(it.d, 200), sub: (S[g.sys] ? S[g.sys].name : '') + (it.kind ? ' · ' + it.kind : ''), act: 'Open in Safety', go: function(){ goItem('safety', function(){ openTodo(it, g.sys); }); } }); }); });
+    /* One GitHub setting, many rows: every Change Notice and To Rock Solid item that waits only on a repository's Pages
+       source being switched to GitHub Actions (which only a GitMISMO admin can do) becomes one item (Jonna, Dec 6, 2026:
+       "yes" to showing it once instead of 18 rows). */
+    var PG = /pages/i, GA = /github actions/i, set = {}, keep = [];
+    L.forEach(function(x){
+      var t = x.kind === 'cn' ? x.full : x.kind === 'todo' ? x.full : '';
+      if (!t || !PG.test(t) || !GA.test(t) || !/settings|source/i.test(t)) { keep.push(x); return; }
+      var k = x.sysName || '', e = set[k] || (set[k] = { name: k, repo: '', cn: [], pr: '' });
+      var m = t.match(/GitMISMO\/([A-Za-z0-9._-]+)/); if (m && !e.repo) e.repo = m[1];
+      var c = t.match(/CN-\d+/g); (c || []).forEach(function(n){ if (e.cn.indexOf(n) < 0) e.cn.push(n); }); if (x.n && e.cn.indexOf(x.n) < 0) e.cn.push(x.n);
+      var pr = t.match(/https:\/\/github\.com\/GitMISMO\/[^\s)]+\/pull\/\d+/); if (pr && !e.pr) e.pr = pr[0];
+    });
+    var SET = Object.keys(set).map(function(k){ return set[k]; }).sort(function(a, b){ return a.name.localeCompare(b.name); });
+    if (SET.length) {
+      L = keep;
+      L.unshift({ kind: 'todo', tag: 'GitHub Setting', title: 'Turn On Checks Before Publishing in ' + SET.length + (SET.length === 1 ? ' Repository' : ' Repositories'),
+        text: 'Each system’s part is done. What’s left is one GitHub setting in each repository (Settings › Pages › Source › GitHub Actions), which only a GitMISMO admin can change. Until then each site publishes as before.',
+        sub: SET.map(function(e){ return e.name; }).join(', '), act: 'See the List', go: function(){ openSetting(SET); } });
+    }
     var rq = lastData && lastData.docs && lastData.docs.requests;
     ((rq && rq.items) || []).forEach(function(it){ if (!it || it.done || it.later || later(it)) return;
       L.push({ kind: 'relay', tag: 'Relay Request', title: it.t, text: gist(String(it.d || '').split('\n')[0], 200), sub: (it.area === 'aws' ? 'AWS' : 'Save relay') + (it.on ? ' · since ' + longDate(it.on) : ''), act: 'Open in Safety', go: function(){ goItem('safety', function(){ openReq(it); }); } }); });

@@ -347,6 +347,24 @@ function scoreMap() {
       expect(JSON.stringify(rows) === JSON.stringify(['Add a page safety list (Content-Security-Policy)=CN-903=In Progress (Safety Worker, CN-903)', 'Pretend chore 2=CN-905=In Progress (Safety Worker, CN-905)']), 'started items: ' + JSON.stringify(rows));
       expect(!errs.length, 'page errors: ' + errs.join(' | ')); await page.close();
     });
+    await check('Needs You: the Pages setting that turns on checks before publishing shows once, listing each repository (Dec 6, 2026)', async () => {
+      const map = busyMap(), c = map.docs.current;
+      const pg = (sys, repo) => 'Needs Jonna: the gate is built but takes over once GitMISMO/' + repo + ' Settings > Pages > Source is set to GitHub Actions.';
+      c.notices.push({ n: 'CN-971', posted: 'Dec 6, 2026', from: 'Safety Worker', what: 'made up', for: 'Alpha Desk', todo: 'made up', status: pg('Alpha Desk', 'alpha') },
+        { n: 'CN-972', posted: 'Dec 6, 2026', from: 'Safety Worker', what: 'made up', for: 'Beta Hub', todo: 'made up', status: pg('Beta Hub', 'beta') + ' Then merge https://github.com/GitMISMO/beta/pull/14.' },
+        { n: 'CN-973', posted: 'Dec 6, 2026', from: 'Safety Worker', what: 'made up', for: 'Beta Hub', todo: 'made up', status: 'Needs Jonna: a different question.' });
+      const g = c.todos.find(x => x.sys === 'alpha') || (c.todos.push({ sys: 'alpha', items: [] }), c.todos[c.todos.length - 1]);
+      g.items.push({ id: 'alpha-gate', who: 'You', kind: 'Security', t: 'Publish only after its checks pass', d: 'Built; takes over once Jonna sets GitMISMO/alpha Settings > Pages > Source to GitHub Actions.', src: 'CN-971' });
+      const { page, errs } = await open(browser, '#at-a-glance', { map });
+      const r = await page.evaluate(() => { const rows = [...document.querySelectorAll('#v-today .ny-row')];
+        const gs = rows.filter(x => /GitHub Setting/.test(x.querySelector('.ny-tag').textContent));
+        return [gs.length, gs[0] && gs[0].querySelector('b').textContent, rows.some(x => /CN-97[12]/.test(x.textContent)), rows.some(x => /CN-973/.test(x.textContent)), rows.some(x => /Publish only after its checks pass/.test(x.textContent))]; });
+      expect(JSON.stringify(r) === JSON.stringify([1, 'Turn On Checks Before Publishing in 2 Repositories', false, true, false]), 'Needs You shows ' + JSON.stringify(r));
+      await page.click('#v-today .ny-row.todo .cs2-btn'); await page.waitForTimeout(300);
+      const rail = await page.evaluate(() => document.getElementById('xr-b').textContent);
+      expect(/GitMISMO\/alpha \(CN-971\)/.test(rail) && /GitMISMO\/beta \(CN-972\)/.test(rail) && /pull request 14/.test(rail), 'the rail says ' + rail.slice(0, 300));
+      expect(!errs.length, 'page errors: ' + errs.join(' | ')); await page.close();
+    });
     await check('Menu: two sections, Help at the foot just above As Of (Dec 6, 2026)', async () => {
       const { page, errs } = await open(browser, '');
       const m = await page.evaluate(() => { const nav = document.getElementById('nav'), h = nav.querySelector('[data-hq="help"]').getBoundingClientRect(),

@@ -1,5 +1,6 @@
 # Connected Systems: Changes
 
+- **Dec 6, 2026** — Needs You shows the GitHub setting that turns on checks before publishing once, as Turn On Checks Before Publishing in N Repositories, instead of a Change Notice and a To Rock Solid item for every repository. It opens a list of the repositories, with each one's notice and any change still to merge.
 - **Dec 6, 2026** — The menu is in two sections: How It Connects (Map, How Work Moves) and How It’s Doing (At a Glance, Systems, Safety, History), with Help at the foot just above As Of. The phone tab bar follows the same order.
 - **Dec 6, 2026** — Working Now on Safety shows only what is being worked on: each working system, since when, and the notices it is doing. When nothing is running it says so, with when it was last checked. Up Next and Finished This Round are gone.
 - **Dec 6, 2026** — Easier to read and use with a keyboard or screen reader: small grey text and amber labels are darker in light mode, and lighter in dark mode, so they're readable; Help's Open buttons are easier to read in dark mode; and each Focus Map tile's spoken name matches what it shows. An automatic accessibility scan now checks every section, Help and the right-hand panel in both modes on every change (CN-244).
