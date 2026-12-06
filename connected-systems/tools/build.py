@@ -1515,8 +1515,8 @@ __DEFS__
     L.forEach(function(x){
       var t = x.kind === 'cn' ? x.full : x.kind === 'todo' ? x.full : '';
       if (!t || !PG.test(t) || !GA.test(t) || !/settings|source/i.test(t)) { keep.push(x); return; }
-      var k = x.sysName || '', e = set[k] || (set[k] = { name: k, repo: '', cn: [], pr: '' });
-      var m = t.match(/GitMISMO\/([A-Za-z0-9._-]+)/); if (m && !e.repo) e.repo = m[1];
+      var m = t.match(/GitMISMO\/([A-Za-z0-9._-]+)/), k = m ? m[1].toLowerCase() : (x.sysName || '').toLowerCase();   /* one entry per repository, whatever the system is called */
+      var e = set[k] || (set[k] = { name: x.sysName || '', repo: m ? m[1] : '', cn: [], pr: '' }); if (x.kind === 'cn' && x.sysName) e.name = x.sysName;
       var c = t.match(/CN-\d+/g); (c || []).forEach(function(n){ if (e.cn.indexOf(n) < 0) e.cn.push(n); }); if (x.n && e.cn.indexOf(x.n) < 0) e.cn.push(x.n);
       var pr = t.match(/https:\/\/github\.com\/GitMISMO\/[^\s)]+\/pull\/\d+/); if (pr && !e.pr) e.pr = pr[0];
     });
