@@ -352,7 +352,8 @@ function scoreMap() {
       const pg = (sys, repo) => 'Needs Jonna: the gate is built but takes over once GitMISMO/' + repo + ' Settings > Pages > Source is set to GitHub Actions.';
       c.notices.push({ n: 'CN-971', posted: 'Dec 6, 2026', from: 'Safety Worker', what: 'made up', for: 'Alpha Desk', todo: 'made up', status: pg('Alpha Desk', 'alpha') },
         { n: 'CN-972', posted: 'Dec 6, 2026', from: 'Safety Worker', what: 'made up', for: 'Beta Hub', todo: 'made up', status: pg('Beta Hub', 'beta') + ' Then merge https://github.com/GitMISMO/beta/pull/14.' },
-        { n: 'CN-973', posted: 'Dec 6, 2026', from: 'Safety Worker', what: 'made up', for: 'Beta Hub', todo: 'made up', status: 'Needs Jonna: a different question.' });
+        { n: 'CN-973', posted: 'Dec 6, 2026', from: 'Safety Worker', what: 'made up', for: 'Beta Hub', todo: 'made up', status: 'Needs Jonna: a different question.' },
+        { n: 'CN-974', posted: 'Dec 6, 2026', from: 'Safety Worker', what: 'made up', for: 'Alpha Desk', todo: 'made up', status: 'Needs Jonna: set the Pages source to GitHub Actions on alpha (Settings, Pages).' });
       const g = c.todos.find(x => x.sys === 'alpha') || (c.todos.push({ sys: 'alpha', items: [] }), c.todos[c.todos.length - 1]);
       g.items.push({ id: 'alpha-gate', who: 'You', kind: 'Security', t: 'Publish only after its checks pass', d: 'Built; takes over once Jonna sets GitMISMO/alpha Settings > Pages > Source to GitHub Actions.', src: 'CN-971' });
       const { page, errs } = await open(browser, '#at-a-glance', { map });
@@ -362,7 +363,7 @@ function scoreMap() {
       expect(JSON.stringify(r) === JSON.stringify([1, 'Turn On Checks Before Publishing in 2 Repositories', false, true, false]), 'Needs You shows ' + JSON.stringify(r));
       await page.click('#v-today .ny-row.todo .cs2-btn'); await page.waitForTimeout(300);
       const rail = await page.evaluate(() => document.getElementById('xr-b').textContent);
-      expect(/GitMISMO\/alpha \(CN-971\)/.test(rail) && /GitMISMO\/beta \(CN-972\)/.test(rail) && /pull request 14/.test(rail), 'the rail says ' + rail.slice(0, 300));
+      expect(/GitMISMO\/alpha \(CN-971, CN-974\)/.test(rail) && /GitMISMO\/beta \(CN-972\)/.test(rail) && /pull request 14/.test(rail), 'the rail says ' + rail.slice(rail.indexOf('The Repositories'), rail.indexOf('The Repositories') + 300));
       expect(!errs.length, 'page errors: ' + errs.join(' | ')); await page.close();
     });
     await check('Menu: two sections, Help at the foot just above As Of (Dec 6, 2026)', async () => {

@@ -1520,7 +1520,11 @@ __DEFS__
       var c = t.match(/CN-\d+/g); (c || []).forEach(function(n){ if (e.cn.indexOf(n) < 0) e.cn.push(n); }); if (x.n && e.cn.indexOf(x.n) < 0) e.cn.push(x.n);
       var pr = t.match(/https:\/\/github\.com\/GitMISMO\/[^\s)]+\/pull\/\d+/); if (pr && !e.pr) e.pr = pr[0];
     });
-    var SET = Object.keys(set).map(function(k){ return set[k]; }).sort(function(a, b){ return a.name.localeCompare(b.name); });
+    var SET = Object.keys(set).map(function(k){ return set[k]; });
+    /* a notice that names no repository joins its system's entry that does (Prospectus says only Sponsorship-Prospectus) */
+    SET = SET.filter(function(e){ if (e.repo) return true; var o = SET.filter(function(x){ return x !== e && x.repo && x.name.toLowerCase() === e.name.toLowerCase(); })[0];
+      if (!o) return true; e.cn.forEach(function(n){ if (o.cn.indexOf(n) < 0) o.cn.push(n); }); if (e.pr && !o.pr) o.pr = e.pr; return false; })
+      .sort(function(a, b){ return a.name.localeCompare(b.name); });
     if (SET.length) {
       L = keep;
       L.unshift({ kind: 'todo', tag: 'GitHub Setting', title: 'Turn On Checks Before Publishing in ' + SET.length + (SET.length === 1 ? ' Repository' : ' Repositories'),
