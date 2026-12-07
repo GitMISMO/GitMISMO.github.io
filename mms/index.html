@@ -2267,7 +2267,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-12-07T20:24:06Z',fp:'deee5f06'};
+window.__mmsBuild={at:'2026-12-07T21:17:47Z',fp:'d0db2a9a'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -10008,6 +10008,11 @@ wireMain=function(m){ _wireH(m); if(S.view!=='health') return;
 async function hVersionCheck(){ if(S.mode!=='relay'||!window.__mmsBuild||S.stale) return;
   try{ const t=await fetch('/mms/?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():''); const m=t.match(/__mmsBuild=\{at:'([^']+)',fp:'([0-9a-f]+)'\}/);
     if(m&&m[2]!==window.__mmsBuild.fp&&m[1]>window.__mmsBuild.at){ S.stale=true; S.autoOn=false; hStaleBar(); hCheck(); } }catch(e){} }
+/* Dec 7, 2026 (AI Glossary): a tab opened before a release posted to the Resource Library with the old code. Steps that
+   publish ask first: an out-of-date tab says so and reloads instead of posting. */
+async function hFreshFirst(){ if(S.mode!=='relay'||!window.__mmsBuild) return true; await hVersionCheck(); if(!S.stale) return true;
+  const v=await modal({title:'Reload First',text:'A newer version of the MMS is out',ok:'Reload',body:'<p style="margin:0">This tab has an older version. Reload to get the latest, then press the button again. Nothing was sent.</p>'});
+  if(v) location.reload(); return false; }
 function hStaleBar(){ if($('#stalebar')) return; const b=document.createElement('div'); b.id='stalebar'; b.className='banner warn'; b.setAttribute('role','status'); b.style.cssText='position:sticky;top:0;z-index:51;margin:0;display:flex;gap:12px;align-items:center;justify-content:center';
   b.innerHTML='<span>A newer version of the MMS is out. Reload to get it; until then this tab doesn’t run automatic steps.</span><button class="btn sm pri" type="button">Reload</button>'; b.querySelector('button').onclick=()=>location.reload(); document.body.prepend(b); }
 (function(){ const st=setInterval(()=>{ if(!S.ready) return; clearInterval(st); setInterval(hVersionCheck,10*60000); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') hVersionCheck(); }); },1000); })();
@@ -10823,9 +10828,15 @@ const RL_NOTICE=['By clicking on the "Download" button below, you are agreeing t
   'The applicable royalty fee for this MISMO Product is currently waived but when instituted will be as indicated on mismo.org. MISMO reserves the right to charge royalty fees upon expiration of any waiver. Following such expiration, any further usage of the MISMO Product will be contingent on payment of such fees.'];
 function rlCommentEnd(t){ const d=t.dates||{}; if(d.commentEnd&&d.commentStart) return d.commentEnd;
   const days=Number(t.commentDays)||(typeof proc==='function'&&proc().commentDays&&proc().commentDays[0])||30; return typeof cpEndDay==='function'?cpEndDay(today(),days):addDays(today(),days); }
+/* how long the comment period runs: the work request's own length, else what its dates say (WR2026_01 ran 40 days; an
+   end moved to the next business day still counts as the length it was set for), else the usual length */
+function rlCommentDays(t){ if(Number(t.commentDays)) return Number(t.commentDays); const d=t.dates||{};
+  if(d.commentStart&&d.commentEnd){ const n=Math.round((new Date(d.commentEnd+'T12:00:00')-new Date(d.commentStart+'T12:00:00'))/864e5);
+    for(const k of [30,40,45,60,90]) if(typeof cpEndDay==='function'&&cpEndDay(d.commentStart,k)===d.commentEnd) return k; if(n>0) return n; }
+  return (typeof proc==='function'&&proc().commentDays&&proc().commentDays[0])||30; }
 function rlIprParas(t,stage,title,desc){ const D=String(desc||'').split(/\n\s*\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);
   if(stage!=='comment') return {before:[],desc:D,after:RL_NOTICE};
-  const end=new Date(rlCommentEnd(t)+'T12:00:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}), days=Number(t.commentDays)||30;   /* "January 6, 2027", as the hand-made entries spell it */
+  const end=new Date(rlCommentEnd(t)+'T12:00:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}), days=rlCommentDays(t);   /* "January 6, 2027", as the hand-made entries spell it */
   return {before:['MISMO® announced the release of the '+title+' for a '+days+'-day public comment period, open through '+end+'.',
       'The public comment period allows those who participated in the proposal at least '+days+'-days’ notice prior to final release to review and disclose any applicable Patent Rights (as defined by MISMO’s 2018 Intellectual Property Rights Policy).',
       'MISMO requests that any organization that may have any patent or patent applications, or other intellectual property rights that might be infringed upon by an organization that uses or is compliant with these proposed MISMO products to disclose them at this time in writing. All comments and disclosures are due by '+end+', and should be directed to info@mismo.org.'],
@@ -10860,6 +10871,7 @@ async function rlPostPicks(t0){ let t=S.tickets[t0.id]||t0; const C=t.cpDraft&&t
   return true; }
 async function rlPress(t0,stage){ if(rlBusy) return; const t=S.tickets[t0.id]||t0; if(!rlCanPress()) return toast('The Website Admin, Jonna or Perry publish to the Resource Library');
   if(t.practice) return toast('Practice: nothing is sent to the Resource Library');
+  if(typeof hFreshFirst==='function'&&!(await hFreshFirst())) return;
   const Q=rlReady(t,stage); if(!Q.ok) return toast('Still needed: '+Q.miss.join(', ')); const P=Q.P, fin=stage==='final';
   const v=await modal({title:fin?'Publish Final':'Publish for Comment',text:esc(t.wr)+' · the systems account makes the Resource Library entry',ok:fin?'Publish Final':'Publish for Comment',
     body:'<div class="rl-list">'+[['Title',rlTitleRow(P)],['Description',esc(P.description)+'<br><span class="muted">'+(fin?'Then the Notice of Acceptance and the license terms.':'With the IPR language around it: the public comment and patent disclosure notice (open through '+esc(fmt(rlCommentEnd(t)))+'), then the Notice of Acceptance and the license terms.')+'</span>'],['Folder','Resource Library › '+esc(P.category)],['Files',P.files.map(rlFileLine).join('<br>')]].concat(P.entryUrl?[['Entry',(fin?'Replaces the files on ':'Updates ')+'<a href="'+esc(P.entryUrl)+'" target="_blank" rel="noopener">the comment entry</a>; the link stays the same']]:[]).map(([k,x])=>'<div class="rl-r"><b>'+k+'</b><span>'+x+'</span></div>').join('')+'</div>'+
