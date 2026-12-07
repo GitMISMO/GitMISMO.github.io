@@ -2193,6 +2193,47 @@ p,.sub,.lede{text-wrap:pretty}
 .rmg-w em{display:block;font-style:normal;color:var(--ink-3);font-size:11.5px}
 .rel-chip{cursor:pointer}
 .rel-chip:hover{text-decoration:underline}
+
+/* Publishing: one box, plain steps (Dec 7, 2026) */
+.pb-box h4 .pb-sub{font-size:12px;font-weight:500}
+.pb-list{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column}
+.pb-r{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:12px;align-items:start;padding:11px 0;border-top:1px solid var(--line)}
+.pb-r:first-child{border-top:0}
+.pb-n{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;background:var(--surface-3);color:var(--ink-2)}
+.pb-r.done .pb-n{background:var(--good-bg);color:var(--good)}
+.pb-r.now .pb-n{background:var(--accent);color:#fff}
+.pb-r.now{background:var(--accent-soft);margin:0 -12px;padding:11px 12px;border-radius:6px;border-top-color:transparent}
+.pb-r.now+.pb-r{border-top-color:transparent}
+.pb-t b{font-size:13.5px;color:var(--ink)}
+.pb-who{margin-left:8px;font-size:11px;font-weight:600;color:var(--ink-3);text-transform:uppercase;letter-spacing:.06em}
+.pb-d{font-size:13px;color:var(--ink-2);margin-top:3px;line-height:1.45;overflow-wrap:anywhere}
+.pb-r.done .pb-d{color:var(--ink-3)}
+.pb-desc{display:block}
+.pb-meta{display:block;font-size:12px;color:var(--ink-3);margin-top:4px}
+.pb-warn{color:var(--warn)}
+.pb-bad{color:var(--bad)}
+.pb-b{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.pb-link{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:13px}
+.pb-link a{overflow-wrap:anywhere}
+.pb-link .muted{font-size:12px}
+.pb-open .pb-meta{font-size:13px}
+@media (max-width:700px){ .pb-r{grid-template-columns:26px minmax(0,1fr)} .pb-b{grid-column:2;justify-content:flex-start} }
+
+/* Files tab and the Smartsheet tab (Dec 7, 2026) */
+.wt-drop{display:flex;align-items:center;justify-content:center;gap:6px;margin:4px 0 12px;padding:14px;border:2px dashed var(--border-strong);border-radius:8px;background:var(--surface-2);color:var(--ink-2);font-size:13px;cursor:pointer}
+.wt-drop:hover,.ss-tab.ss-drop .wt-drop{border-color:var(--accent);background:var(--accent-soft);color:var(--ink)}
+.wt-acts{display:flex;gap:4px;align-items:center;flex-shrink:0}
+.ss-row{display:flex;gap:6px;align-items:stretch}
+.ss-row>a.ss-f{flex:1;min-width:0}
+.wt-lk{display:flex;flex-wrap:wrap;gap:8px}
+.wt-l{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border);border-radius:6px;padding:3px 4px 3px 10px;background:var(--surface-2);font-size:13px}
+.wt-l a{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--ink)}
+.wt-l a svg{width:14px;height:14px}
+.wt-cancel{margin-left:8px}
+.wt-ss .kv{margin-top:4px}
+@media (max-width:700px){ .ss-row{flex-wrap:wrap} .wt-acts{width:100%;justify-content:flex-end} }
+.wt-acts{min-width:214px;justify-content:flex-end}
+.wt-acts a.btn{text-decoration:none}
 </style>
 <script src="/assets/session.js"></script>
 <script src="/assets/back.js"></script>
@@ -2267,7 +2308,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-12-07T22:30:42Z',fp:'260ed512'};
+window.__mmsBuild={at:'2026-12-07T23:36:45Z',fp:'25443bf3'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -5390,14 +5431,14 @@ function wrHub(P,t){
   top.forEach(el=>lead.appendChild(el));
   if(t.summary) lead.insertAdjacentHTML('beforeend','<p class="wh-sum">'+esc(t.summary)+'</p>');
   /* Dec 7, 2026 (Jonna): the Overview doesn't repeat what's elsewhere. The facts row (workgroup, dates, target, size) is in
-     the header and on Details; Progress over Time is on Key Dates; Links and Reviews have their own tabs */
+     the header and on Details; Progress over Time is gone (not needed); Links and Reviews have their own tabs */
   ov.appendChild(lead);
   (secs.over||[]).forEach(s=>ov.appendChild(s));
   const L=leadersFor(t); if(secs.lead&&(L===null?false:L.length>4)) secs.lead.forEach(s=>{ s.dataset.anchor='lead'; ov.appendChild(s); });
   ov.insertAdjacentHTML('beforeend',wrRecent(t));
   { const f=wrFacts(t); if(f) W.det.insertAdjacentHTML('beforeend','<div class="psec full fv-facts">'+f+'</div>'); }
   (secs.details||[]).forEach(s=>{ s.classList.add('full'); W.det.appendChild(s); });
-  W.dates.insertAdjacentHTML('beforeend',wrTimeline(t)); (secs.dates||[]).forEach(s=>{ s.classList.add('full'); W.dates.appendChild(s); });
+  /* Dec 7, 2026 (Jonna): Progress over Time is not needed */ (secs.dates||[]).forEach(s=>{ s.classList.add('full'); W.dates.appendChild(s); });
   (secs.links||[]).forEach(s=>{ s.classList.add('full'); W.links.appendChild(s); });
   (secs.hist||[]).forEach(s=>{ s.classList.add('full'); W.hist.appendChild(s); });
   if(W.cmts) (secs.cmts||[]).forEach(s=>W.cmts.appendChild(s));
@@ -7763,7 +7804,7 @@ const HELP_TOPICS={
     [['Open My Queue','mine']]],
   panel:['Inside a Work Request','*',
     'Click any card to open its panel. The tabs across the top hold everything about it. The panel stays where you scrolled to while you work in it.',
-    ['Overview (called the Facilitator View for facilitators): where it is, whose move it is, and the next step button. Depending on the step, it also shows Your Steps (at the comment period and the final files), Architecture Help, License Designation, the Comment Period Card, and Reviews and Decisions.',
+    ['Overview (called the Facilitator View for facilitators): where it is, whose move it is, and the next step button. Depending on the step, it also shows the Publishing box (from License Designation until it’s checked on the website), Architecture Help, License Designation, and Reviews and Decisions.',
      'Customize This View (at the bottom of the Overview): show, collapse or hide each section, and the leaders and dates in the top band. Your choice holds on every work request. Anything you need to do still shows when it’s needed, marked Needed now, and moves up under the next step. Every tab stays as it is.',
      'Reviews and Decisions (on the Overview): each review step in order, with its decision and date. A step marked Before the MMS happened in the old process, so there is nothing to do for it now.',
      'Details: workgroup, facilitator, size (the letter box on every card; hover it for the full name), classification and the rest of its record. Parts with Their Own License Designation is here too; see Parts in this Help.',
@@ -7774,17 +7815,20 @@ const HELP_TOPICS={
      'Comments: what came in through the public comment form, during and after its comment period.',
      'Reviews: the Reference Model QC reports (and AI Review reports, for Erin and MISMO staff), and IM’s past decisions.',
      'History: every move, who made it and when. Type in Add a note to the history and press Enter or click Add Note.',
+     'Smartsheet (only on work requests brought over from Smartsheet): what Smartsheet held, for the record: its phase and status, its IM and AWG records, the dates only Smartsheet had, the links on its row and its history. Nothing there needs filling in. On Reviews and Decisions, In Smartsheet means that step happened there, before the MMS.',
+     'Files also lists the work product’s links (the Resource Library entry, the download, the comment form, MISMO Connect, the SharePoint folder), each with Copy.',
      'On your own work, change anything in Details, Key Dates or Links, then click Save Changes. Leave without saving and the MMS asks whether to save, discard or keep editing.'],
     ['Every saved change is logged in History, and the Undo on the Saved message puts it back.','Your browser no longer asks “Leave site?” when you close or leave the MMS. The only question you get is the MMS’s own Save, Discard or Keep Editing, and only when you have unsaved changes.'],
     []],
-  docs:['Files: Opening, Adding and Deleting Them','facilitator staff imawg member',
+  docs:['Files: Opening, Adding, Renaming and Removing Them','facilitator staff imawg member',
     'Each work request has its own folder in the MISMO Facilitator Team SharePoint (MMS Smartsheet Files). The MMS shows the files, not the folder.',
     ['Open a work request and click the Files tab.',
      'Click a file to open it in a new tab. Word, Excel and PDF all open the file itself.',
-     'To add files, click Add Files and choose them. They are saved into that work request’s SharePoint folder and show up right away.',
+     'To add files, drop them on the dashed Drop files here box (or click it, or Add Files, and choose them). They are saved into that work request’s SharePoint folder and show up right away. While several are saving, Cancel stops the rest.',
      'Files someone puts straight into the SharePoint folder show up too. The MMS checks the folder each time you open the Files tab.',
-     'To change a Word or Excel file, open it and edit it in the browser. SharePoint saves as you go and keeps every version.',
-     'To delete a file, click the trash can beside it and confirm. It is deleted from the SharePoint folder, comes off the list, and the history says who deleted it. SharePoint keeps it in the site’s Recycle Bin for 93 days, so MISMO staff can put it back.'],
+     'To change a Word, Excel or PowerPoint file, click Edit beside it: it opens in the browser, where SharePoint saves as you go and keeps every version.',
+     'To rename a file, click Rename and type the new name. It stays the same kind of file, and if it was picked as a Final File or a file for comment it stays picked.',
+     'To remove a file, click Remove beside it and confirm. It is deleted from the SharePoint folder, comes off the list, and the history says who deleted it. SharePoint keeps it in the site’s Recycle Bin for 93 days, so MISMO staff can put it back.'],
     ['To see an older version, open the file in SharePoint and use Version History.','Upload a new file only when it is a new document, such as an IM resubmission.','You can delete the files you added. MISMO staff can delete any file.','A file can’t be deleted while the work request is out with IM or AWG reviewers (they see these files), or during the comment period if it is the file posted for comment. The trash can is dimmed and says why.'],
     []],
   aireview:['Editor Review: Getting Ready for IM','facilitator staff',
@@ -7847,11 +7891,11 @@ const HELP_TOPICS={
     []],
   comments:['Comment Periods and Comments','facilitator staff website gov',
     'Comment Periods shows what is open for public comment, what just closed and what is approved but not posted yet.',
-    ['MISMO staff do the comment period and publishing steps (Nov 29, 2026): only MISMO staff (the Website Admin, Jonna, Perry and the rest of the MISMO Staff list) set or change the comment dates, choose and post the Files for Comment, the member package and the non-member download, ask for or add the Resource Library entry or link, post the card, open it for comment and Mark Published. Facilitators see these read-only, with one line saying MISMO staff do this step, and the MMS refuses a facilitator’s save of any of them. A comment period opens only once it has its Resource Library link, so members can open it when non-members can.',
-     'Facilitators prepare: put the Comment Period (IPR) boilerplate language in the work product files and add them to Files, click Draft the Card (the AI drafts what the card says; keep it or edit it) and Pick the Files for Comment (tick the files for non-members, any member package, and the Resource Library category). Both show on the card as Waiting for MISMO staff. MISMO staff check that the files are attached and the wording looks right, then post them.',
-     'Each work request gets a Comment Period Card, the card people see on mismo.org while it is open for comment. From License Designation on, it shows on the Overview. MISMO staff click Write the Card (or Edit the Card; it starts from the facilitator’s draft), check the title and what the card says, then click Save the Card. Then staff Choose the Files for Comment (the facilitator’s suggestion is ticked already): tick the files that go out for comment (several files that add up to 20 MB or less are zipped into one download, and the zip is saved to Files too; a bigger set, such as Reference Model artifacts, goes out as separate downloads listed on one download page, up to 95 MB a file). The MMS checks each Word, Excel and PDF file for the Comment Period language first and says which ones don’t have it. Leave the [INSERT DATE] in the Comment Period language as it is: the MMS fills in that day’s date in the Word and Excel files it posts (the files in Files stay as they are). Files over 15 MB, and .xlsb files, are too big for the MMS to open: it lists them so you can check their Comment Period language and type in the date yourself. Posting a big set takes a few minutes; keep the tab open until it says Posted. After the comment period, the Overview has a Final Files section: put the designated license’s boilerplate language in the files (in place of the Comment Period language), add them to Files, then Choose the Final Files. The MMS checks each Word, Excel and PDF file for that license language, marks them Final on the Files tab, and Mark Published (MISMO staff) posts them as the public files unless other files are chosen there. Choose the Files for Comment posts the file as the non-member download, and once Governance has approved it for comment, the Website Admin is emailed (Jonna copied) to make the Resource Library entry and put its link in. Draft with AI writes a brief description of what the work product is and that it’s in a 30-day comment period, from the work request, its reviews and its files; edit it or keep it. Saving the card is the approval: that text is what the website shows, and the website adds the member and non-member download. The Resource Library link and the non-member download fill in on their own when the MMS already has them.',
+    ['The Publishing box (Dec 7, 2026): one box on the Overview, the same for the comment period and for Final or Candidate Recommendation. Each line says what it is and whose it is: 1. the facilitator picks the files (Copy the Language and Open Files are on the line); 2. the facilitator writes the description (the AI writes a first draft at comment); 3. the facilitator clicks I Approve This (MISMO staff can Approve for them), and changing the files or the description afterwards asks for approval again; 4. the Website Admin gets one email and presses Publish for Comment or Publish Final: the IPR language and the Notice of Acceptance are always added to the Resource Library entry, and while the systems account posts it it is in nobody’s queue; 5. it comes back to the Website Admin when it’s posted: at comment, open the entry and the download and press Everything Works; at final, Add to the Website (the listing is filled in; this marks it published), then check the entry and the download and press Everything Works. The product link (the website’s share link) shows with a Copy button and fills in the Links tab on its own. Only MISMO staff set or change the comment dates, open a comment period or mark it published, and the MMS refuses a facilitator’s save of any of them.',
+     'Facilitators prepare: put the Comment Period (IPR) boilerplate language in the work product files and add them to Files, then on the Publishing box Pick the Files (tick the files for everyone, any member package, and the Resource Library folder), Write It (the description) and I Approve This.',
+     'The description is what the website’s Open for Comment card says and the Resource Library entry’s description. Publish for Comment posts the files the facilitator picked as the non-member download (several files that add up to 20 MB or less are zipped into one download; a bigger set goes out as separate downloads on one download page, up to 95 MB a file). The MMS checks each Word, Excel and PDF file for the Comment Period language and fills in the [INSERT DATE].',
      'If members get more than non-members (the full Reference Model package, say), the facilitator picks them with the Files for Comment and MISMO staff check them (MISMO staff can also click Choose the Member Package on the card). Nothing is posted yet; they go in the Resource Library entry. Without one, members get the same files as non-members. The public comment folder on resources.mismo.org only ever holds the non-member download and its page: anything else there (the rest of an earlier posting, a file in the member package) is moved to the MMS archive, never deleted.',
-     'Ready to Publish (CN-109, Nov 29, 2026) shows the whole Resource Library posting: the title, the card’s description, the Find a Work Product category and its folder, and the files (the member package, or the files for comment). The Website Admin gets one email when it’s ready for review, copying Jonna. Only the Website Admin, Jonna and Perry see Publish for Comment. Pressing it sends the files to the systems account, which makes the entry; its link comes back on its own and the comment period starts that day. The entry is made with the work product’s name only (no Comment Period, Candidate Recommendation or Recommendation, no Part A or B, no version and no date), because the website makes the entry’s link from the title it starts with and never changes it (CN-150, Dec 2, 2026); Ready to Publish shows that name. Status and version can be added to the title afterwards. If it doesn’t go through, the work request says why, with Try Again or Make the Entry by Hand. At Publish and Release the same section offers Publish Final: it replaces the files on the comment entry with the Final Files (same link) and then fills in Website: Find a Work Product for review before Mark Published.',
+     'The Resource Library entry is made with the work product’s name only (no Comment Period, Candidate Recommendation or Recommendation, no Part A or B, no version and no date), because the website makes the entry’s link from the title it starts with and never changes it (CN-150, Dec 2, 2026). Title or Folder on the Description line changes them. If a posting fails, the box says why, with Try Again and Make It by Hand.',
      'Members click Member Access on the card and open the work product in the Resource Library. They do not use the MMS.',
      'Non-members click Non-Member Access, sign the Proposed (open for comment) license form, and then get the download. The download is the Files for Comment MISMO staff posted last; when they change the files, the card follows on its own. Type a different link on the card only to use another download.',
      'Still needed on the card lists anything missing: the card text, the Resource Library link or the non-member download.',
@@ -7993,7 +8037,7 @@ const HELP_TOPICS={
     'The Comment Period step belongs to the website. Approved work is posted to the standards page and announced.',
     ['Comment Periods lists what is approved but not posted yet.',
      'MISMO staff post the card and the Files for Comment (the facilitator drafts the card and picks the files; staff check them), then the Website Admin makes the Resource Library entry. Only MISMO staff set the dates or open a comment period, and never before it has its Resource Library link.',
-'Open the work request, check Ready to Publish and press Publish for Comment (post the card and the files for comment first if the facilitator only drafted or picked them). The systems account makes the Resource Library entry and its link comes back on its own. The comment period starts that day: 30 days (ending on the next business day if the 30th is a weekend or MISMO holiday), on mismo.org’s Open for Comment list with the approved card, and the website adds the member and non-member download.',
+'Open the work request: the Publishing box shows what the facilitator approved. Press Publish for Comment. The systems account makes the Resource Library entry and its link comes back on its own; it comes back to you to check on the website. The comment period starts that day: 30 days (ending on the next business day if the 30th is a weekend or MISMO holiday), on mismo.org’s Open for Comment list with the description.',
      'The period then runs on its own.',
      'When the period ends, the MMS moves it to Post-Comment.',
      'The website feed in Settings › Website can post and remove open comment periods on the new mismo.org on its own once it is switched on.',
@@ -8140,10 +8184,10 @@ const RC2_STAGE_HOW={
   awg:['AWG reviews and votes on the call.','Approved goes to License Designation with a recommendation.'],
   designation:['Jonna approves the recommended designation (one per part, if it has parts).','The recommendation is drawn from past designations of the same kind.'],
   'gc-comment':['Governance approves it for public comment, and to publish if the comment period brings no material or significant changes.','Staff record the vote; approved work goes to the website for comment.'],
-  comment:['The facilitator drafts the card (the AI writes a first draft) and picks the files; MISMO staff check them and post the card, the Files for Comment (the non-member download) and, if members get more, the Member Package; the Website Admin reviews Ready to Publish and presses Publish for Comment, and the systems account makes the Resource Library entry. It never opens before it has its Resource Library link. It starts the day the entry is posted: 30 days (ending on the next business day if the 30th is a weekend or MISMO holiday), on mismo.org with the approved card; no press release or LinkedIn post; MISMO Media starts drafting the Final or Candidate Recommendation press release.','Moves to Post-Comment by itself when the period ends.'],
+  comment:['On the Publishing box the facilitator picks the files, writes the description and clicks I Approve This; the Website Admin presses Publish for Comment, and the systems account makes the Resource Library entry (the IPR language and the Notice of Acceptance are added on their own); then the Website Admin checks it on the website. It never opens before it has its Resource Library link. It starts the day the entry is posted: 30 days (ending on the next business day if the 30th is a weekend or MISMO holiday), on mismo.org with the approved card; no press release or LinkedIn post; MISMO Media starts drafting the Final or Candidate Recommendation press release.','Moves to Post-Comment by itself when the period ends.'],
   post:['Report what came back from the comment period: no material or significant changes, or changes needed.','Comments from the website form land on the work request. With no material or significant changes it goes straight to Publish and Release (Governance approved publishing at step 9). With changes needed it goes back to In Work and comes through step 11 again.'],
   'gc-publish':['Governance approves it to publish.','Staff record the vote; approved work goes to Release.'],
-  release:['The facilitator chooses the Final Files. The Website Admin presses Publish Final (the files on the Resource Library entry are replaced, same link), reviews Website: Find a Work Product, which is filled in for her, then MISMO staff Mark Published.','Mark Published also lists it on the website’s Find a Work Product with its public files (members-only products are listed without files); it is posted within half an hour. The press release MISMO Media drafted during the comment period turns Ready to Post, with the facts for it, on its own. The published work request shows its share link (www.mismo.org/standards-resources?get=<website id>) with a Copy button, for press releases and emails; the website id never changes once listed. When the final goes up, every file is checked first (all go up or none do), and the files it replaces, such as the comment-period file, come off the website (kept in the MMS archive).']
+  release:['On the Publishing box the facilitator chooses the Final Files, writes the final description and clicks I Approve This. The Website Admin presses Publish Final (the files on the Resource Library entry are replaced, same link, with the Notice of Acceptance). When it’s posted it comes back to her: Add to the Website (the listing is filled in; this marks it published), then check the entry and the download and press Everything Works. Mark Published can’t come before the posting.','Mark Published also lists it on the website’s Find a Work Product with its public files (members-only products are listed without files); it is posted within half an hour. The press release MISMO Media drafted during the comment period turns Ready to Post, with the facts for it, on its own. The published work request shows its share link (www.mismo.org/standards-resources?get=<website id>) with a Copy button, for press releases and emails; the website id never changes once listed. When the final goes up, every file is checked first (all go up or none do), and the files it replaces, such as the comment-period file, come off the website (kept in the MMS archive).']
 };
 const GOV_DESC={'Business Executive Team (BET)':'Approves new work and sets priorities.','Residential Standards Governance Committee':'Governs residential standards.','Commercial Standards Governance Committee':'Governs commercial standards.','Council of Chairs':'Workgroup and community chairs.','Education Council':'Guides MISMO education.'};
 function rc2Tile(x,c){ const [n,d,u,ic]=x, int=/^go:/.test(u);
@@ -10623,16 +10667,16 @@ async function cpSuggest(t){
   const L=cpfFiles(t); if(!L.length) return toast('No files in this work request’s folder yet. Add the comment-period files on the Files tab first.');
   const D=cpSuggested(t)||{}, was=new Set((D.list||[]).map(f=>f.p)), wasM=new Set((D.member||[]).map(f=>f.p));
   const list=pre=>'<div class="rv-src-l '+(pre==='cps_'?'cps-l':'cpm-l')+'">'+L.map((f,i)=>'<label class="rv-src-f"><input type="checkbox" name="'+pre+i+'"'+((pre==='cps_'?was:wasM).has(f.p)?' checked':'')+'> <span>'+esc(f.n)+'</span><em class="muted">'+esc(cpfMB(cpfBytes(f)))+'</em></label>').join('')+'</div>';
-  const v=await modal({title:'Pick the Files for Comment',text:esc(t.wr)+' · MISMO staff check them and post them',ok:'Save for MISMO Staff',body:
-    '<p class="muted" style="margin:0 0 8px;font-size:12.5px">Put the Comment Period (IPR) language in the files first. MISMO staff check that the files are attached and the wording looks right, post them, ask for the Resource Library entry and open the comment period.</p>'+
+  const v=await modal({title:'Pick the Files for Comment',text:esc(t.wr)+' · the files that go out for comment',ok:'Save',body:   /* Dec 7, 2026 (Jonna): plain words; the Publishing box says what happens next */
+    '<p class="muted" style="margin:0 0 8px;font-size:12.5px">The files need the Comment Period (IPR) language in them.</p>'+
     fld('Files for Comment: Everyone (members and non-members)',list('cps_'),'Most work products: everyone gets these same files.')+'<details class="fv-mem"'+(wasM.size?' open':'')+'><summary>Do members get more than this? Add a member package</summary>'+fld('Member Package (members only)',list('cpm_'),'Only if members get extra files, like members-only YAML. Leave blank if members get the same files.')+'</details>'+
-    (typeof WP_CATS!=='undefined'?fld('Find a Work Product Category',sel('cat',WP_CATS.map(c=>c[0]),(typeof wpCatOk==='function'&&wpCatOk(D.category)?D.category:(typeof wpCatOf==='function'&&wpCatOf(t))||(typeof wpCatGuess==='function'?wpCatGuess(t):''))),'The website lists it under this category, and its Resource Library entry goes in this folder (CN-109).'):fld('Resource Library Category',inp('cat',D.category||'','Reference Models, Guides, …'),'Where the entry should go in the Resource Library.'))+fld('Note for MISMO Staff',ta('note',D.note||''))});
+    (typeof WP_CATS!=='undefined'?fld('Find a Work Product Category',sel('cat',WP_CATS.map(c=>c[0]),(typeof wpCatOk==='function'&&wpCatOk(D.category)?D.category:(typeof wpCatOf==='function'&&wpCatOf(t))||(typeof wpCatGuess==='function'?wpCatGuess(t):''))),'The website lists it under this category, and its Resource Library entry goes in this folder (CN-109).'):fld('Resource Library Category',inp('cat',D.category||'','Reference Models, Guides, …'),'Where the entry should go in the Resource Library.'))+fld('Note (optional)',ta('note',D.note||''))});
   if(!v) return; const pick=pre=>L.filter((f,i)=>v[pre+i]===true).map(f=>({n:f.n,p:f.p,sz:f.sz||''}));
   const list1=pick('cps_'), mem=pick('cpm_'); if(!list1.length) return toast('Tick at least one file for comment');
   const x=clone(S.tickets[t.id]||t), b=clone(x);
   x.cpDraft=Object.assign({},x.cpDraft,{files:{list:list1,member:mem,category:(v.cat||'').trim(),note:(v.note||'').trim(),by:(S.me&&S.me.name)||'',at:new Date().toISOString()}});
   hist(x,'Files for comment picked for MISMO staff to post: '+list1.map(f=>f.n).join(', ')+(mem.length?'; member package: '+mem.map(f=>f.n).join(', '):'')+(v.cat?'; Resource Library category: '+v.cat.trim():''));
-  await saveTicket(x,'Saved for MISMO staff',b); renderAll(); try{ if(typeof rlReadyCheck==='function') await rlReadyCheck(S.tickets[t.id]||x); }catch(e){} }
+  await saveTicket(x,'Files saved',b); renderAll(); try{ if(typeof rlReadyCheck==='function') await rlReadyCheck(S.tickets[t.id]||x); }catch(e){} }
 document.addEventListener('click',e=>{ const b=e.target&&e.target.closest&&e.target.closest('[data-cpsuggest]'); if(!b) return; e.preventDefault(); if(S.viewAs) return; const t=S.tickets[b.dataset.cpsuggest]; if(t) cpSuggest(t); });
 
 /* the Comment Period card section: what's waiting for staff, the read-only line, and the facilitator's buttons */
@@ -10657,14 +10701,12 @@ cpEdit=async function(t){ if(soStaff()){ const C=cpDraftOf(t).card;
   const raw=cpDraftOf(t).card||{}, c=cpCardOf(t), ai=!!(S.sample||S.tour), had=String(raw.text||(t.cpCard&&t.cpCard.text)||'').trim();
   /* Jonna (Nov 30, 2026): the AI gives her a two- or three-sentence draft to keep or edit; it starts on its own when there's nothing yet */
   if(ai&&!had) setTimeout(()=>{ const b=document.querySelector('#modal-root [data-cpdraft]'), ta=document.querySelector('#modal-root textarea[name=text]'); if(b&&ta&&!ta.value.trim()) b.click(); },60);
-  const v=await modal({title:'Draft the Comment Period Card',text:esc(t.wr)+' · for MISMO staff to post on the website’s Open for Comment card',ok:'Save the Draft',body:
-    '<div class="banner info" style="margin:0 0 10px">MISMO staff post the card. Your draft waits for them on this work request.</div>'+
-    fld('Card Title',inp('title',raw.title||String((t.cpCard&&t.cpCard.title)||''),cpName(t)),'Leave blank to use '+esc(cpName(t))+'.')+
-    fld('What the Card Says','<textarea name="text" rows="4" maxlength="'+CP_TEXT_MAX+'" placeholder="Briefly what the work product is, and that it’s in a 30-day comment period.">'+esc(raw.text||String((t.cpCard&&t.cpCard.text)||''))+'</textarea>'+(ai?'<div class="cp-draft"><button type="button" class="btn sm" data-cpdraft="'+esc(t.id)+'">'+(had?'Draft Again with AI':'Draft with AI')+'</button><span class="muted" data-cpdraftmsg></span></div>':''),'Up to '+CP_TEXT_MAX+' characters. Plain sentences; no links. The AI drafts it from the work request, its reviews and its files; keep it or edit it.')+
-    '<p class="muted" style="margin:0;font-size:12.5px">Member Access (Resource Library link): '+esc(c.member||'not added yet')+'<br>Non-Member Access (download): '+esc(c.nonMember||'not posted yet')+'<br>MISMO staff add these.</p>'});
+  const v=await modal({title:'The Description',text:esc(t.wr)+' · on the Resource Library entry and the website’s Open for Comment card',ok:'Save',body:
+    fld('Title',inp('title',raw.title||String((t.cpCard&&t.cpCard.title)||''),cpName(t)),'Leave blank to use '+esc(cpName(t))+'.')+
+    fld('Description','<textarea name="text" rows="4" maxlength="'+CP_TEXT_MAX+'" placeholder="Briefly what the work product is, and that it’s in a 30-day comment period.">'+esc(raw.text||String((t.cpCard&&t.cpCard.text)||''))+'</textarea>'+(ai?'<div class="cp-draft"><button type="button" class="btn sm" data-cpdraft="'+esc(t.id)+'">'+(had?'Draft Again with AI':'Draft with AI')+'</button><span class="muted" data-cpdraftmsg></span></div>':''),'Up to '+CP_TEXT_MAX+' characters. Plain sentences; no links. The AI drafts it from the work request, its reviews and its files; keep it or edit it.')});
   if(!v) return; const x=clone(S.tickets[t.id]||t), b=clone(x);
   x.cpDraft=Object.assign({},x.cpDraft,{card:{title:(v.title||'').trim(),text:(v.text||'').trim().slice(0,CP_TEXT_MAX),by:(S.me&&S.me.name)||'',at:new Date().toISOString()}});
-  hist(x,'Comment Period card drafted for MISMO staff to post'); await saveTicket(x,'Draft saved for MISMO staff',b); try{ if(typeof rlReadyCheck==='function') await rlReadyCheck(S.tickets[t.id]||x); }catch(e){} };
+  hist(x,'Description written for the comment period'); await saveTicket(x,'Description saved',b); try{ if(typeof rlReadyCheck==='function') await rlReadyCheck(S.tickets[t.id]||x); }catch(e){} };
 /* the card section's button reads Draft for a facilitator */
 const _cpSectionSO2=cpSection;
 cpSection=function(t){ const h=_cpSectionSO2(t); if(soLens()) return h; const C=cpDraftOf(t).card;
@@ -11607,6 +11649,284 @@ document.addEventListener('click',e=>{ const el=e.target; if(!el||!el.closest) r
   const f=el.closest('[data-fvfiles]'); if(f){ e.preventDefault(); const b=$('#panel .wh-tabs [data-ptab="files"]'); if(b) b.click(); return; }
   const h=el.closest('.fv-col > h4'); if(h&&!el.closest('button,a,input,select,label')){ const s=h.parentElement, k=s.dataset.fv; s.classList.toggle('fv-open'); S.fvOpen[k]=s.classList.contains('fv-open'); } });
 document.addEventListener('keydown',e=>{ if(e.key!=='Enter'&&e.key!==' ') return; const h=e.target&&e.target.closest&&e.target.closest('.fv-col > h4'); if(!h||e.target!==h) return; e.preventDefault(); h.click(); });
+/* ---------- Publishing: one box, plain steps (Dec 7, 2026: Jonna, after walking through it with Vanessa) ----------
+   "The whole process to Publish for Comment and Publish as CR or Final was not smooth or understandable." The Comment
+   Period Card, File for Comment, Member Package, How the Files Go Out, Final Files, Ready to Publish and Your Steps all
+   said parts of the same thing. They are replaced by one Publishing box with one line per step, who it waits on, and
+   one button:
+     1. Files          the facilitator picks them (comment: the files for comment, members' extras optional; final: the
+                       Final Files with the license language)
+     2. Description    the facilitator writes it (the card's few sentences; at final, the final description)
+     3. Approval       the facilitator clicks I Approve This (MISMO staff can approve for them). Changing the files or
+                       the description after that asks for approval again. The Website Admin's email waits for it.
+     4. Publish        the Website Admin presses Publish for Comment / Publish Final. The IPR language and the Notice
+                       of Acceptance are always added to the Resource Library entry. While the systems account posts it,
+                       it is in nobody's queue.
+     5. Website        comes back to the Website Admin only when it's posted: at comment, check the entry and the
+                       download and press Everything Works; at final, Add to the Website (the listing is filled in),
+                       then check the entry and the download link and press Everything Works.
+   Mark Published can't be pressed before the final Resource Library posting (VA Form 26-1805 Part B, Dec 7, was marked
+   published two minutes after the approval date and never got its entry). The product link (the website's share link,
+   which opens the license form and then the download) fills in on its own and has a Copy button. */
+const PB_PREP=['designation','gc-comment'];
+const pbFirst=n=>String(n||'').trim().split(/\s+/)[0]||'';
+const pbWeb=()=>{ const p=(peopleFor('website')||[])[0]; return p&&p.name?pbFirst(p.name):'the Website Admin'; };
+const pbFac=t=>pbFirst(t.facilitator)||'the facilitator';
+/* which publishing this work request is on: 'comment', 'final' or '' */
+function pbStageOf(t){ if(!t||t.split||t.practice||t.rides||rmRider(t)) return '';
+  if(t.state==='active'){ if(PB_PREP.includes(t.stage)||t.stage==='comment') return 'comment'; if(['post','gc-publish','release'].includes(t.stage)) return 'final'; return ''; }
+  /* published: until the Website Admin has checked it on the website */
+  const R=(t.rl||{}).final; if((t.stage==='published'||t.state==='published')&&R&&R.status==='posted'&&!((t.pubChk||{}).final)) return 'final';
+  return ''; }
+/* the approval holds while the files, the description, the title and the category stay as they were */
+function pbSig(t,stage){ const P=rlPosting(t,stage); return JSON.stringify([P.title,String(P.description||'').replace(/\s+/g,' ').trim(),P.category,(P.files||[]).map(f=>String(f.n||'').toLowerCase()).sort()]); }
+function pbOk(t,stage){ return ((t.pubOk||{})[stage])||null; }
+function pbApproved(t,stage){ const R=pbR(t,stage); if(R&&(R.status==='requested'||R.status==='posted')) return true;   /* pressed before there was an approval step */
+  if(stage==='comment'&&t.stage==='comment'&&t.sub!=='setup'&&t.dates&&t.dates.commentStart) return true;   /* already open for comment (only its entry is missing): nothing to approve */
+  const A=pbOk(t,stage); if(!A) return false; return A.sig===pbSig(t,stage); }
+const pbCanApprove=t=>!!(S.canWrite&&!S.viewAs&&(sameName(t.facilitator,S.me&&S.me.name)||S.isStaff));
+/* the round's posting, or none */
+function pbR(t,stage){ const R=(t.rl||{})[stage]; if(!R) return null; if(stage==='comment'&&R.round!==undefined&&R.round!==rlRound(t)) return null; return R; }
+/* the facts each line needs */
+function pbFiles(t,stage){ return (rlPosting(t,stage).files||[]); }
+function pbDesc(t,stage){ return String(rlDesc(t,stage)||'').trim(); }
+function pbProductLink(t){ const L=t.links||{}; if(/standards-resources\?get=/.test(L.productPage||'')) return L.productPage; const id=t.wp&&t.wp.id; return id?wpShare(id):''; }
+function pbDownload(t,stage){ if(stage==='final') return pbProductLink(t); const c=cpCardOf(t); return c.nonMember||''; }
+/* the steps: [key, title, owner name, done, detail html, button html, now-text for the next-step line] */
+function pbSteps(t,stage){ const fin=stage==='final', R=pbR(t,stage), id=esc(t.id), fac=pbFac(t), web=pbWeb(), files=pbFiles(t,stage), desc=pbDesc(t,stage);
+  const prep=stage==='comment'&&PB_PREP.includes(t.stage), early=fin&&t.stage!=='release', A=pbOk(t,stage), ok=pbApproved(t,stage), stale=A&&!ok;
+  const posted=R&&R.status==='posted', asked=R&&R.status==='requested', failed=R&&R.status==='failed', byHand=fin?!!t.rlByHandFinal:!!t.rlByHand;
+  const cl=fin&&typeof crLabel==='function'?crLabel(t):'', lic=fin?(!cl||/^the license/.test(cl)?'the license':'the '+cl+' license'):'the Comment Period (IPR)';
+  const S1=[], P=rlPosting(t,stage);
+  /* 1. files */
+  const fBtn=fin?'<button type="button" class="btn sm" data-crfile="'+id+'">'+(files.length?'Change':'Choose the Final Files')+'</button>':'<button type="button" class="btn sm" data-cpsuggest="'+id+'">'+(files.length?'Change':'Pick the Files')+'</button>';
+  S1.push(['files',fin?'Final files':'Files for comment',fac,files.length>0,
+    files.length?files.map(f=>esc(f.n)).join('<br>'):'Put '+esc(lic)+' language in the files and add them on the Files tab, then pick them here.',
+    (posted||asked)?'':(typeof iprBtn==='function'?iprBtn(t,fin?'final':'comment','ghost'):'')+'<button type="button" class="btn sm ghost" data-fvfiles="1">Open Files</button>'+fBtn,
+    fin?'Choose the Final Files (with '+lic+' language in them)':'Pick the files for comment (with the Comment Period language in them)']);
+  /* 2. description */
+  S1.push(['desc','Description',fac,!!desc,
+    desc?'<span class="pb-desc">'+esc(desc)+'</span><span class="pb-meta">Title: '+esc(P.entryUrl?P.title:P.createTitle||P.title)+' · Folder: '+esc(P.category)+'</span>':(fin?'One or two plain sentences on what it is, for the Resource Library entry and the website.':'Two or three sentences on what it is and that it’s open for comment. The AI writes a first draft to keep or edit.'),
+    (posted||asked)?'':(fin?'<button type="button" class="btn sm" data-rledit="'+id+'" data-rlstage="final">'+(desc?'Edit':'Write It')+'</button>':'<button type="button" class="btn sm ghost" data-rledit="'+id+'" data-rlstage="comment">Title or Folder</button><button type="button" class="btn sm" data-cpedit="'+id+'">'+(desc?'Edit':'Write It')+'</button>'),
+    fin?'Write the final description':'Write the description']);
+  /* 3. approval */
+  const canA=pbCanApprove(t), mineA=sameName(t.facilitator,S.me&&S.me.name);
+  S1.push(['ok','Approval',fac,ok,
+    ok?(A?'Approved by '+esc(A.by)+(A.for?' for '+esc(pbFirst(A.for)):'')+' '+esc(fmtS(String(A.at||'').slice(0,10))):'Published before there was an approval step.'):stale?'<b class="pb-warn">The files or the description changed after '+esc(A.by)+' approved them.</b> Approve again.':'The facilitator checks the files and the description and approves them for '+(fin?'publishing':'the comment period')+'.',
+    !ok&&canA&&files.length&&desc&&!(posted||asked)?'<button type="button" class="btn sm" data-pbok="'+id+'" data-pbstage="'+stage+'">'+(mineA?'I Approve This':'Approve for '+esc(fac))+'</button>':'',
+    'Check the files and the description, then click I Approve This']);
+  /* 4. publish */
+  const lbl=fin?(isStandard(t)?'Publish as Candidate Recommendation':'Publish Final'):'Publish for Comment', press=rlCanPress();
+  let d4, b4='';
+  if(byHand&&!R) d4='Being made by hand in the Resource Library.';
+  else if(posted) d4='Posted '+esc(fmtS(String(R.postedAt||'').slice(0,10)))+(R.url?': <a href="'+esc(R.url)+'" target="_blank" rel="noopener">the Resource Library entry ↗</a>':'');
+  else if(asked) d4='<b>Posting now.</b> The systems account is making the Resource Library entry'+(fin?' (it replaces the comment files, same link)':'')+'. It comes back to '+esc(web)+' when it’s posted, usually within the hour. Nothing to do until then.';
+  else if(failed) d4='<b class="pb-bad">It didn’t post.</b> '+esc(R.message||'');
+  else if(prep) d4='After Governance approves it for comment. The IPR language and the Notice of Acceptance are added to the entry on their own.';
+  else if(early) d4='At Publish and Release. The Notice of Acceptance is added to the entry on its own.';
+  else d4=ok?'Ready: '+esc(fac)+' approved it. The '+(fin?'Notice of Acceptance is':'IPR language and the Notice of Acceptance are')+' added to the entry on their own.':'Waits for '+esc(fac)+'’s approval.';
+  if(press&&!prep&&!early&&!posted&&!asked) b4=(failed?'<button type="button" class="btn sm ghost" data-rlhand="'+id+'" data-rlstage="'+stage+'">Make It by Hand</button>':'')+'<button type="button" class="btn sm" data-rlpress="'+id+'" data-rlstage="'+stage+'"'+(ok?'':' disabled title="Waits for the facilitator’s approval"')+'>'+(failed?'Try Again':lbl)+'</button>';
+  S1.push(['pub',fin?'Publish to the Resource Library':'Publish for comment',web,!!posted||(byHand&&!!(t.links&&t.links.resourceLibrary)),d4,b4,failed?'The Resource Library posting didn’t go through: Try Again':lbl+' ('+fac+' approved it)']);
+  /* 5. on the website, then check it */
+  const C=(t.pubChk||{})[stage], dl=pbDownload(t,stage), rlu=(R&&R.url)||(t.links&&t.links.resourceLibrary)||'';
+  const links=[rlu?'<a href="'+esc(rlu)+'" target="_blank" rel="noopener">Resource Library entry ↗</a>':'',dl?'<a href="'+esc(dl)+'" target="_blank" rel="noopener">'+(fin?'Download (product link) ↗':'Non-member download ↗')+'</a>':'',
+    !fin?'<a href="https://www.mismo.org/standards-resources" target="_blank" rel="noopener">Open for Comment on mismo.org ↗</a>':'<a href="https://www.mismo.org/standards-resources" target="_blank" rel="noopener">Recently Published on mismo.org ↗</a>'].filter(Boolean).join(' · ');
+  if(fin){ const W=t.wp||{}, pub=t.stage==='published'||t.state==='published';
+    const listed=!!W.doneAt, queued=!!W.queuedAt;
+    S1.push(['web','Add it to the website',web,pub&&queued,
+      pub&&queued?(listed?'On Find a Work Product.':'Going on Find a Work Product, within half an hour.'):posted?'The website listing is filled in from the posting. Check it and press Add to the Website: it marks it published.':'After the Resource Library posting.',
+      !pub&&posted&&soStaff()?'<button type="button" class="btn sm" data-pbweb="'+id+'">Add to the Website</button>':'','Add it to the website: the listing is filled in; press Add to the Website']);
+    S1.push(['chk','Check it works',web,!!C,C?'Checked by '+esc(C.by)+' '+esc(fmtS(String(C.at||'').slice(0,10)))+(links?'<span class="pb-meta">'+links+'</span>':''):(listed?'Open each link, then press Everything Works.<span class="pb-meta">'+links+'</span>':'When it’s on the website.'),
+      listed&&!C&&soStaff()?'<button type="button" class="btn sm" data-pbchk="'+id+'" data-pbstage="final">Everything Works</button>':'','Check the entry and the download work, then press Everything Works']); }
+  else S1.push(['chk','Check it on the website',web,!!C||(!R&&!!(t.dates&&t.dates.commentStart)),C?'Checked by '+esc(C.by)+' '+esc(fmtS(String(C.at||'').slice(0,10)))+(links?'<span class="pb-meta">'+links+'</span>':''):posted?'Open each link, then press Everything Works.<span class="pb-meta">'+links+'</span>':'After it’s posted.',
+      posted&&!C&&soStaff()?'<button type="button" class="btn sm" data-pbchk="'+id+'" data-pbstage="comment">Everything Works</button>':'','Check the entry and the download on the website, then press Everything Works']);
+  return S1; }
+/* the next step, in one line, for anyone looking */
+function pbNow(t,stage){ const L=pbSteps(t,stage), i=L.findIndex(s=>!s[3]); if(i<0) return null; const s=L[i], R=pbR(t,stage);
+  if(s[0]==='pub'&&R&&R.status==='requested') return {role:'',label:'Resource Library',text:'Posting to the Resource Library; it comes back to '+pbWeb()+' when it’s posted'};
+  if(s[0]==='web'&&(t.wp||{}).queuedAt) return {role:'',label:'Website',text:'Going on the website’s Find a Work Product (within half an hour)'};
+  if(s[0]==='chk'&&stage==='final'&&!((t.wp||{}).doneAt)) return {role:'',label:'Website',text:'Going on the website’s Find a Work Product (within half an hour)'};
+  if(s[0]==='pub'&&!pbApproved(t,stage)) return null;
+  const fac=['files','desc','ok'].includes(s[0]);
+  return {role:fac?'facilitator':'website',label:fac?'Facilitator':'Website Admin',text:s[6],pb:s[0]}; }
+
+/* the box */
+function pbBox(t){ const stage=pbStageOf(t); if(!stage) return ''; const fin=stage==='final';
+  /* an open comment period that's been checked: a short status instead of the steps */
+  if(!fin&&t.stage==='comment'&&t.sub!=='setup'&&t.dates&&t.dates.commentStart&&!rlWaiting(t,'comment')&&(((t.pubChk||{}).comment)||!pbR(t,'comment'))){ const d=t.dates, rlu=(t.links&&t.links.resourceLibrary)||'', dl=pbDownload(t,'comment'), n=typeof commentsFor==='function'?commentsFor(t).length:0;
+    return '<div class="psec full pb-box pb-open"><h4>Open for Comment<span class="sp muted pb-sub">'+esc(fmt(d.commentStart))+' to '+esc(fmt(d.commentEnd||''))+' · '+n+' comment'+(n===1?'':'s')+' so far</span></h4><div class="pb-meta">'+
+      [rlu?'<a href="'+esc(rlu)+'" target="_blank" rel="noopener">Resource Library entry ↗</a>':'<span class="pb-warn">No Resource Library entry</span>',dl?'<a href="'+esc(dl)+'" target="_blank" rel="noopener">Non-member download ↗</a>':'','<a href="https://resources.mismo.org/forms/comment/?wr='+esc(encodeURIComponent(t.wr))+'" target="_blank" rel="noopener">Comment form ↗</a>'].filter(Boolean).join(' · ')+'</div></div>'; }
+  const L=pbSteps(t,stage), cur=L.findIndex(s=>!s[3]), pl=pbProductLink(t);
+  const head=fin?(isStandard(t)?'Publishing as Candidate Recommendation':'Publishing as Final'):'Publishing for Comment';
+  const sub=fin?(t.stage==='release'||t.stage==='published'?'':'The final files and description can be ready before Publish and Release.'):(PB_PREP.includes(t.stage)?'The files and description can be ready before Governance approves it.':'');
+  const row=(s,i)=>{ const [k,ti,who,done,det,btn]=s, now=i===cur;
+    return '<li class="pb-r'+(done?' done':now?' now':'')+'" data-pbstep="'+k+'"><span class="pb-n">'+(done?'✓':i+1)+'</span><div class="pb-t"><b>'+esc(ti)+'</b><span class="pb-who">'+esc(who)+'</span><div class="pb-d">'+det+'</div></div>'+(btn&&(!done||k==='files'||k==='desc')?'<span class="pb-b">'+(done?btn.replace(/class="btn sm"/g,'class="btn sm ghost"'):+now?btn.replace(/class="btn sm"(?![\s\S]*class="btn sm")/,'class="btn sm pri"'):btn)+'</span>':'')+'</li>'; };
+  return '<div class="psec full pb-box" data-pb="'+stage+'"><h4>'+esc(head)+(sub?'<span class="sp muted pb-sub">'+esc(sub)+'</span>':'')+'</h4><ol class="pb-list">'+L.map(row).join('')+'</ol>'+
+    (pl?'<div class="pb-link"><b>Product link</b><a href="'+esc(pl)+'" target="_blank" rel="noopener">'+esc(pl)+'</a><button type="button" class="btn sm ghost" data-pbcopy="'+esc(pl)+'">Copy</button><span class="muted">Opens the license form, then the download.</span></div>':'')+'</div>'; }
+
+/* on the work request: the box sits right under the next step; the old sections it replaces come off */
+const _renderPanelPB=renderPanel;
+renderPanel=function(){ _renderPanelPB(); if(!S.panel||String(S.panel).startsWith('arch:')) return; const t=S.tickets[S.panel]; if(!t) return; const P=$('#panel'), pb=P&&$('.pb',P); if(!pb) return;
+  const ov=$('[data-wtab="over"]',pb); if(!ov||$('.pb-box',ov)) return; const h=pbBox(t); if(!h) return;
+  $$('.cp-sec, .cr-sec, .rl-sec, .fv-steps, .wp-share',pb).forEach(x=>{ const s=x.closest('.psec')||x; if(s.classList.contains('wh-lead-in')) x.remove(); else s.remove(); });
+  const lead=$('.wh-lead-in',ov); const w=document.createElement('div'); w.innerHTML=h; const box=w.firstChild;
+  if(lead) lead.after(box); else ov.prepend(box);
+  /* the next-step line points at the box instead of "your steps are below" */
+  const nb=lead&&$('.actbar .next > b',lead); const N=pbNow(t,pbStageOf(t)); if(nb&&N&&/steps are below/.test(nb.textContent)) nb.textContent=N.text; };
+/* Your Steps (Facilitator View) for these two are the box now */
+const _fvStepsPB=fvSteps;
+fvSteps=function(t){ return pbStageOf(t)?'':_fvStepsPB(t); };
+
+/* ---------- the next step, for everyone ---------- */
+const _whoseMovePB=whoseMove;
+whoseMove=function(t){ const w=_whoseMovePB(t); if(!t||t.state==='hold'||t.request) return w; const stage=pbStageOf(t);
+  if(!stage) return w;
+  if(stage==='comment'&&!(t.stage==='comment'&&(t.sub==='setup'||rlWaiting(t,'comment')||(pbR(t,'comment')||{}).status==='posted'))) return w;   /* before Governance: their step */
+  if(stage==='final'&&t.stage!=='release'&&t.state==='active') return w;   /* post-comment: report what came back first */
+  const N=pbNow(t,stage); return N||w; };
+
+/* ---------- approving ---------- */
+async function pbApprove(t0,stage){ const t=S.tickets[t0.id]||t0; if(!pbCanApprove(t)) return; const fin=stage==='final', P=rlPosting(t,stage), mine=sameName(t.facilitator,S.me&&S.me.name);
+  if(!P.files.length||!pbDesc(t,stage)) return toast('Pick the files and write the description first');
+  const v=await modal({title:mine?'I Approve This':'Approve for '+pbFac(t),text:esc(t.wr)+' · '+(fin?'for publishing':'for the comment period'),ok:mine?'I Approve This':'Approve for '+esc(pbFac(t)),
+    body:'<div class="rl-list"><div class="rl-r"><b>Files</b><span>'+P.files.map(f=>esc(f.n)).join('<br>')+'</span></div><div class="rl-r"><b>Description</b><span>'+esc(P.description)+'</span></div><div class="rl-r"><b>Title</b><span>'+esc(P.entryUrl?P.title:P.createTitle||P.title)+'</span></div><div class="rl-r"><b>Folder</b><span>'+esc(P.category)+'</span></div></div>'+
+      '<p class="muted" style="margin:10px 0 0;font-size:12.5px">'+esc(pbWeb())+' gets an email and publishes it. '+(fin?'The Notice of Acceptance is':'The IPR language and the Notice of Acceptance are')+' added to the Resource Library entry on their own.</p>'});
+  if(!v) return; const x=clone(S.tickets[t.id]||t), b=clone(x), me=(S.me&&S.me.name)||'';
+  x.pubOk=Object.assign({},x.pubOk,{[stage]:{by:me,at:new Date().toISOString(),sig:pbSig(t,stage),for:mine?'':t.facilitator||''}});
+  hist(x,(fin?'Approved for publishing':'Approved for the comment period')+' by '+me+(mine?'':' for '+(t.facilitator||'the facilitator'))+': '+P.files.map(f=>f.n).join(', '));
+  await saveTicket(x,'Approved. '+pbWeb()+' publishes it next.',b); renderAll(); try{ await rlReadyCheck(S.tickets[t.id]||x); }catch(e){} }
+/* the Website Admin's email waits for the approval; Publish waits for it too */
+const _rlReadyCheckPB=rlReadyCheck;
+rlReadyCheck=async function(t){ if(!t) return false; const stage=t.stage==='release'?'final':t.stage==='comment'?'comment':''; if(stage&&!pbApproved(t,stage)) return false; return _rlReadyCheckPB(t); };
+const _rlPressPB=rlPress;
+rlPress=async function(t0,stage){ const t=S.tickets[t0.id]||t0; const R=pbR(t,stage); if(!(R&&R.status==='failed')&&!pbApproved(t,stage)) return toast('Waits for '+pbFac(t)+'’s approval of the files and the description');
+  return _rlPressPB(t0,stage); };
+/* the top-of-page buttons follow the same rule; Mark Published needs the final posting (or the entry made by hand) */
+const _stageActionsPB=stageActions;
+stageActions=function(t){ let A=_stageActionsPB(t); if(!t||t.state!=='active') return A;
+  if(t.stage==='comment'&&!pbApproved(t,'comment')) A=A.filter(a=>!/^Review and Publish for Comment/.test(a.label||''));
+  if(t.stage==='comment'&&t.sub==='setup'&&!t.rlByHand) A=A.filter(a=>!/^Posted: Set Comment Dates/.test(a.label||''));   /* only when the entry is made by hand */
+  if(t.stage==='release'){ A=A.filter(a=>!/^Review and Publish Final/.test(a.label||'')||pbApproved(t,'final')); if(!pbFinalReady(t)) A=A.filter(a=>!/^Mark Published/.test(a.label||'')); else A=A.map(a=>/^Mark Published/.test(a.label||'')?Object.assign({},a,{label:'Add to the Website →'}):a); }
+  return A; };
+function pbFinalReady(t){ const R=(t.rl||{}).final; return !!(R&&R.status==='posted')||!!t.rlByHandFinal; }
+const _markPublishedPB=markPublished;
+markPublished=async function(t){ if(t&&t.stage==='release'&&!pbFinalReady(t)) return toast('Publish to the Resource Library first: Mark Published comes after the posting');
+  return _markPublishedPB(t); };
+/* making the final entry by hand unlocks Add to the Website */
+const _rlByHandPB=rlByHand;
+rlByHand=async function(t0,stage){ await _rlByHandPB(t0,stage); if(stage!=='final') return; const t=S.tickets[t0.id]||t0; if(t.rlByHandFinal) return;
+  const v=await modal({title:'Made by Hand?',text:esc(t.wr),ok:'Yes, the Files Are Replaced',body:'<p style="margin:0">Once the files on the Resource Library entry are replaced, say so here and Add to the Website opens.</p>'}); if(!v) return;
+  const x=clone(t), b=clone(t); x.rlByHandFinal=true; hist(x,'The final files were replaced on the Resource Library entry by hand'); await saveTicket(x,'Saved',b); renderAll(); };
+/* checked on the website */
+async function pbCheck(t0,stage){ const t=S.tickets[t0.id]||t0; if(!soStaff()) return; const x=clone(t), b=clone(t), me=(S.me&&S.me.name)||'';
+  x.pubChk=Object.assign({},x.pubChk,{[stage]:{by:me,at:new Date().toISOString()}}); hist(x,'Checked on the website: '+(stage==='final'?'the Resource Library entry and the download work':'the Resource Library entry and the non-member download work'));
+  await saveTicket(x,'Checked',b); renderAll(); }
+/* the product link fills in on its own once the work product has its website id */
+async function pbLinkSweep(){ if(!S.canWrite||S.viewAs||!soStaff()) return;
+  let n=0; for(const t of allTickets()){ if(n>=5) break; const id=t.wp&&t.wp.id, L=t.links||{}; if(!id||t.split||String(L.productPage||'').trim()) continue; if(!(t.wp.queuedAt||((t.rl||{}).final||{}).status==='posted')) continue;
+    const x=clone(t), b=clone(t); x.links=Object.assign({},x.links,{productPage:wpShare(id)}); hist(x,'Product link filled in: '+wpShare(id)); await saveTicket(x,'',b); n++; } }   /* a few each pass, so the relay isn't flooded */
+const _runAutoPB=runAutomations;
+runAutomations=async function(){ await _runAutoPB(); try{ await pbLinkSweep(); }catch(e){} };
+
+document.addEventListener('click',e=>{ const el=e.target&&e.target.closest&&e.target.closest('[data-pbok],[data-pbchk],[data-pbweb],[data-pbcopy]'); if(!el) return; e.preventDefault();
+  if(el.dataset.pbcopy){ try{ navigator.clipboard.writeText(el.dataset.pbcopy); toast('Product link copied'); }catch(x){ toast('Couldn’t copy'); } return; }
+  if(S.viewAs) return; const t=S.tickets[el.dataset.pbok||el.dataset.pbchk||el.dataset.pbweb]; if(!t) return;
+  if(el.dataset.pbok) pbApprove(t,el.dataset.pbstage); else if(el.dataset.pbchk) pbCheck(t,el.dataset.pbstage); else markPublished(t); });
+/* ---------- The Smartsheet tab, and the Files tab made easy (Dec 7, 2026: Jonna) ----------
+   "Anything from Smartsheet should be labeled that's where it's from. All the historical stuff that no longer needs to be
+   filled in or seen can be on one Smartsheet tab; new work requests that were never there shouldn't get this tab."
+   - Smartsheet tab (only on work requests brought over from Smartsheet): when it came over and where Smartsheet had it,
+     the IM and AWG records Smartsheet kept, its other fields, the dates only Smartsheet had, the links that were on its
+     row, and Smartsheet's history. All read-only; nothing there needs filling in. History keeps one line saying it came
+     from Smartsheet; Reviews and Decisions says "In Smartsheet" for a step that happened there.
+   "There should be easy drag and drop into files, edit, cancel, remove, there should be accessible work product links."
+   - Files tab: a drop area that says so; each file has Open, Edit (Word, Excel or PowerPoint in the browser), Rename and
+     Remove (Remove and Rename for MISMO staff and whoever added the file, as before); an upload can be cancelled; and
+     the work product's own links (the Resource Library entry, the download, the comment form, MISMO Connect, the
+     SharePoint folder) sit at the top with Copy. */
+const wtFromSS=t=>!!(t&&(t.source==='smartsheet'||t.legacy));
+byName=function(b){ return b==='Smartsheet'?'From Smartsheet':(b||''); };
+/* ---------- the Smartsheet tab ---------- */
+function wtSSRow(l,v){ v=v==null?'':String(v).trim(); return v?'<div class="f"><label>'+esc(l)+'</label><div class="ro">'+esc(v)+'</div></div>':''; }
+function wtSSTab(t){ const L=t.legacy||{}, d=t.dates||{}, D=typeof ssFor==='function'?ssFor(t):null, links=(D&&D.links)||[];
+  const pc=x=>typeof plainCode==='function'?plainCode(x):x;
+  const H=(t.history||[]).filter(h=>h&&h.by==='Smartsheet').slice().reverse();
+  const cat=x=>{ try{ const a=JSON.parse(x); return Array.isArray(a)?a.join(', '):x; }catch(e){ return x; } };
+  const DL=[['forecastIM','Forecast to IM'],['targetCommentEnd','Target Comment End'],['aiSubmitted','Editor / Readiness Review Submitted'],['aiDecision','Editor / Readiness Review Decision'],['kickoffGc','Kickoff Approved'],['awgSubmitted','AWG Submitted'],['closed','Closed']];
+  const sec=(ti,inner)=>inner?'<div class="psec full wt-ss"><h4>'+esc(ti)+'</h4>'+inner+'</div>':'';
+  return '<div class="psec full wt-ss wt-ss-head"><h4>From Smartsheet</h4><p class="muted" style="margin:0;font-size:13px">Brought over from the Smartsheet MMS'+(t.importedAt?' on '+esc(fmt(t.importedAt)):'')+'. This is what Smartsheet held. It’s here for the record: nothing on this tab needs to be filled in.</p>'+
+      '<div class="kv" style="margin-top:10px">'+wtSSRow('Phase in Smartsheet',pc(L.phase))+wtSSRow('Status in Smartsheet',L.status)+wtSSRow('Responsible in Smartsheet',L.resp)+wtSSRow('Impact',cat(Array.isArray(t.impact)?JSON.stringify(t.impact):t.impact))+wtSSRow('Work Type',t.workType)+wtSSRow('Request Type',t.reqType)+wtSSRow('MISMO Segment',t.segment)+wtSSRow('Part of RM Release',t.rmRelease)+wtSSRow('Product Page Name',t.productPageName)+'</div></div>'+
+    sec('IM and AWG in Smartsheet',(t.im||t.awg)?'<div class="kv">'+wtSSRow('IM Status',pc(t.im&&t.im.status))+wtSSRow('IM Category',cat(t.im&&t.im.category))+wtSSRow('IM Vote',t.im&&t.im.voteMethod)+wtSSRow('AWG Status',pc(t.awg&&t.awg.status))+wtSSRow('AWG Vote',t.awg&&t.awg.voteMethod)+'</div>':'')+
+    sec('Dates Only Smartsheet Had',DL.some(([k])=>d[k])?'<div class="kv">'+DL.map(([k,l])=>d[k]?wtSSRow(l,fmt(d[k])):'').join('')+'</div>':'')+
+    sec('Notes from Smartsheet',t.notes?'<p style="margin:0;white-space:pre-wrap;font-size:13px">'+esc(typeof t.notes==='string'?t.notes:JSON.stringify(t.notes))+'</p>':'')+
+    sec('Links from Smartsheet',links.length?'<div class="wh-chips">'+links.map(l=>'<a class="wh-chip" href="'+esc(l.u)+'" target="_blank" rel="noopener">'+whIc('link')+esc(l.n||l.col||l.u)+'<span>↗</span></a>').join('')+'</div>':'')+
+    sec('Smartsheet History',H.length?'<ul class="hist">'+H.map(h=>'<li><div class="when">'+esc(h.at?fmt(atDay(h.at)):'')+' · From Smartsheet</div>'+esc(h.text)+'</li>').join('')+'</ul>':''); }
+const _renderPanelWT=renderPanel;
+renderPanel=function(){ _renderPanelWT(); if(!S.panel||String(S.panel).startsWith('arch:')) return; const t=S.tickets[S.panel]; if(!t) return; const P=$('#panel'), pb=P&&$('.pb',P); if(!pb) return; const tabs=$('.wh-tabs',pb); if(!tabs) return;
+  /* Files: the Smartsheet links move to the Smartsheet tab; the work product links go on top */
+  const fw=$('[data-wtab="files"]',pb);
+  if(fw&&!fw.dataset.wt){ fw.dataset.wt='1'; $$('.ss-tab',fw).forEach(s=>{ const h=$('h4',s); if(h&&/^Links from Smartsheet/.test(h.textContent)) s.remove(); }); const wl=wtLinks(t); if(wl) fw.insertAdjacentHTML('afterbegin',wl); wtFileRows(t,fw); }
+  /* the Smartsheet tab */
+  if(wtFromSS(t)&&!$('[data-ptab="ss"]',tabs)){ const hb=$('[data-ptab="hist"]',tabs);
+    const b=document.createElement('button'); b.type='button'; b.setAttribute('role','tab'); b.dataset.ptab='ss'; b.setAttribute('aria-selected',S.ptab==='ss'); b.innerHTML=whIc('hist')+'<span>Smartsheet</span>'; tabs.insertBefore(b,hb||null);
+    const pane=document.createElement('div'); pane.className='wtab pgrid'; pane.dataset.wtab='ss'; pane.hidden=S.ptab!=='ss'; pane.innerHTML=wtSSTab(t); [...pb.querySelectorAll('.wtab')].pop().after(pane);
+    if(S.ptab==='ss') $$('.wtab',pb).forEach(w=>w.hidden=w.dataset.wtab!=='ss');
+    b.onclick=e=>{ e.preventDefault(); S.ptab='ss'; $$('.wh-tabs [data-ptab]',pb).forEach(x=>x.setAttribute('aria-selected',x.dataset.ptab==='ss')); $$('.wtab',pb).forEach(w=>w.hidden=w.dataset.wtab!=='ss'); };
+    /* History: Smartsheet's own lines are on the Smartsheet tab */
+    const hw=$('[data-wtab="hist"] ul.hist',pb); if(hw){ let n=0; $$('li',hw).forEach(li=>{ if(/· From Smartsheet$/.test(($('.when',li)||{}).textContent||'')){ li.remove(); n++; } });
+      if(n) hw.insertAdjacentHTML('beforeend','<li><div class="when">From Smartsheet</div>'+n+' earlier line'+(n===1?'':'s')+' from Smartsheet are on the <a href="#" data-ptab="ss">Smartsheet tab</a>.</li>'); $$('[data-ptab="ss"]',hw).forEach(a=>a.onclick=e=>{ e.preventDefault(); b.click(); }); } }
+  if(!wtFromSS(t)&&S.ptab==='ss'){ S.ptab='over'; }
+  /* Reviews and Decisions: a step that happened in Smartsheet says so */
+  $$('.rd-before',pb).forEach(c=>{ c.textContent='In Smartsheet'; c.title='This step happened in Smartsheet, before the MMS'; });
+  $$('.rd-card h4 .sp',pb).forEach(s=>{ if(/Before the MMS/.test(s.textContent)) s.textContent='Each step, in order. “In Smartsheet” means it happened there, before the MMS.'; }); };
+
+/* ---------- Files: the work product's links ---------- */
+function wtLinks(t){ const L=t.links||{}, out=[], c=cpCardOf(t);
+  const add=(l,u)=>{ u=String(u||'').trim(); if(/^https?:\/\//.test(u)&&!out.some(x=>x[1]===u)) out.push([l,u]); };
+  add('Resource Library entry',L.resourceLibrary); if(typeof pbProductLink==='function') add('Download (product link)',pbProductLink(t));
+  if(t.stage==='comment') add('Non-member download',c.nonMember); add('Comment form',L.commentForm||(['comment','post'].includes(t.stage)?'https://resources.mismo.org/forms/comment/?wr='+encodeURIComponent(t.wr):''));
+  add('MISMO Connect',L.connect); add('Workgroup page',L.workgroupPage); if(typeof ssFolderUrl==='function'&&ssFor(t)) add('SharePoint folder',ssFolderUrl(t));
+  if(!out.length) return '';
+  return '<div class="psec full wt-links"><h4>Work Product Links</h4><div class="wt-lk">'+out.map(([l,u])=>'<span class="wt-l"><a href="'+esc(u)+'" target="_blank" rel="noopener">'+whIc('link')+esc(l)+' ↗</a><button type="button" class="btn sm ghost" data-wtcopy="'+esc(u)+'" aria-label="Copy the '+esc(l)+' link">Copy</button></span>').join('')+'</div></div>'; }
+/* ---------- Files: Open, Edit, Rename, Remove on each file; a drop area; Cancel while saving ---------- */
+const WT_OFFICE=/\.(docx?|xlsx?|xlsm|pptx?)$/i;
+function wtFileRows(t,fw){ const D=ssFor(t); if(!D) return; const tab=$('.ss-tab',fw); if(!tab) return;
+  $$('.ss-dragnote',tab).forEach(x=>x.remove());
+  if($('input[data-ssadd]',tab)&&!$('.wt-drop',tab)){ const h=$('h4',tab); if(h) h.insertAdjacentHTML('afterend','<label class="wt-drop" title="Saves the files into this work request’s SharePoint folder"><b>Drop files here</b> or click to choose them<input type="file" multiple hidden data-ssadd="'+esc(t.id)+'"></label>'); }
+  $$('a.ss-f',tab).forEach(a=>{ const href=a.getAttribute('href'); const f=(D.files||[]).find(x=>ssUrl(x)===href&&x.p); if(!f||f.gone) return;
+    let row=a.closest('.ss-row'); if(!row){ row=document.createElement('div'); row.className='ss-row'; a.replaceWith(row); row.appendChild(a); }
+    if($('.wt-acts',row)) return; const can=typeof ssCanDel==='function'&&ssCanDel(t,f), why=typeof ssDelWhy==='function'?ssDelWhy(t,f):'';
+    const del=$('.ss-del',row); if(del) del.remove();
+    row.insertAdjacentHTML('beforeend','<span class="wt-acts">'+(WT_OFFICE.test(f.n)?'<a class="btn sm ghost" href="'+esc(href)+'" target="_blank" rel="noopener" title="Opens it in Word, Excel or PowerPoint in the browser, where you can edit it">Edit</a>':'')+
+      (can?'<button type="button" class="btn sm ghost" data-wtren="'+esc(t.id)+'" data-ssp="'+esc(f.p)+'"'+(why?' disabled title="'+esc(why)+'"':'')+'>Rename</button><button type="button" class="btn sm ghost wt-rm" data-ssdel="'+esc(t.id)+'" data-ssp="'+esc(f.p)+'"'+(why?' data-sswhy="'+esc(why)+'" title="'+esc(why)+'"':' title="Remove it from the folder (SharePoint keeps it in the Recycle Bin for 93 days)"')+'>Remove</button>':'')+'</span>'); }); }
+/* rename: the flow has no rename, so the file is read, saved under the new name, then the old one is removed (it stays in SharePoint's Recycle Bin) */
+async function wtRename(t,p){ const D0=ssFor(t), f=D0&&(D0.files||[]).find(x=>x.p===p); if(!f) return; const why=ssDelWhy(t,f); if(why) return toast(why);
+  const ext=(String(f.n).match(/\.[A-Za-z0-9]{1,6}$/)||[''])[0], base=String(f.n).slice(0,f.n.length-ext.length);
+  const v=await modal({title:'Rename',text:esc(f.n),ok:'Rename',body:fld('New Name','<input name="nm" value="'+esc(base)+'">',ext?'It stays a '+esc(ext)+' file.':'')});
+  if(!v) return; const nm=String(v.nm||'').trim().replace(/[\\/:*?"<>|#%]+/g,'-'); if(!nm||nm===base) return; const name=nm+ext;
+  if((D0.files||[]).some(x=>!x.gone&&String(x.n).toLowerCase()===name.toLowerCase())) return toast('There’s already a file called '+name);
+  try{ toast('Renaming '+f.n+'…'); const file=await rvSrcGet(f); const nf=new File([await file.arrayBuffer()],name,{type:file.type||''}); await _ssUploadWT(t,[nf]);
+    const D1=ssFor(t), nw=D1&&(D1.files||[]).find(x=>x.n===name&&x.p!==p); if(!nw) return;
+    const r=await fetch(S.notify.docFlowUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({token:(window.ResourcesSession&&ResourcesSession.token())||'',project:'mms',mode:'delete',path:rvSrcPath(f)})});
+    const j=await r.json().catch(()=>({})); const D2=clone(ssFor(t)); D2.files=(D2.files||[]).filter(x=>x.p!==p); if(!j.deleted) D2.files.push(Object.assign({},f,{gone:true})); S.ssfiles[t.id]=D2; await write('ssfiles',t.id,D2);
+    /* the file keeps its place wherever it was picked (the Final Files, the files for comment) */
+    const x=clone(S.tickets[t.id]||t), b=clone(x), sw=L=>(L||[]).map(g=>g.p===p?Object.assign({},g,{n:name,p:nw.p}):g);
+    if(x.finalFiles) x.finalFiles=Object.assign({},x.finalFiles,{files:sw(x.finalFiles.files)}); if(x.cpDraft&&x.cpDraft.files) x.cpDraft.files=Object.assign({},x.cpDraft.files,{list:sw(x.cpDraft.files.list),member:sw(x.cpDraft.files.member)});
+    hist(x,'File renamed: '+f.n+' → '+name+(j.deleted?'':' (the old copy couldn’t be removed from SharePoint)')); await saveTicket(x,'Renamed',b); renderPanel(); }
+  catch(e){ toast('Couldn’t rename it ('+e.message+')'); } }
+/* cancel while saving: the next file isn't sent */
+const wtStop={};
+const _ssUploadWT=ssUpload;
+ssUpload=async function(t,files){ const list=[...files]; if(list.length<2) return _ssUploadWT(t,list);
+  wtStop[t.id]=false; const box=document.getElementById('ssup-'+t.id); let done=0;
+  const btn=()=>{ const b=document.getElementById('ssup-'+t.id); if(b&&!b.parentNode.querySelector('.wt-cancel')) b.insertAdjacentHTML('afterend','<button type="button" class="btn sm ghost wt-cancel" data-wtstop="'+esc(t.id)+'">Cancel</button>'); };
+  for(const f of list){ if(wtStop[t.id]){ const b=document.getElementById('ssup-'+t.id); if(b){ b.hidden=false; b.className='ss-up'; b.textContent='Stopped. '+done+' of '+list.length+' saved; the rest weren’t sent.'; } break; }
+    btn(); await _ssUploadWT(t,[f]); done++; }
+  $$('.wt-cancel').forEach(x=>x.remove()); wtStop[t.id]=false; };
+document.addEventListener('click',e=>{ const el=e.target&&e.target.closest&&e.target.closest('[data-wtcopy],[data-wtren],[data-wtstop]'); if(!el) return; e.preventDefault();
+  if(el.dataset.wtcopy){ try{ navigator.clipboard.writeText(el.dataset.wtcopy); toast('Link copied'); }catch(x){ toast('Couldn’t copy'); } return; }
+  if(el.dataset.wtstop){ wtStop[el.dataset.wtstop]=true; el.disabled=true; el.textContent='Stopping…'; return; }
+  if(S.viewAs) return; const t=S.tickets[el.dataset.wtren]; if(t) wtRename(t,el.dataset.ssp); });
 /* ---------- Tour mode: what the Work Request Journey drives (Nov 27, 2026) ----------
    resources.mismo.org/mms/journey/ frames this MMS with made-up practice data (mms-door.js opens no door to the relay,
    so nothing real is read, saved or sent). The journey page loads each step's data and person here, moves to the view,
