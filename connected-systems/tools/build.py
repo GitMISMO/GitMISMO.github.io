@@ -177,6 +177,7 @@ main{max-width:1360px;margin:0 auto;padding:22px 26px 48px}
 .cs2-find svg{width:14px;height:14px;flex:none;fill:none;stroke:var(--ink-3);stroke-width:2}
 .cs2-find input{all:unset;flex:1;min-width:0;font-size:13.5px;color:var(--ink)}
 .cs2-figs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0 0 14px}
+#tl-figs{grid-template-columns:repeat(4,minmax(0,1fr))}
 #sc-figs{grid-template-columns:repeat(7,minmax(0,1fr))}@media(max-width:1100px){#sc-figs{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .cs2-figs.sm{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .cs2-fig{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:11px 13px;font-variant-numeric:tabular-nums}
@@ -1257,7 +1258,12 @@ __DEFS__
       meta(b, [el('span', 'cs2-tag you', 'Jonna'), (it.area === 'aws' ? 'AWS' : it.area === 'm365' ? 'Microsoft 365' : 'Save relay'), it.on ? 'Since ' + longDate(it.on) : '']);
       sec('Details', it.d); acts(b, sysActs(it.sys)); });
   }
-  function nWord(x){ var k = nStat(x); return k === 'done' ? 'Done' : k === 'nn' ? 'Not Needed' : k === 'jonna' ? 'Needs Jonna' : 'In Progress'; }
+  /* a notice that's waiting says In Progress only while Working Now shows a system on it (Jonna, Dec 6, 2026: "is the change
+     notice being worked on or no?"); otherwise Waiting to Start */
+  function liveNs(){ var LV = lastData && lastData.docs && lastData.docs.live, S = {};
+    if (LV && LV.at && LV.running && Date.now() - Date.parse(LV.at) < 45 * 60e3) (LV.working || []).forEach(function(w){ (w.notices || []).forEach(function(nn){ if (nn && nn.n) S[nn.n] = 1; }); });
+    return S; }
+  function nWord(x){ var k = nStat(x); return k === 'done' ? 'Done' : k === 'nn' ? 'Not Needed' : k === 'jonna' ? 'Needs Jonna' : liveNs()[x.n] ? 'In Progress' : 'Waiting to Start'; }
   function openNotice(x){
     openRail('Change Notice · Posted ' + (x.posted || ''), x.n + (x.for ? ' · For ' + x.for : ''), function(b, sec){
       meta(b, [el('span', 'cs2-tag' + (nStat(x) === 'jonna' ? ' you' : ''), nWord(x)), x.from ? 'From ' + x.from : '']);
@@ -1615,7 +1621,9 @@ __DEFS__
     var hd = el('div', 'cs2-head'); hd.appendChild(el('div', 'cs2-k', 'History')); hd.appendChild(el('h1', null, 'Everything That Happened, Newest First')); v.appendChild(hd);
     var d0 = new Date(); d0.setHours(0, 0, 0, 0); var since = d0.getTime() - 6 * 864e5, wk = E.filter(function(e){ return e.t >= since; });
     var figs = el('div', 'cs2-figs'); figs.id = 'tl-figs';
-    KINDS.forEach(function(k, i){ var n = wk.filter(function(e){ return k[0] === 'all' || e.kind === k[0]; }).length, d = el('div', 'cs2-fig' + (i === 0 ? ' big' : '')); d.dataset.k = k[0];
+    /* no count of failures: most fix themselves or are false alarms, and a big number reads as trouble (Jonna, Dec 6, 2026:
+       "the 100 failures thing looks terrible can you not put that as a number on history?"); the Failures filter stays */
+    KINDS.filter(function(k){ return k[0] !== 'fail'; }).forEach(function(k, i){ var n = wk.filter(function(e){ return k[0] === 'all' || e.kind === k[0]; }).length, d = el('div', 'cs2-fig' + (i === 0 ? ' big' : '')); d.dataset.k = k[0];
       d.appendChild(el('b', null, k[0] === 'rr' && !RRL ? '…' : String(n))); d.appendChild(el('span', null, (i === 0 ? 'In the Last 7 Days' : k[1] + ', Last 7 Days'))); figs.appendChild(d); });
     v.appendChild(figs);
     var card = el('section', 'cs2-card'), bar = el('div', 'tl-bar'), seg = el('div', 'cs2-seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Show');

@@ -520,7 +520,7 @@ function scoreMap() {
       const kinds = await page.evaluate(() => [...document.querySelectorAll('#v-hist .tl-row')].map(r => r.dataset.kind).join(','));
       expect(kinds === 'cn,cn,rr,fail,fail,chg', 'the timeline is ' + kinds);
       const figs = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#tl-figs .cs2-fig')].map(f => [f.dataset.k, f.querySelector('b').textContent])));
-      expect(JSON.stringify(figs) === JSON.stringify({ all: '5', chg: '0', cn: '2', fail: '2', rr: '1' }), 'the 7-day counts are ' + JSON.stringify(figs));
+      expect(JSON.stringify(figs) === JSON.stringify({ all: '5', chg: '0', cn: '2', rr: '1' }), 'the 7-day counts are ' + JSON.stringify(figs));
       await page.click('#v-hist .tl-bar button[data-k="cn"]'); await page.waitForTimeout(200);
       expect(await page.evaluate(() => document.querySelectorAll('#v-hist .tl-row').length) === 2, 'the Change Notices filter');
       await page.click('#v-hist .tl-bar button[data-k="all"]'); await page.selectOption('#v-hist .tl-bar select', 'alpha'); await page.waitForTimeout(200);
