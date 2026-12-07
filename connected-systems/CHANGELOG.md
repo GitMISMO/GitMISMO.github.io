@@ -1,5 +1,6 @@
 # Connected Systems: Changes
 
+- **Dec 7, 2026** — Relay and AWS: a download button that worked on a second try goes back to its own name instead of still saying it didn't download.
 - **Dec 6, 2026** — Help: Whose GitHub account do the automatic jobs use? (the MISMO Systems GitHub App, with its own allowance, so Jonna’s account is left to the flows and page relays).
 - **Dec 6, 2026** — History no longer counts failures at the top (most fix themselves or are false alarms); the Failures filter is still there. A Change Notice that hasn't started says Waiting to Start, and In Progress only while a system is working on it.
 - **Dec 6, 2026** — Help: the Safety Worker gives systems new To Rock Solid items on Friday and Saturday nights only, and ticks off finished items every night.

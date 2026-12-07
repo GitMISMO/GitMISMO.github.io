@@ -1299,7 +1299,7 @@ __DEFS__
         if (x.code) sec('Code', 'Commit ' + x.code + (x.function ? ', for ' + x.function : ''));
         var rb = x.rollback; sec('If It Has to Be Undone', !rb || rb === 'None' ? 'None' : typeof rb === 'object' ? (rb.request != null ? (/^\d+$/.test(String(rb.request)) ? 'Request ' + rb.request : rb.request) : '') + (rb.commit ? ' (code ' + rb.commit + ')' : '') : String(rb));
         if (x.file) { var w = el('div', 'xr-acts'), dl = el('button', 'cs2-btn pri', 'Download the Word Document'); dl.type = 'button';
-          dl.addEventListener('click', function(){ dl.disabled = true; var was = dl.textContent; dl.textContent = 'Getting It…';
+          dl.addEventListener('click', function(){ dl.disabled = true; var was = dl.dataset.label || (dl.dataset.label = dl.textContent); dl.textContent = 'Getting It…';
             window.__S.readBytes('data/relay-requests/' + x.file).then(function(bytes){ var url = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }));
               var a = document.createElement('a'); a.href = url; a.download = x.file; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(url); }, 4000); dl.textContent = was; },
               function(e){ if (window.console) console.warn(e); dl.textContent = 'It Didn’t Download. Try Again'; }).then(function(){ dl.disabled = false; }); });
@@ -1528,7 +1528,7 @@ __DEFS__
       window.__S.readBytes('data/relay-requests/' + x.file).then(dxRender).then(function(pg){ hold.textContent = ''; hold.appendChild(pg); },
         function(e){ if (window.console) console.warn(e); hold.textContent = ''; hold.appendChild(el('p', 'cs2-calm', 'The document didn’t open here. Download It still works.')); }); });
   }
-  function rrDownload(x, btn){ btn.disabled = true; var was = btn.textContent; btn.textContent = 'Getting It…';
+  function rrDownload(x, btn){ btn.disabled = true; var was = btn.dataset.label || (btn.dataset.label = btn.textContent); btn.textContent = 'Getting It…';
     window.__S.readBytes('data/relay-requests/' + x.file).then(function(bytes){ var url = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }));
       var a = document.createElement('a'); a.href = url; a.download = x.file; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(url); }, 4000); btn.textContent = was; },
       function(e){ if (window.console) console.warn(e); btn.textContent = 'It Didn’t Download. Try Again'; }).then(function(){ btn.disabled = false; }); }
