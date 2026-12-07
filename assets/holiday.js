@@ -698,10 +698,16 @@
       /* only at that moment: a two-minute window, never later in the day */
       if (e.mins < slot(e.day) || e.mins > slot(e.day) + 1) return;
       if (document.visibilityState !== 'visible') return;
+      /* Once a day across every MISMO tool, not once per page (Jonna, Dec 7, 2026: "i saw santa go by ... i went to
+         another tool and saw santa again"). The day is kept in a cookie as well as browser storage: browser storage can
+         be full (tools keep their records there) and then forgot he'd flown, so the next tool sent him again. */
       var seen = null;
       try { seen = localStorage.getItem('mismo.sleigh'); } catch (x) {}
+      if (!seen) { var m = /(?:^|; )mismo_sleigh=([0-9-]+)/.exec(document.cookie || ''); if (m) seen = m[1]; }
       if (seen === e.day || flownOn === e.day) return;
+      if ((/(?:^|; )mismo_sleigh=([0-9-]+)/.exec(document.cookie || '') || [])[1] === e.day) return;
       flownOn = e.day;
+      try { document.cookie = 'mismo_sleigh=' + e.day + '; path=/; max-age=172800; SameSite=Lax; Secure'; } catch (x) {}
       try { localStorage.setItem('mismo.sleigh', e.day); } catch (x) {}   /* once a day, in one tab only */
       fly();
     };
