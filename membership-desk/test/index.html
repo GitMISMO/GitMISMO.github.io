@@ -144,6 +144,13 @@ main{max-width:1320px;margin:0 auto;padding:22px 26px 40px}
 .rows.cgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.cgrid .row{border-right:1px solid var(--rule)}.cgrid .row:nth-child(2n){border-right:0}.cgrid .row:nth-last-child(-n+2){border-bottom:0}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}
 .iifbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 8px;padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2)}.iifall{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px;cursor:pointer;margin:0;color:var(--ink)}.iifcnt{font-size:13px;color:var(--ink-3)}.iifacts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}.iifacts .btn{margin-top:0;align-self:center}.iifrow{display:flex;align-items:center;gap:10px}.iifrow>.row{flex:1;min-width:0}.iifrow.on>.row{background:var(--accent-soft)}.iifbar input[type=checkbox],.iifrow>input[type=checkbox]{width:16px;height:16px;margin:0 0 0 4px;flex:0 0 auto;accent-color:var(--navy);border-radius:3px;cursor:pointer}@media(max-width:700px){.iifacts{margin-left:0;width:100%}}
+/* Look Up (Jonna, Dec 7, 2026) */
+.lk-wrap{overflow-x:auto;padding:0 14px 12px}
+.lk-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.lk-tbl th{text-align:left;font-weight:600;color:var(--ink-3);padding:6px 8px;border-bottom:1px solid var(--line)}
+.lk-tbl td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.lk-tbl tr.lk-on td{background:var(--accent-soft)}
+.lk-ben small{display:block;color:var(--ink-3);margin-top:2px;font-size:12px}
 .row.r2{grid-template-columns:10px minmax(0,1fr) auto;padding:9px 16px}
 .row.r2 .nm small{display:block;font-weight:400;font-size:12px;color:var(--ink-3);margin-top:2px;overflow:hidden;text-overflow:ellipsis}
 .panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;min-width:0;display:flex;flex-direction:column}
@@ -1198,6 +1205,31 @@ function openDone(r){if(r.cs)return openCase(r.cs);cur=r;const f=r.fresh,K=KINDS
   if(m){left.appendChild(sect("What Was Set Up",setup(m)));right.appendChild(sect("Marked on the Desk",apt(m)));if(m.note)right.appendChild(sect("Note",para(m.note)));}
   else right.appendChild(sect("Where This Comes From",para(r.by==="Aptify"?"Aptify's daily data shows this company turned on. Nobody marked it done on the Desk, so there is no order number or note here; the full record is in Aptify.":"MISMO Money recorded this Square set-up. The payment and the Aptify record are in MISMO Money and Aptify.")));}
  B.append(left,right);$("pane").classList.add("on");$("pane").setAttribute("aria-hidden","false");}
+/* Look Up (Jonna, Dec 7, 2026): any company and its people from Member 360, read only, so the membership team has what it needs
+   without Member 360. The facts come with the desk's company list (data/people): level, member type, status in Aptify, membership
+   dates, the renewal, an application's stage, member benefits and contacts. None of Member 360's notes, pipeline, forecast or owner.
+   Nothing here can be changed; a contact change still goes through Update a Contact. */
+function lookList(){return (window.DESK&&DESK.people&&DESK.people.companies)||[];}
+function lookLife(c){const x=c.x||{};if(c.l==="Active")return "Current member";if(x.ap)return x.ap;if(c.l==="Former")return "Former member";if(c.l==="Prospect")return "Not a member";return c.l||"";}
+function lookWhere(c){const x=c.x||{};return [c.cid?"Aptify ID "+c.cid:"",x.lv,lookLife(c)].filter(Boolean).join(" · ");}
+function openLook(k,pk){const c=lookList().find(z=>z.k===k||(z.cid&&String(z.cid)===String(k)));if(!c)return false;
+ cur={look:c.k};const x=c.x||{};
+ const kv=rows=>h("div",{class:"kv"},...rows.filter(r=>r&&r[1]).flatMap(r=>[h("div",null,r[0]),h("div",null,String(r[1]))]));
+ const sect=(t,...ch)=>h("div",{class:"sect"},h("h3",null,t),...ch),para=t=>h("div",{style:"padding:12px 14px;font-size:14px;line-height:1.5"},t);
+ const day=s=>/^\d{4}-\d{2}-\d{2}/.test(String(s||""))?fmt(String(s).slice(0,10)):String(s||"");
+ $("pane-t").textContent=c.n;$("pane-s").textContent=["Look Up",c.cid?"Aptify ID "+c.cid:"",lookLife(c)].filter(Boolean).join(" · ");
+ const B=$("pane-b");B.textContent="";const left=h("div",{class:"pcol"}),right=h("div",{class:"pcol"});
+ left.appendChild(sect("Membership",kv([["Aptify Company ID",c.cid],["Status",lookLife(c)],["Level",x.lv],["Member Type",x.ty],["Status in Aptify",x.cs],[c.l==="Former"?"Membership Ended":"Membership Through",day(x.th)],["Renewal",x.rn],["Application",x.ap]])));
+ const ben=x.bn&&x.bn.length?h("div",{class:"kv lk-ben"},...x.bn.flatMap(r=>[h("div",null,r[0]),h("div",null,r[1],r[2]?h("small",null,r[2]):null)]))
+   :para(x.bh||(c.l==="Active"?"No member benefits recorded for this level.":c.l==="Former"?"Not a member now, so no member benefits.":"Not a member yet, so no member benefits."));
+ left.appendChild(sect("Member Benefits",ben));
+ const seen=new Set(),P=(c.p||[]).filter(p=>{const e=String(p[3]||p[1]||"").toLowerCase();if(!e||seen.has(e))return false;seen.add(e);return true;});
+ const tb=h("table",{class:"lk-tbl"},h("thead",null,h("tr",null,...["Name","Title","Email","Roles"].map(s=>h("th",null,s)))),
+   h("tbody",null,...P.map(p=>h("tr",{class:(pk&&(p[0]===pk||String(p[3]||"").toLowerCase()===String(pk).toLowerCase()))?"lk-on":null},h("td",null,p[1]||"—"),h("td",null,p[2]||""),h("td",null,p[3]?h("a",{href:"mailto:"+p[3]},p[3]):""),h("td",null,String(p[4]||"").split(",").filter(Boolean).join(", "))))));
+ right.appendChild(sect("Contacts ("+P.length+")",P.length?h("div",{class:"lk-wrap"},tb):para("No contacts on record.")));
+ right.appendChild(sect("Something Out of Date?",para("This is what Member 360 has, read only. If a contact has changed, send it with Update a Contact; it goes straight into Member 360."),
+   h("div",{style:"padding:0 14px 14px"},h("button",{type:"button",class:"btn",onclick:()=>{closePane();go("contacts");setTimeout(()=>{const b=$("cu-add");if(b)b.click();},150);}},"Update a Contact"))));
+ B.append(left,right);$("pane").classList.add("on");$("pane").setAttribute("aria-hidden","false");return true;}
 function closePane(){$("pane").classList.remove("on");$("pane").setAttribute("aria-hidden","true");cur=null;}
 $("pane-x").addEventListener("click",closePane);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&cur)closePane();});
@@ -1383,7 +1415,12 @@ const HELP=[
    ["Renewals","A renewal covers the renewal year, January 1 to December 31. The 15th rule never applies to a renewal."],
    ["Through Date","A new membership runs to December 31 of its first year; a dues deal adds the following year. A free membership for a subsidiary runs to its parent company's end date."]],
   notes:[]},
- {id:"contacts",k:"#b79cff",name:"Contact Updates",lead:"When a member's contacts change (someone new, a new email, title or roles, or someone who has left), send it from Contact Updates. It goes straight into Member 360, and every update stays on the Contact Updates page with who sent it and when.",
+ {id:"look",k:"#74bfeb",name:"Look Up",lead:"Find any company or person Member 360 knows, read only: the search box at the top left looks through every company and contact by name, email or Aptify ID, as well as what's on the Desk.",
+steps:[["Search","Type a company, a person's name or email, or an Aptify company ID in the search box. Companies and People show under their own headings."],
+["Open It","Select a result to see the company: Aptify ID, status, level, membership dates, the renewal, member benefits and every contact with their title, email and roles. The person you searched for is highlighted."],
+["From an Email","When someone in MISMO tags MISMO Membership on a note in Member 360, the email's Look Up button opens the company here."],
+["Out of Date?","Look Up is read only. If a contact has changed, select Update a Contact; it goes straight into Member 360."]]},
+{id:"contacts",k:"#b79cff",name:"Contact Updates",lead:"When a member's contacts change (someone new, a new email, title or roles, or someone who has left), send it from Contact Updates. It goes straight into Member 360, and every update stays on the Contact Updates page with who sent it and when.",
 steps:[["Select Update a Contact","On Contact Updates, or at the top of Home. Start typing the company and choose it from the list, so Member 360 finds the right record. Its contacts in Member 360 show on the right."],
 ["Pick What's Changing","Add Someone New, Change Someone's Details or Roles, or Someone Has Left the Company. For a change or someone leaving, choose the contact; their details fill in so you only change what's different."],
 ["Fill In the Details","First and last name, title, email and phone, and tick their roles: Primary, Alternate, Billing, Marketing, Voting Rep and the rest. For a change, the roles ticked replace the contact's roles."],
@@ -1612,10 +1649,10 @@ window.__deskSizeLine=()=>{try{const me=(window.__deskMe&&window.__deskMe())||{}
   const txt=nm+": "+kb.toLocaleString("en-US")+" KB of 1 MB ("+pct+"%)";$("rail-size-d").textContent=txt;
   box.title="The largest file the desk read when it opened, as it is stored. A file can't be saved past 1 MB; above 80% it needs splitting.";box.style.color=pct>=80?"#ffb3a8":"";return {name:big,bytes:S[big],pct,txt,shown:!box.hidden};}catch(e){console.error("size line",e);return null;}};
 window.__deskSizeLine();
-window.__desk={todo:()=>TODO,finished,open:openPane,go,cu:()=>CU_ITEMS.map(u=>({u,company:u.company,what:cuWhat(u)})),openCU};
+window.__desk={todo:()=>TODO,finished,open:openPane,go,cu:()=>CU_ITEMS.map(u=>({u,company:u.company,what:cuWhat(u)})),openCU,look:openLook,lookWhere,lookList};
 renderHome();
 /* a link from an email opens the set-up straight away: #todo/<id> */
-function fromHash(){const v=/^#(home|todo|pip|contacts|cases|done|help)$/.exec(location.hash||"");if(v){go(v[1]);return;}const m=/^#todo\/(.+)$/.exec(location.hash||"");if(m){const x=TODO.find(t=>t.id===decodeURIComponent(m[1]));go("todo");if(x)setTimeout(()=>openPane(x),150);}}
+function fromHash(){/* a link from a Member 360 note opens that company's Look Up: #look/<key> (Dec 7, 2026) */{const lk=/^#look\/(.+)$/.exec(location.hash||"");if(lk){go("home");setTimeout(()=>openLook(decodeURIComponent(lk[1])),150);return;}}const v=/^#(home|todo|pip|contacts|cases|done|help)$/.exec(location.hash||"");if(v){go(v[1]);return;}const m=/^#todo\/(.+)$/.exec(location.hash||"");if(m){const x=TODO.find(t=>t.id===decodeURIComponent(m[1]));go("todo");if(x)setTimeout(()=>openPane(x),150);}}
 fromHash();window.addEventListener("hashchange",fromHash);
  /* ---------- Shared Rules (Jonna, Nov 7, 2026): the IIF amount and the start-date cutoff day come from Member 360, Settings, Shared Rules, so the Desk's wording always matches the rules in use. ---------- */
  (async()=>{try{let tok="";for(let i=0;i<30&&!tok;i++){try{tok=window.ResourcesSession&&ResourcesSession.token&&ResourcesSession.token();}catch(e){}if(!tok)await new Promise(r=>setTimeout(r,1000));}if(!tok)return;
@@ -1673,8 +1710,10 @@ fromHash();window.addEventListener("hashchange",fromHash);
     try{ (window.__desk.todo()||[]).forEach(x=>{ if(norm(x.name).indexOf(t)<0) return; push('Waiting on You', x.name, x.level+(x.paid?' · paid '+new Date(x.paid+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):''), ()=>{ window.__desk.go('todo'); setTimeout(()=>window.__desk.open(x),150); }); }); }catch(e){}
     try{ (window.__desk.cu()||[]).forEach(r=>{ if(norm(r.company+' '+r.what).indexOf(t)<0) return; push('Contact Updates', r.company, r.what, ()=>{ window.__desk.go('contacts'); setTimeout(()=>window.__desk.openCU(r.u),150); }); }); }catch(e){}
 try{ (window.__desk.finished()||[]).forEach(r=>{ if(norm(r.nm+' '+r.wh).indexOf(t)<0) return; push(r.grp==='case'?'Aptify Cases':'Completed', r.nm, r.wh, ()=>{ window.__desk.go('done'); }); }); }catch(e){}
+    /* Look Up (Dec 7, 2026): every company and person Member 360 sends the desk, by name, email or Aptify ID */
+    try{ const qq=String(q||'').trim(); (window.__desk.lookList()||[]).forEach(c=>{ if(norm(c.n||'').indexOf(t)>=0||(qq&&String(c.cid||'')===qq)) push('Companies', c.n, window.__desk.lookWhere(c), ()=>{ window.__desk.look(c.k); }); const seen=new Set(); (c.p||[]).forEach(p=>{ const em=String(p[3]||'').toLowerCase(); if(em&&seen.has(em)) return; if(em) seen.add(em); if(norm((p[1]||'')+' '+(p[3]||'')).indexOf(t)<0) return; push('People', p[1]||p[3], [p[1]?p[3]:'',c.n].filter(Boolean).join(' · '), ()=>{ window.__desk.look(c.k,p[0]); }); }); }); }catch(e){}
     const best={}; out.forEach(h=>{ best[h.group]=Math.max(best[h.group]||0, h.s); });
-    const ORDER=['Waiting on You','Contact Updates','Completed','Aptify Cases'];
+    const ORDER=['Waiting on You','Contact Updates','Completed','Aptify Cases','Companies','People'];
     out.sort((a,b)=>(best[b.group]-best[a.group])||(ORDER.indexOf(a.group)-ORDER.indexOf(b.group))||(b.s-a.s)||String(a.name).localeCompare(String(b.name)));
     return out;
   }
