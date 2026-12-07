@@ -2,7 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3h/tJPCkMTKhu511h0i+wG0t1ImJ+fo9tdQySpY0rBs=' 'sha256-BDL7vvxOXfUdLa+zvQq4hdEtjZL3i8oefoG4t1ZW6wI=' 'unsafe-hashes' 'sha256-1jCCuaBRb5xSjVMEcphvN576evg5T/DuEkv0jTLxoRM=' 'sha256-jIeyNs+DiycVoRWZp0N01rDWANkLVCZk3Arb+g+y+WA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://higherlogicdownload.s3.amazonaws.com; connect-src 'self' https://default867e5d11bde4499fb45e61572f9f33.7c.environment.api.powerplatform.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com 'sha256-3h/tJPCkMTKhu511h0i+wG0t1ImJ+fo9tdQySpY0rBs=' 'sha256-efX/OWVZL/dh+hNYWDZlvTBRr2vnIpWRwvrFZ4xrTU4=' 'unsafe-hashes' 'sha256-1jCCuaBRb5xSjVMEcphvN576evg5T/DuEkv0jTLxoRM=' 'sha256-jIeyNs+DiycVoRWZp0N01rDWANkLVCZk3Arb+g+y+WA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://higherlogicdownload.s3.amazonaws.com; connect-src 'self' https://default867e5d11bde4499fb45e61572f9f33.7c.environment.api.powerplatform.com https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Associate Standards Professional Application | MISMO</title>
 <style>
@@ -565,6 +565,7 @@ html body div[style*="min-height: clamp(380px,37vw,520px)"]:not(#mm-hero-x) h1 s
 </head>
 <body>
 <script src="https://resources.mismo.org/site-chrome/mm-header.js"></script>
+<script src="/assets/form-pass.js"></script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="mismo-logo" viewBox="0 0 708 108"><g transform="translate(0.000000,108.000000) scale(0.100000,-0.100000)" fill="var(--logo-body, #0f314c)"><path d="M5917 1065 c-169 -46 -279 -153 -335 -323 -21 -65 -25 -96 -25 -197
 0 -101 4 -132 25 -197 57 -172 168 -280 335 -323 84 -22 723 -22 808 0 222 58
 355 253 355 520 0 270 -132 459 -361 520 -74 20 -730 20 -802 0z m692 -320
@@ -1815,15 +1816,24 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
       return;
     }
     var b = $("dosubmit"); if(b){ b.disabled = true; b.textContent = "Sending..."; }
-    fetch(FLOW_ENDPOINT, {
-      method: "POST", headers: {"Content-Type": "text/plain;charset=UTF-8"},
-      body: JSON.stringify(body)
+    /* The one-time form pass (CN-173, Jonna, Dec 4, 2026; assets/form-pass.js): a fresh one for each send, put in
+       the JSON as relayPass. None while passes aren't switched on, and the form sends as before. */
+    var FP = window.MismoFormPass || { get: function(){ return Promise.resolve(null); }, reset: function(){} };
+    FP.get("amsp").then(function(pass){
+      if(pass) body.relayPass = pass;
+      return fetch(FLOW_ENDPOINT, {
+        method: "POST", headers: {"Content-Type": "text/plain;charset=UTF-8"},
+        body: JSON.stringify(body)
+      });
     }).then(function(r){
       if(!r.ok) throw new Error("status " + r.status);
       submitted = true; persist(); paintSubmit();
       toast("Sent to MISMO.");
-    }).catch(function(){
+    }).catch(function(e){
+      FP.reset();
       if(b){ b.disabled = false; b.textContent = "Send to MISMO"; }
+      if(e && e.check){ toast(e.check); return; }   /* no pass: nothing was sent, and the answers stay on the page */
+      delete body.relayPass;
       download(body);
       toast("That did not go through - your application has been saved to your computer instead.");
     });

@@ -214,6 +214,38 @@ itself. Their page safety lists (CN-232) allow `challenges.cloudflare.com` in `s
 - **Checks:** `python3 submit-an-idea/_build/check.py` and `python3 _internal/check-signup-forms.py` (both stand in for
   Cloudflare and send nothing).
 
+## One-time form passes on the forms that send to Power Automate (CN-173, Dec 7, 2026)
+
+The forms that post straight to their own Power Automate flows can carry up to 25 MB of files, more than the save relay
+takes (about 6 MB), so the relay doesn't carry them (approved by Jonna Dec 4, 2026; relay request 14). Before **each**
+post to a flow (every file post too; a pass works once, for 30 minutes) the page calls `MismoFormPass.get("<form name>")`
+from `assets/form-pass.js`, which asks `POST <relay>/forms/forms/pass {"form": ...}`, and puts the pass in the JSON it
+sends as `relayPass`; the flow's first step asks the relay whether it is good.
+
+| Form | Pass names |
+|---|---|
+| `forms/ai-governance`, `amsp`, `cmsp`, `cmsp-reference`, `consultant`, `emortgage`, `product` | the folder name (the certification application flow) |
+| `forms/frame` | `frame` (the application flow), `frame-pages` (the questionnaire link's read from its second flow) |
+| `forms/comment`, `points`, `remediation`, `schedule` | the folder name (Remediation and Schedule: every call, the read when the page opens and each check-back included) |
+| `forms/request` | `request` (the request), `media-request-files` (each picture, to the Request Files flow) |
+
+- **Until passes are on** the relay answers 404 (or `FORM` for a form it doesn't list), and the page sends without a
+  pass, exactly as before. Nothing shows.
+- **The check only when asked:** the page asks first without a token; only when the relay answers `CHECK_NEEDED` does a
+  small "One Quick Check" card open with the Turnstile widget, and the pass is asked for again with its token in
+  `X-Turnstile-Token` (again after `CHECK_FAILED`; Cancel stops the send). Cloudflare's script loads with the page.
+- **Plain words** for anything else (`CHECK_UNAVAILABLE`, `RATE_LIMITED`, the relay out of reach): nothing was sent, try
+  again in a minute; the answers stay on the page and the widget is reset. The certification forms then keep the
+  answers on the page instead of downloading the file.
+- **Relay limit:** 30 passes an hour per address, so Remediation and Schedule check back every 15 seconds (was 6) while a
+  booking saves.
+- **FRAME for Regulators** (`forms/frame-regulators/`) is different: like Subscribe, it shows the widget above its
+  button and sends to the relay's `/marketing-hq/signups/submit` with the token; while the relay answers `FORM` (until
+  CN-175 lists `frame-regulator-request` in marketing-hq's `signupForms`) it sends straight to its flow as before.
+- Their page safety lists (`PASS_FORM` in `_internal/page-safety.py`) allow the relay and `challenges.cloudflare.com`.
+- **Check:** `python3 _internal/check-form-passes.py` (stands in for the relay, the flows and Cloudflare; runs in Publish
+  the Site).
+
 ## Read-only keys one system gives another (Nov 23, 2026)
 
 Some relay keys in `_internal/projects.json` exist only so one system can read a folder of another

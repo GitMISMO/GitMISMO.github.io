@@ -4,7 +4,7 @@
 #   0. Storage watch (its own job, gates nothing): every saved data file under 70% of 1 MB (_internal/check-storage.py).
 #   1. Checks: the page safety lists (_internal/page-safety.py), every script valid and no keys (check-scripts.py), every
 #      page opened in a browser with its list on (check-page-safety.py), and the form checks (check-signup-forms.py,
-#      check-cert-forms.py). All on made-up records; nothing is sent anywhere.
+#      check-cert-forms.py, check-form-passes.py). All on made-up records; nothing is sent anywhere.
 #   2. Publish: builds the whole site the way GitHub Pages always has (Jekyll; _internal/ and other _ folders are still
 #      left out) and makes it live. If a check failed, Forms and shared pages' own pages and code (HOLD below: .html,
 #      .js, .mjs and .css only, never data files) are put back to the last version whose checks passed (tag
@@ -112,6 +112,9 @@ jobs:
       - name: Certification forms
         if: steps.what.outputs.skip != 'yes'
         run: python3 _internal/check-cert-forms.py
+      - name: Form passes (CN-173)
+        if: steps.what.outputs.skip != 'yes'
+        run: python3 _internal/check-form-passes.py
       - name: Remember this version passed
         if: steps.what.outputs.skip != 'yes'
         run: git push -f origin "${{ steps.what.outputs.sha }}:refs/tags/site-checks-passed"

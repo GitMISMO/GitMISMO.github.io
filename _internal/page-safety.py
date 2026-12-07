@@ -26,26 +26,29 @@ FONTS_CSS, FONTS = 'https://fonts.googleapis.com', 'https://fonts.gstatic.com'
 
 # page -> where it may send data (connect-src) and any extra code or frame hosts. Everything else is the same for all.
 WEBSITE_FORM = {'connect': [FLOW]}
+# Forms that ask the relay for a one-time form pass before each post to their flow (CN-173, assets/form-pass.js), and
+# frame-regulators, which sends through the relay's sign-ups door: the relay plus Cloudflare Turnstile.
+PASS_FORM = {'connect': [FLOW, RELAY, TURNSTILE], 'script': [TURNSTILE], 'frame': [TURNSTILE]}
 PAGES = {
     'forms/index.html': {'connect': []},
-    'forms/ai-governance/index.html': WEBSITE_FORM,
-    'forms/amsp/index.html': WEBSITE_FORM,
-    'forms/cmsp/index.html': WEBSITE_FORM,
-    'forms/cmsp-reference/index.html': WEBSITE_FORM,
-    'forms/comment/index.html': WEBSITE_FORM,
-    'forms/consultant/index.html': WEBSITE_FORM,
+    'forms/ai-governance/index.html': PASS_FORM,
+    'forms/amsp/index.html': PASS_FORM,
+    'forms/cmsp/index.html': PASS_FORM,
+    'forms/cmsp-reference/index.html': PASS_FORM,
+    'forms/comment/index.html': PASS_FORM,
+    'forms/consultant/index.html': PASS_FORM,
     'forms/elections/ballot/index.html': WEBSITE_FORM,
     'forms/elections/confirm/index.html': WEBSITE_FORM,
     'forms/elections/nominate/index.html': WEBSITE_FORM,
-    'forms/emortgage/index.html': WEBSITE_FORM,
-    'forms/frame/index.html': WEBSITE_FORM,
-    'forms/frame-regulators/index.html': WEBSITE_FORM,
+    'forms/emortgage/index.html': PASS_FORM,
+    'forms/frame/index.html': PASS_FORM,
+    'forms/frame-regulators/index.html': PASS_FORM,
     'forms/micdup-guest/index.html': WEBSITE_FORM,
-    'forms/points/index.html': WEBSITE_FORM,
-    'forms/product/index.html': WEBSITE_FORM,
-    'forms/remediation/index.html': WEBSITE_FORM,
-    'forms/request/index.html': WEBSITE_FORM,
-    'forms/schedule/index.html': WEBSITE_FORM,
+    'forms/points/index.html': PASS_FORM,
+    'forms/product/index.html': PASS_FORM,
+    'forms/remediation/index.html': PASS_FORM,
+    'forms/request/index.html': PASS_FORM,
+    'forms/schedule/index.html': PASS_FORM,
     'forms/subscribe/index.html': {'connect': [FLOW, RELAY, TURNSTILE], 'script': [TURNSTILE], 'frame': [TURNSTILE]},
     'forms/unsubscribe/index.html': {'connect': [FLOW, RELAY, TURNSTILE], 'script': [TURNSTILE], 'frame': [TURNSTILE]},
     'certified/index.html': {'connect': []},

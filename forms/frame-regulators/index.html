@@ -11,7 +11,7 @@
 <html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3h/tJPCkMTKhu511h0i+wG0t1ImJ+fo9tdQySpY0rBs=' 'sha256-6ikiCL8OhYx5tADgJXo9VltFDFV297vSz7rX5udyQp0=' 'sha256-XS6/nXKj/DI9xmENHKCeECbmPDkgyLBzTTmdzbuYV4Y=' 'unsafe-hashes' 'sha256-1jCCuaBRb5xSjVMEcphvN576evg5T/DuEkv0jTLxoRM=' 'sha256-jIeyNs+DiycVoRWZp0N01rDWANkLVCZk3Arb+g+y+WA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://higherlogicdownload.s3.amazonaws.com; connect-src 'self' https://default867e5d11bde4499fb45e61572f9f33.7c.environment.api.powerplatform.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com 'sha256-3h/tJPCkMTKhu511h0i+wG0t1ImJ+fo9tdQySpY0rBs=' 'sha256-XS6/nXKj/DI9xmENHKCeECbmPDkgyLBzTTmdzbuYV4Y=' 'sha256-t7vB4mIGFlJ5euBcxKpO6o6vEZuKC3vJ+KU//7z06Q8=' 'unsafe-hashes' 'sha256-1jCCuaBRb5xSjVMEcphvN576evg5T/DuEkv0jTLxoRM=' 'sha256-jIeyNs+DiycVoRWZp0N01rDWANkLVCZk3Arb+g+y+WA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://higherlogicdownload.s3.amazonaws.com; connect-src 'self' https://default867e5d11bde4499fb45e61572f9f33.7c.environment.api.powerplatform.com https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="description" content="Request the MISMO FRAME artifacts for your agency.">
@@ -275,6 +275,7 @@ input.t[aria-invalid="true"]{border-color:var(--f-bad);background:var(--f-bad-so
 .go{display:inline-block;text-align:center;min-width:max-content;white-space:nowrap;margin-top:22px;padding:14px 22px;border-radius:8px;background:linear-gradient(180deg,#2e9dee 0%,#1a8fe3 100%);box-shadow:0 5px 16px -4px rgba(26,143,227,.55);color:#fff;font-family:inherit;font-size:15px;font-weight:600;line-height:1.2;border:1.5px solid #1a8fe3;cursor:pointer}
 .go:hover{background:linear-gradient(180deg,#45a9f0 0%,#2e9dee 100%)}
 .go:disabled{opacity:.6;cursor:wait}
+.check{margin-top:22px;min-height:65px} .check + .go{margin-top:16px}
 .go:focus-visible{outline:2px solid #0f314c;outline-offset:3px}
 .msg{margin-top:16px;padding:12px 14px;border-radius:8px;font-size:14px;background:var(--f-bad-soft);color:var(--f-bad)}
 .msg ul{margin:6px 0 0;padding-left:18px}
@@ -439,6 +440,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
         <div class="full"><label class="consent"><input type="checkbox" id="consent"> <span>Also send me MISMO Matters, MISMO’s monthly newsletter, so I hear when FRAME is updated. I can unsubscribe at any time.</span></label></div>
       </div>
       <div class="vh" aria-hidden="true"><label for="website">Website</label><input id="website" tabindex="-1" autocomplete="off"></div>
+      <div class="check" id="check"></div>
       <button class="go" type="submit" id="go">Request FRAME&nbsp;→</button>
       <div class="msg" id="msg" role="alert" hidden></div>
       <p class="fine">MISMO keeps business contact details only and never sells or shares them. See the <a href="https://www.mismo.org/privacy-policy">Privacy Policy</a>.</p>
@@ -472,7 +474,43 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
      (on since Dec 1, 2026: CN-133 done; the flow only hands the request to MISMO Media, which files it and adds the
      person to MISMO Matters only if they ticked the box, CN-136). */
   var FLOW_ENDPOINT = "https://default867e5d11bde4499fb45e61572f9f33.7c.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/22/workflows/079f28100f45415abc3b901e4de228b8/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=lTOTIX-ERFzdl0GX0LvXYSQRaRmu9cb9dRW-8l3sQjY";
+  /* Since CN-173 (Jonna, Dec 4, 2026) requests go through the save relay's MISMO Media sign-ups door, like Subscribe,
+     with the "I'm not a robot" token in an X-Turnstile-Token header; the relay checks it and passes the request on
+     unchanged to the same flow. Until the relay lists frame-regulator-request in marketing-hq's signupForms (CN-175) it
+     answers FORM, and the request goes straight to the flow above as before, so nothing breaks in between. */
+  var SIGNUPS = "https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws/marketing-hq/signups/submit";
   var $ = function (id) { return document.getElementById(id); };
+  /* Cloudflare Turnstile, the "I'm not a robot" check (CN-160, CN-173), just above the button. A token works once and
+     lasts 5 minutes, so the check is reset after any send that didn't go. The site key is public; MBA IT limited it to
+     resources.mismo.org. If Cloudflare's script can't load, the form still sends and the relay decides. */
+  var CHECK = (function () {
+    var KEY = "0x4AAAAAAGZ04dm-MXsV7nnC", SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit", id = null;
+    function render() { if (id === null && window.turnstile && $("check")) id = window.turnstile.render($("check"), { sitekey: KEY, theme: "light", action: "frame-regulators", "refresh-expired": "auto", "response-field": false, "error-callback": function () { return true; } }); }
+    var s = document.createElement("script"); s.src = SRC; s.async = true; s.defer = true;
+    s.addEventListener("load", function () { try { render(); } catch (e) {} }); document.head.appendChild(s);
+    return {
+      token: function () { try { return id !== null && window.turnstile ? window.turnstile.getResponse(id) || "" : ""; } catch (e) { return ""; } },
+      reset: function () { try { if (id !== null && window.turnstile) window.turnstile.reset(id); } catch (e) {} }
+    };
+  })();
+  /* The relay's answers about the check, in plain words (CN-160). */
+  var CHECKS = {
+    CHECK_NEEDED: "Please finish the \u201cI\u2019m not a robot\u201d check just above the button, then try again. Your answers are still here.",
+    CHECK_FAILED: "The \u201cI\u2019m not a robot\u201d check didn\u2019t go through. Please do the check again, then try again. Your answers are still here.",
+    CHECK_UNAVAILABLE: "We couldn\u2019t check the form just now, so nothing was sent. Please try again in a minute. Your answers are still here.",
+    RATE_LIMITED: "Too many tries just now, so nothing was sent. Please try again in a minute. Your answers are still here."
+  };
+  function headers() { var h = { "Content-Type": "text/plain;charset=UTF-8" }, t = CHECK.token(); if (t) h["X-Turnstile-Token"] = t; return h; }
+  function post(body) {
+    return fetch(SIGNUPS, { method: "POST", headers: headers(), body: JSON.stringify(body) }).then(function (r) {
+      if (r.ok) return r;
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (r.status === 400 && j && j.error === "FORM")   /* not listed on the relay yet (CN-175): straight to the flow, as before */
+          return fetch(FLOW_ENDPOINT, { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify(body) });
+        var e = new Error("status " + r.status); e.check = CHECKS[j && j.error]; throw e;
+      });
+    });
+  }
   var startedAt = Date.now(), busy = false;
   function val(id) { return ($(id).value || "").replace(/\s+/g, " ").trim(); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -504,9 +542,9 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
     if (body.website || Date.now() - startedAt < 2500) { thanks(body); return; }   /* a robot: thank it and send nothing */
     if (!FLOW_ENDPOINT) { say("Requests from this page open in the next few days. Until then, email <b>info@mismo.org</b> with your name, title and agency and we’ll send FRAME to you. Your answers are still here."); return; }
     busy = true; $("go").disabled = true; $("go").textContent = "Sending…"; $("msg").hidden = true;
-    fetch(FLOW_ENDPOINT, { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify(body) })
+    post(body)
       .then(function (r) { if (!r.ok) throw new Error("status " + r.status); thanks(body); })
-      .catch(function () { say("We couldn’t reach MISMO just now. Check your connection and try again; your answers are still here."); })
+      .catch(function (e) { CHECK.reset(); say(e && e.check ? esc(e.check) : "We couldn’t reach MISMO just now. Check your connection and try again; your answers are still here."); })
       .then(function () { busy = false; var g = $("go"); if (g) { g.disabled = false; g.innerHTML = "Request FRAME&nbsp;→"; } });
   });
 })();

@@ -4,6 +4,10 @@ What changed in this repository's own pages (the home page, `assets/`, `forms/`,
 tools with their own folder here (Membership Desk, Accounting Desk, Connected Systems, MMS, IM Review, AWG Review)
 keep their own changelogs.
 
+## Dec 7, 2026
+
+- **"I'm not a robot" check and one-time form pass on the forms that send straight to Power Automate** (CN-173, approved by Jonna Dec 4): the certification applications (AI Governance, AMSP, CMSP, CMSP Reference, Consultant, eMortgage, Product, FRAME and its questionnaire read), Comment, Points, Remediation, Schedule and Request (its pictures too). Before each post to a flow the page asks the save relay for a pass (new shared `assets/form-pass.js`) and sends it as `relayPass`; a small "One Quick Check" card with Cloudflare Turnstile opens only when the relay asks for the check. Until passes are switched on (CN-175) the relay answers 404 and every form sends exactly as before. Schedule and Remediation now check back every 15 seconds while a booking saves (was 6), since each check-back takes a pass. FRAME for Regulators shows the check above its button and sends through the relay's sign-ups door like Subscribe, straight to its flow until the relay lists it (CN-175). New check: `_internal/check-form-passes.py`.
+
 ## Dec 6, 2026
 
 - **The website's feeds run every 10 minutes, day and night** (CN-335, approved by Jonna Dec 6; README brought up to date under CN-345): Mic'd Up episodes, MISMO webinars, the Summit agenda and the Summit sponsor feed (still straight away on each Sponsorship Portal save as well).

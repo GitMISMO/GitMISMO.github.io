@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3h/tJPCkMTKhu511h0i+wG0t1ImJ+fo9tdQySpY0rBs=' 'sha256-uxWXYvTfL+Dj50lJAC24KX+Hnm4vwqFG0mVRRCTBGa4='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://higherlogicdownload.s3.amazonaws.com; connect-src 'self' https://default867e5d11bde4499fb45e61572f9f33.7c.environment.api.powerplatform.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com 'sha256-3h/tJPCkMTKhu511h0i+wG0t1ImJ+fo9tdQySpY0rBs=' 'sha256-BKJ1ZBZT2BPWIgCkTFMuyS+gs/+yWrpsuVCfDhwwHqg='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://higherlogicdownload.s3.amazonaws.com; connect-src 'self' https://default867e5d11bde4499fb45e61572f9f33.7c.environment.api.powerplatform.com https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CMSP &amp; AMSP Points Calculator | MISMO</title>
 <style>
@@ -263,6 +263,7 @@ html body div[style*="min-height: clamp(380px,37vw,520px)"]:not(#mm-hero-x) h1 s
 </head>
 <body>
 <script src="https://resources.mismo.org/site-chrome/mm-header.js"></script>
+<script src="/assets/form-pass.js"></script>
 
 <header class="mm-header">
   <a class="mm-logo" href="https://www.mismo.org/home"><img src="https://higherlogicdownload.s3.amazonaws.com/MISMO/LogoImages/6e07790a-6fc9-43dc-b9d6-9178e00c3342_mismo-reverse-nav-logo.png" alt="MISMO logo. This will take you to the homepage"></a>
@@ -579,9 +580,12 @@ html body div[style*="min-height: clamp(380px,37vw,520px)"]:not(#mm-hero-x) h1 s
     if (!FLOW_ENDPOINT) { $('e1').textContent = 'The calculator isn’t open yet. Email certifications@mismo.org and we’ll work out your points with you.'; return; }
     try { localStorage.setItem(PATH_KEY, PATH); } catch (er) {}
     $('e1').textContent = ''; $('send1').disabled = true; $('send1').textContent = 'Sending…';
-    try { var r = await fetch(FLOW_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: e, old: old.join(',') }) });
+    /* The one-time form pass (CN-173, Jonna, Dec 4, 2026; assets/form-pass.js): a fresh one for each send, as relayPass. */
+    var FP = window.MismoFormPass || { get: function(){ return Promise.resolve(null); }, reset: function(){} };
+    try { var ask = { email: e, old: old.join(',') }, pass = await FP.get('points'); if (pass) ask.relayPass = pass;
+      var r = await fetch(FLOW_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ask) });
       if (!r.ok) throw new Error(String(r.status)); }
-    catch (er) { $('e1').textContent = 'That didn’t go through. Try again in a minute, or email certifications@mismo.org.'; $('send1').disabled = false; $('send1').textContent = 'Email Me My Points'; return; }
+    catch (er) { FP.reset(); $('e1').textContent = er && er.check ? er.check : 'That didn’t go through. Try again in a minute, or email certifications@mismo.org.'; $('send1').disabled = false; $('send1').textContent = 'Email Me My Points'; return; }
     $('send1').disabled = false; $('send1').textContent = 'Email Me My Points';
     $('masked').textContent = mask(e); $('st1t').textContent = mask(e); setStep(2); $('back1').focus(); });
   $('back1').addEventListener('click', function(){ setStep(1); $('email').focus(); });
