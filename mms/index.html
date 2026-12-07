@@ -2267,7 +2267,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-12-07T19:46:13Z',fp:'60d5bea4'};
+window.__mmsBuild={at:'2026-12-07T20:24:06Z',fp:'deee5f06'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -10811,6 +10811,31 @@ async function rlEdit(t,stage){ const fin=stage==='final';
   const ti=String(v.title||'').replace(/\s+/g,' ').trim(), was=rlPosting(t,stage).title; if(ti&&ti!==was){ x.rlTitle=ti; hist(x,'Resource Library title changed from '+was+' to '+ti); } if(fin) x.rlFinalDesc=String(v.desc||'').replace(/\s+/g,' ').trim();
   hist(x,'Resource Library posting updated (category: '+(x.wpCategory||'none')+')'); await saveTicket(x,'Saved',b); try{ await rlReadyCheck(S.tickets[x.id]||x); }catch(e){} }
 
+/* Dec 7 (Jonna, WR2026_10): the entry carries the IPR language, not just the description, as MISMO staff wrote the
+   entries by hand (the eHELOC FAQ's comment entry): at comment, the public comment and patent disclosure notice with
+   the closing date around the card's description, then the Notice of Acceptance; at final, the description then the
+   Notice of Acceptance (the AVM Testing Guidance and Version 3.6 Package entries). The links are the ones Copy the
+   Language uses (iprHtml: the current IPR Policy, the IPR Disclosure Form, info@mismo.org). The posting job takes an
+   HTML description as it is (library.mjs asHtml). */
+const RL_NOTICE=['By clicking on the "Download" button below, you are agreeing that you will be bound by the terms of the applicable License (“License”) set forth in MISMO’s 2018 Intellectual Property Rights (IPR) Policy, as from time to time amended.',
+  'If the MISMO Product (defined below) is to be used by an entity, and an individual is entering into this License in order to download the MISMO Product on the entity’s behalf, then the entity will be bound by this License when that individual clicks on the “Download” button. In that case, all references to “you” will refer to the entity. If you do not agree to all of the terms of the License, do not click the "Download" button.',
+  'License: MISMO grants you the right to use the product you will download (MISMO Product) in accordance with the applicable license terms set forth in MISMO’s 2018 Intellectual Property Rights (IPR) Policy, as from time to time amended, and subject to the additional terms below.',
+  'The applicable royalty fee for this MISMO Product is currently waived but when instituted will be as indicated on mismo.org. MISMO reserves the right to charge royalty fees upon expiration of any waiver. Following such expiration, any further usage of the MISMO Product will be contingent on payment of such fees.'];
+function rlCommentEnd(t){ const d=t.dates||{}; if(d.commentEnd&&d.commentStart) return d.commentEnd;
+  const days=Number(t.commentDays)||(typeof proc==='function'&&proc().commentDays&&proc().commentDays[0])||30; return typeof cpEndDay==='function'?cpEndDay(today(),days):addDays(today(),days); }
+function rlIprParas(t,stage,title,desc){ const D=String(desc||'').split(/\n\s*\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);
+  if(stage!=='comment') return {before:[],desc:D,after:RL_NOTICE};
+  const end=new Date(rlCommentEnd(t)+'T12:00:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}), days=Number(t.commentDays)||30;   /* "January 6, 2027", as the hand-made entries spell it */
+  return {before:['MISMO® announced the release of the '+title+' for a '+days+'-day public comment period, open through '+end+'.',
+      'The public comment period allows those who participated in the proposal at least '+days+'-days’ notice prior to final release to review and disclose any applicable Patent Rights (as defined by MISMO’s 2018 Intellectual Property Rights Policy).',
+      'MISMO requests that any organization that may have any patent or patent applications, or other intellectual property rights that might be infringed upon by an organization that uses or is compliant with these proposed MISMO products to disclose them at this time in writing. All comments and disclosures are due by '+end+', and should be directed to info@mismo.org.'],
+    desc:D,
+    after:['This proposed MISMO Product (as defined in MISMO’s 2018 Intellectual Property Rights Policy) was published for the purpose of providing an opportunity for comment on the product as well as to afford Participants (as defined in MISMO’s 2018 Intellectual Property Rights Policy) who worked on this MISMO Product at least thirty (30) days’ notice prior to final release of the product in order to review the product and disclose any applicable Patent Rights (as defined by MISMO’s 2018 Intellectual Property Rights Policy). Disclosures should be submitted using MISMO’s IPR Disclosure Form. Comments should be submitted to info@mismo.org.',
+      'Any other use of this MISMO Product, including implementation, is prohibited at this time. At the conclusion of the IPR and Patent Review period, this MISMO Product will be published pursuant to MISMO’s 2018 Intellectual Property Rights Policy and all applicable Product Licenses will apply.'].concat(RL_NOTICE)}; }
+function rlEntryHtml(t,stage,title,desc){ const R=rlIprParas(t,stage,title,desc), L=x=>typeof iprHtml==='function'?iprHtml(x):esc(x), P=x=>'<p>'+L(x)+'</p>';
+  const ni=stage==='comment'?2:0;   /* the Notice of Acceptance heading goes before the "By clicking" paragraph */
+  return R.before.map(P).join('')+R.desc.map(x=>'<p>'+esc(x)+'</p>').join('')+R.after.map((x,i)=>(i===ni?'<p><strong>NOTICE OF ACCEPTANCE</strong></p>':'')+P(x)).join(''); }
+
 /* ---------- Publish for Comment / Publish Final ---------- */
 async function rlBytes(f){ if(S.tour) return new Uint8Array(0);
   if(f.src==='web'){ const just=S._cpfJust&&S._cpfJust[f.url]; if(just) return just;   /* just posted from this tab: the website copy may not be up yet */
@@ -10837,7 +10862,7 @@ async function rlPress(t0,stage){ if(rlBusy) return; const t=S.tickets[t0.id]||t
   if(t.practice) return toast('Practice: nothing is sent to the Resource Library');
   const Q=rlReady(t,stage); if(!Q.ok) return toast('Still needed: '+Q.miss.join(', ')); const P=Q.P, fin=stage==='final';
   const v=await modal({title:fin?'Publish Final':'Publish for Comment',text:esc(t.wr)+' · the systems account makes the Resource Library entry',ok:fin?'Publish Final':'Publish for Comment',
-    body:'<div class="rl-list">'+[['Title',rlTitleRow(P)],['Description',esc(P.description)],['Folder','Resource Library › '+esc(P.category)],['Files',P.files.map(rlFileLine).join('<br>')]].concat(P.entryUrl?[['Entry',(fin?'Replaces the files on ':'Updates ')+'<a href="'+esc(P.entryUrl)+'" target="_blank" rel="noopener">the comment entry</a>; the link stays the same']]:[]).map(([k,x])=>'<div class="rl-r"><b>'+k+'</b><span>'+x+'</span></div>').join('')+'</div>'+
+    body:'<div class="rl-list">'+[['Title',rlTitleRow(P)],['Description',esc(P.description)+'<br><span class="muted">'+(fin?'Then the Notice of Acceptance and the license terms.':'With the IPR language around it: the public comment and patent disclosure notice (open through '+esc(fmt(rlCommentEnd(t)))+'), then the Notice of Acceptance and the license terms.')+'</span>'],['Folder','Resource Library › '+esc(P.category)],['Files',P.files.map(rlFileLine).join('<br>')]].concat(P.entryUrl?[['Entry',(fin?'Replaces the files on ':'Updates ')+'<a href="'+esc(P.entryUrl)+'" target="_blank" rel="noopener">the comment entry</a>; the link stays the same']]:[]).map(([k,x])=>'<div class="rl-r"><b>'+k+'</b><span>'+x+'</span></div>').join('')+'</div>'+
       (!fin&&(rlDraftText(t)&&rlDraftText(t)!==String((t.cpCard&&t.cpCard.text)||'').trim()||P.files.some(f=>f.picked))?'<p style="margin:10px 0 0;font-size:12.5px">'+esc((cpSuggested(t)||{}).by||(t.cpDraft&&t.cpDraft.card&&t.cpDraft.card.by)||'The facilitator')+' attached the files and approved the wording. Publishing posts the card and the files for comment too (the MMS checks the Comment Period language and fills in the date).</p>':'')+
       '<p class="muted" style="margin:10px 0 0;font-size:12.5px">'+(fin?'Once it’s posted, Website: Find a Work Product is filled in for you to review; nothing goes to Find a Work Product until you press Mark Published.':'Members get it as soon as it’s posted, and the comment period starts that day.')+' Keep this tab open while the files go up.</p>'});
   if(!v) return; rlBusy=true;
@@ -10850,7 +10875,7 @@ async function rlPress(t0,stage){ if(rlBusy) return; const t=S.tickets[t0.id]||t
       for(let i=0;i<n;i++){ wpSay('Sending '+f.n+' for the Resource Library: '+Math.round(i/n*100)+'%. Keep this tab open.'); await wpPut('wpup-'+q+'-'+fi+'-'+i,{c:wpB64(u8.subarray(i*WP_PIECE,(i+1)*WP_PIECE))}); }
       if(typeof wpEnsure==='function'){ wpSay('Checking '+f.n+'…'); await wpEnsure(q,fi,u8,n); }
       posts.push({name:f.n,file,bytes:u8.length||Number(f.bytes)||0,chunks:n}); }
-    const doc={wp:P.wp,stage,title:P.entryUrl?P.title:(P.createTitle||P.title),description:P.description,category:P.category,folder:P.folder,library:P.library,ticket:t.id,wr:t.wr,round:rlRound(t),entryUrl:P.entryUrl||undefined,requestedAt:now,by:(S.me&&S.me.name)||''};
+    const doc={wp:P.wp,stage,title:P.entryUrl?P.title:(P.createTitle||P.title),description:rlEntryHtml(t,stage,P.title,P.description),category:P.category,folder:P.folder,library:P.library,ticket:t.id,wr:t.wr,round:rlRound(t),entryUrl:P.entryUrl||undefined,requestedAt:now,by:(S.me&&S.me.name)||''};
     await write('wpqueue',q,{key:q,ticket:t.id,id:'rl',rl:{key,doc},files:posts,status:'ready',at:now,by:doc.by});
     wpSay('','');
     const x=clone(S.tickets[t.id]||t), b=clone(x); x.rl=Object.assign({},x.rl,{[stage]:{key,q,status:'requested',requestedAt:now,by:doc.by,round:rlRound(t),prior}});
