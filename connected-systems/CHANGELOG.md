@@ -1,5 +1,6 @@
 # Connected Systems: Changes
 
+- **Dec 6, 2026** — Help: Whose GitHub account do the automatic jobs use? (the MISMO Systems GitHub App, with its own allowance, so Jonna’s account is left to the flows and page relays).
 - **Dec 6, 2026** — History no longer counts failures at the top (most fix themselves or are false alarms); the Failures filter is still there. A Change Notice that hasn't started says Waiting to Start, and In Progress only while a system is working on it.
 - **Dec 6, 2026** — Help: the Safety Worker gives systems new To Rock Solid items on Friday and Saturday nights only, and ticks off finished items every night.
 - **Dec 6, 2026** — Safety: the Readiness Scorecard says In Progress only while someone is working on an item. An item done up to the point where it needs a person says Waiting on You (or Waiting on MBA IT), and one someone could pick up from its guide but with nobody named to step in says Partly In Place. The tiles count each one, and Help says so.
