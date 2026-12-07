@@ -2267,7 +2267,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-12-07T21:17:47Z',fp:'d0db2a9a'};
+window.__mmsBuild={at:'2026-12-07T21:35:08Z',fp:'08bda8d8'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -7930,7 +7930,7 @@ const HELP_TOPICS={
      'To move a single work request, change Facilitator on its Details tab and click Save Changes.',
      'Notifications: the email flow link, the sender, Hold All Email Until, reminder timing, and who hears when work arrives at each step.',
      'Daily Digest: who gets it, which days and time, who is copied, which sections are on, who gets the digest instead of individual emails, and who has access with no MMS emails.',
-     'Website: the feed of open comment periods to mismo.org. Work products and their public files are listed on the website from Mark Published (resources.mismo.org/work-products/catalog.json). The download files themselves are kept on GitHub Releases (one release per work product, github.com/GitMISMO/work-products/releases), because the website copy has a 1 GB limit; the license and Before You Download step on mismo.org are the same, and old download links still work. A published work request can be updated there with Update on the Website.',
+     'Website: the feed of open comment periods to mismo.org. Work products and their public files are listed on the website from Mark Published (resources.mismo.org/work-products/catalog.json). The download files themselves are kept on GitHub Releases (one release per work product, github.com/GitMISMO/work-products/releases), because the website copy has a 1 GB limit; the license and Before You Download step on mismo.org are the same, and old download links still work. When a final replaces the comment-period file, the old file stays at its link until the website’s list offers the final, then it is archived on its release. A published work request can be updated there with Update on the Website.',
      'Import and Backup: bring in or save a copy of the records.',
      'The facilitator list here is also published, names only, for other MISMO systems such as Summit HQ (resources.mismo.org/mms/facilitators.json). It updates within half an hour of a change.'],
     ['Who can sign in is set in People and Access on resources.mismo.org, not here. A new facilitator needs both: added here, and given access there.','Editing a facilitator’s name also updates the work requests that show it, and logs the change in their History.','If Meeting Trackers lists a different facilitator for a workgroup, the row says Meeting Trackers says, with that name, and the Hand Over button is highlighted.'],
@@ -8031,7 +8031,7 @@ const HELP_TOPICS={
     'One page that says whether every part the MMS depends on is working, in plain words, with who fixes it. Staff only.',
     ['Click System Health in the left rail, under Settings. For Jonna, a number on it means something is red or yellow; other staff see no number.',
      'Problems in the background (a flow off or late, a feed or another system’s file that couldn’t be read, a GitHub job, GitHub’s hourly limit, storage nearly full) show only here, never as pop-ups or banners on the screens you work in. Messages about your own change (it will save in a moment, sign in again, you’re offline) still show at the bottom of the page.',
-     'Each line is green (working), gray (nothing to check yet), yellow (watch it) or red (needs fixing): saving, loading, GitHub’s hourly limit, storage (red when any MMS, IM Review or AWG Review data file passes 716,800 bytes, 70% of the 1 MB a file can hold; the MMS Robot measures them all every run), email, the Daily Digest, the MMS Robot (a Problem if it hasn’t run for two hours), the Initiative Hub, public comments, the website feed, SharePoint files, the IM and AWG portals, Leadership HQ, Meeting Trackers and AI review.',
+     'Each line is green (working), gray (nothing to check yet), yellow (watch it) or red (needs fixing): saving, loading, GitHub’s hourly limit, storage (red when any MMS, IM Review or AWG Review data file passes 716,800 bytes, 70% of the 1 MB a file can hold; the MMS Robot measures them all every run), email, the Daily Digest, the MMS Robot (a Problem if it hasn’t run for two hours), the Initiative Hub, public comments, the website feed, the website work products (a yellow Website Download Links line names any download link on the website that isn’t on GitHub Releases), SharePoint files, the IM and AWG portals, Leadership HQ, Meeting Trackers and AI review.',
      'Errors on This Page lists anything that went wrong since you opened the MMS; the Team Error Log shows everyone’s errors for the last 7 days.',
      'It checks again every 5 minutes while the MMS is open. Check Again runs it now; Copy Report copies it to paste into an email or a chat with Claude.',
      'The MMS Robot runs the same checks, and the MMS’s automatic steps (reminders, retrying emails, bringing in approved Hub requests, IM and AWG hand-offs), every 30 minutes even when nobody has the MMS open. It signs its changes “MMS Robot”.',
@@ -9924,6 +9924,9 @@ function hRows(){
   /* CN-143 (Dec 1, 2026): files saved on the website that no work product lists (checks.json unlistedFiles: a half-finished
      publish, or a comment-period file a final didn't take off) are a Warning */
   { const un=(wc&&wc.unlistedFiles)||[]; if(un.length) row('wpu','Website Work Product Files','warn',(un.length===1?'One file is':un.length+' files are')+' saved on the website but listed by no work product: '+un.slice(0,4).join(', ')+(un.length>4?' and '+(un.length-4)+' more':'')+'.','Jonna'); }
+  /* CN-363 (Dec 7, 2026): every file link in the website's list must be on GitHub Releases (checks.json notOnReleases,
+     written by the Work Products catalog build); any that isn't is a Warning naming it */
+  { const nr=(wc&&wc.notOnReleases)||[]; if(nr.length) row('wpr','Website Download Links','warn',(nr.length===1?'One download link':nr.length+' download links')+' on the website '+(nr.length===1?'is':'are')+' not on GitHub Releases: '+nr.slice(0,4).map(x=>x.id+'/'+x.file).join(', ')+(nr.length>4?' and '+(nr.length-4)+' more':'')+'. The Work Products job puts each file on its release on its next run; if this stays, check that run on GitHub.','Jonna'); }
   const fl=NET.files||{};
   if(!N.docFlowUrl) row('files','SharePoint Files','warn','No Files flow link in Settings › Notifications, so files can’t be listed or uploaded.','Jonna');
   else if(fl.failAt&&(!fl.okAt||fl.failAt>fl.okAt)) row('files','SharePoint Files','bad','The Files flow didn’t answer'+(fl.status?' ('+fl.status+')':'')+'. Lists and uploads on the Files tab won’t work.','Jonna (the flow’s owner)');
