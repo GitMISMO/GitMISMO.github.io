@@ -2266,7 +2266,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-12-06T18:20:47Z',fp:'60e87691'};
+window.__mmsBuild={at:'2026-12-07T14:47:00Z',fp:'08313def'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -8884,6 +8884,9 @@ async function cpfPostSel(t,sel,cat){
     for(const [fi,p] of posts.entries()) for(let i=0;i<ns[fi];i++){ wpSay('Posting '+(posts.length>1?p.name+' ('+(fi+1)+' of '+posts.length+')':label)+': '+Math.round(sent/all*100)+'%. Keep this tab open'+(all>60?'; this takes a few minutes.':'.')); await wpPut('wpup-'+key+'-'+fi+'-'+i,{c:wpB64(p.u8.subarray(i*WP_PIECE,(i+1)*WP_PIECE))}); sent++; }
     /* CN-113: keep lists what non-members get; the MMS Robot moves anything else in the folder to the MMS archive */
     await write('wpqueue',key,{key,ticket:t.id,id:'comment',fileOnly:'comment/'+wrDir,product:{},files:posts.map((p,fi)=>({name:p.name,file:p.file,bytes:p.u8.length,chunks:ns[fi]})),keep:posts.map(p=>p.file),status:'ready',at:new Date().toISOString(),by:(S.me&&S.me.name)||''});
+    /* Dec 7 (WR2026_10): Publish for Comment right after this reads the files before the MMS Robot has put them on the
+       website; it uses these copies (the ones just sent, IPR date filled in) instead of the website's (rlBytes) */
+    S._cpfJust=S._cpfJust||{}; posts.forEach(p=>{ S._cpfJust[cpfUrl(t,p.file)]=p.u8; });
     const x=clone(S.tickets[t.id]||t), b=clone(x), was=x.cpFile, oldAuto=cpAutoNonMember(x), oldDir=cpfDirOf(was&&was.url);
     if(oldDir&&oldDir!=='comment/'+wrDir) try{ await cpfTidy(x,oldDir,[]); }catch(e){}   /* an earlier posting in another folder comes off the public site too */
     /* CN-113: a saved non-member link that was the automatic one (the old file or page) gives way to the new file */
@@ -10809,7 +10812,10 @@ async function rlEdit(t,stage){ const fin=stage==='final';
 
 /* ---------- Publish for Comment / Publish Final ---------- */
 async function rlBytes(f){ if(S.tour) return new Uint8Array(0);
-  if(f.src==='web'){ const r=await fetch(f.url,{cache:'no-store'}); if(!r.ok) throw new Error(f.n+' could not be read from the website ('+r.status+')'); return new Uint8Array(await r.arrayBuffer()); }
+  if(f.src==='web'){ const just=S._cpfJust&&S._cpfJust[f.url]; if(just) return just;   /* just posted from this tab: the website copy may not be up yet */
+    const r=await fetch(f.url,{cache:'no-store'});
+    if(r.status===404) throw new Error(f.n+' isn’t on the website yet. When it was just posted, the MMS Robot puts it there within half an hour; press Publish for Comment again then');
+    if(!r.ok) throw new Error(f.n+' could not be read from the website ('+r.status+')'); return new Uint8Array(await r.arrayBuffer()); }
   const file=await rvSrcGet({n:f.n,p:f.p}); return new Uint8Array(await file.arrayBuffer()); }
 let rlBusy=false;
 /* the facilitator's picks, posted as Publish for Comment starts: the card's wording, the member package, then the files
