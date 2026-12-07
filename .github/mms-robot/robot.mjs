@@ -99,7 +99,7 @@ const WATCH = 716800;
 const store = await (async () => { const files = []; let read = 0;
   for (const repo of ['mms-data', 'im-review-data', 'awg-review-data']) {
     try { const r = await fetch(`${GH}/repos/${ORG}/${repo}/git/trees/HEAD?recursive=1`, { headers: ghHead(RW) }); if (!r.ok) continue; const b = await r.json(); read++;
-      for (const t of b.tree || []) if (t.type === 'blob' && /^data\/[^/]+\.json$/.test(t.path)) files.push({ repo, path: t.path, bytes: t.size }); } catch (e) {} }
+      for (const t of b.tree || []) if (t.type === 'blob' && /^data\/[^/]+\.json$/.test(t.path) && !/^data\/wpup-/.test(t.path)) files.push({ repo, path: t.path, bytes: t.size }); } catch (e) {} }
   files.sort((a, b) => b.bytes - a.bytes);
   return read ? { checkedAt: new Date().toISOString(), limit: WATCH, repos: read, over: files.filter(f => f.bytes > WATCH), files: files.slice(0, 10) } : null; })();
 if (store) {
