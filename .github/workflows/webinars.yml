@@ -5,18 +5,19 @@ name: MISMO Webinar Feed (Education page)
 # title or its own event description names MISMO (Dec 3, 2026); MBA's "AI in Residential" series is left out
 # because it has its own hand-kept pop-up.
 #
-# How it stays current (CN-293, Dec 6, 2026): one short check every 30 minutes. Each run reads the MBA listing once
+# How it stays current (CN-293, Dec 6, 2026): one short check every 10 minutes (CN-335; every 30 before). Each run reads the MBA listing once
 # (and each upcoming event page, with pauses between requests, to keep the load on mba.org light), saves only when the
 # webinar list changed (not when only the "updated" time changed), and finishes in a few minutes: no waiting, no
 # sleeping and no starting itself again (the old 2-hour watch held a GitHub job slot all day). If GitHub skips a timed
 # run, the Schedule Keeper (GitMISMO/mismo-connections, tools/schedule-keeper.mjs) starts it with the Run button below.
 # Saves go through the site's one save queue, _internal/save-to-main.sh (CN-296). A save with GitHub's own key starts
 # no other job, so Publish the Site lists this job under its workflow_run. A webinar published on MBA.org reaches the
-# Education page within about 30 minutes.
+# Education page within about 10 minutes.
 
 on:
   schedule:
-    - cron: '23,53 * * * *'   # every 30 minutes
+  # Every 10 minutes, day and night (Jonna, Dec 6, 2026, CN-335: "335 yes"; MyMISMO shows website changes as soon as they're made).
+    - cron: '7-59/10 * * * *'   # every 10 minutes
   workflow_dispatch:           # Run button (by hand, and for the Schedule Keeper)
 
 permissions:

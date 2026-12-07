@@ -10,7 +10,7 @@ name: Summit Sponsor Feed (Summit pages)
 # sleeping or starting itself again (the old 2-hour watch held a GitHub job slot all day).
 #   - Each Sponsorship Portal save starts it straight away (repository_dispatch sponsor-data-changed, sent with
 #     WEBSITE_DISPATCH_TOKEN, CN-126/CN-022), so an approved sponsor still shows within about a minute.
-#   - Timer as the backstop: every 30 minutes on weekdays from about 7 AM to 7 PM Eastern, every 3 hours otherwise.
+#   - Timer as the backstop: every 10 minutes, day and night (CN-335, Dec 6, 2026).
 #   - If GitHub skips a timed run, the Schedule Keeper (GitMISMO/mismo-connections, tools/schedule-keeper.mjs) starts
 #     it with the Run button (workflow_dispatch).
 # The concurrency group runs one build at a time and keeps the newest waiting run (which reads the newest Portal data),
@@ -19,9 +19,8 @@ name: Summit Sponsor Feed (Summit pages)
 
 on:
   schedule:
-    - cron: '7,37 11-23 * * 1-5'   # weekdays, every 30 minutes, about 7 AM to 7 PM Eastern
-    - cron: '7 2,5,8 * * 2-6'      # weekday nights, every 3 hours (UTC Tue-Sat early morning = Mon-Fri evening ET)
-    - cron: '7 */3 * * 0,6'        # weekends, every 3 hours
+  # Every 10 minutes, day and night (Jonna, Dec 6, 2026, CN-335: "335 yes"; MyMISMO shows website changes as soon as they're made).
+    - cron: '5-59/10 * * * *'   # every 10 minutes
   workflow_dispatch:                # Run button (by hand, and for the Schedule Keeper)
   repository_dispatch:
     types: [sponsor-data-changed]   # sent by the Sponsorship Portal when it saves sponsor data or a logo

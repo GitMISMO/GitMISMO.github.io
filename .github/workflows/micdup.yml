@@ -3,17 +3,18 @@ name: Publish Mic'd Up Episodes
 # Keeps podcast/micdup.json current from the MISMO YouTube channel. The website home page reads that file,
 # so a new Mic'd Up episode appears there without anyone editing the page.
 #
-# How it stays current (CN-293, Dec 6, 2026): one short check every 30 minutes. Each run reads the channel's public
+# How it stays current (CN-293, Dec 6, 2026): one short check every 10 minutes (CN-335; every 30 before). Each run reads the channel's public
 # feed once, saves only when the episode list changed, and finishes in a minute or two: no waiting, no sleeping and no
 # starting itself again (the old 2-hour watch held a GitHub job slot all day). If GitHub skips a timed run, the
 # Schedule Keeper (GitMISMO/mismo-connections, tools/schedule-keeper.mjs) starts it with the Run button below.
 # Saves go through the site's one save queue, _internal/save-to-main.sh (CN-296), so they never collide with
 # another job's save. A save with GitHub's own key starts no other job, so Publish the Site lists this job under
-# its workflow_run. A new episode reaches the home page within about 30 minutes of YouTube listing it.
+# its workflow_run. A new episode reaches the home page within about 10 minutes of YouTube listing it.
 
 on:
   schedule:
-    - cron: '11,41 * * * *'   # every 30 minutes
+  # Every 10 minutes, day and night (Jonna, Dec 6, 2026, CN-335: "335 yes"; MyMISMO shows website changes as soon as they're made).
+    - cron: '9-59/10 * * * *'   # every 10 minutes
   workflow_dispatch:           # Run button (by hand, and for the Schedule Keeper)
 
 permissions:
