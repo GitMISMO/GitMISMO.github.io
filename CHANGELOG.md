@@ -6,6 +6,7 @@ keep their own changelogs.
 
 ## Dec 6, 2026
 
+- **The website's feeds run every 10 minutes, day and night** (CN-335, approved by Jonna Dec 6; README brought up to date under CN-345): Mic'd Up episodes, MISMO webinars, the Summit agenda and the Summit sponsor feed (still straight away on each Sponsorship Portal save as well).
 - **Connected Systems may save its own error report** (CN-298, approved by Jonna Dec 6): its relay key `connected-systems` may now write one file, `data/health-report.json` in connected-systems-data, so its page errors reach the Failure Watcher. It still reads `data/` as before, and a save to any other path is refused.
 - **The website's feeds are short jobs now** (CN-293, approved by Jonna Dec 6): Mic'd Up episodes and MISMO webinars are checked every 30 minutes, and the Summit sponsor feed every 30 minutes on weekday working hours and every 3 hours otherwise, plus straight away on each Sponsorship Portal save, as before. Each run takes a minute or two instead of holding a GitHub job slot for 2 hours, so Change Notices and fixes no longer queue behind them.
 - **One queue for saves to the site** (CN-296): every job that saves here uses `_internal/save-to-main.sh`, which retries on top of the newest version instead of colliding, so no save is lost.

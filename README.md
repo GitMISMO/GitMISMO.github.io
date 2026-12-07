@@ -145,10 +145,10 @@ any run GitHub skips.
 
 | Job | File | How often |
 |---|---|---|
-| Publish Mic'd Up Episodes (`micdup.yml`) | `podcast/micdup.json` | Every 30 minutes |
-| MISMO Webinar Feed (`webinars.yml`) | `webinars/webinars.json` | Every 30 minutes |
-| Summit Sponsor Feed (`sponsors.yml`) | `sponsors/*-2027.json`, `prospectus-app.json`, `logos/` | Straight away on each Sponsorship Portal save (`repository_dispatch` sponsor-data-changed); otherwise every 30 minutes on weekdays about 7 AM to 7 PM Eastern and every 3 hours at other times |
-| Summit Agenda Feed (`summit-agenda.yml`) | `summit-agenda/agenda.json`, `photos/` | Every 30 minutes on weekdays, once on weekend mornings |
+| Publish Mic'd Up Episodes (`micdup.yml`) | `podcast/micdup.json` | Every 10 minutes, day and night (CN-335, Dec 6, 2026) |
+| MISMO Webinar Feed (`webinars.yml`) | `webinars/webinars.json` | Every 10 minutes, day and night (CN-335, Dec 6, 2026) |
+| Summit Sponsor Feed (`sponsors.yml`) | `sponsors/*-2027.json`, `prospectus-app.json`, `logos/` | Straight away on each Sponsorship Portal save (`repository_dispatch` sponsor-data-changed); otherwise every 10 minutes, day and night (CN-335) |
+| Summit Agenda Feed (`summit-agenda.yml`) | `summit-agenda/agenda.json`, `photos/` | Every 10 minutes, day and night (CN-335, Dec 6, 2026) |
 | Summit Agenda PDF (`summit-agenda-pdf.yml`) | `summit-agenda/agenda.pdf` | After each agenda feed run, and three times on weekdays |
 
 **Keys (CN-292).** Jobs that only touch this repository use GitHub's own key (`GITHUB_TOKEN`). The sponsor and agenda
