@@ -2013,7 +2013,7 @@ p,.sub,.lede{text-wrap:pretty}
 .rv-src-f:hover{background:var(--surface-2)}
 .rv-src-f input{flex:none}
 .rv-src-n{display:flex;flex-direction:column;min-width:0;flex:1}
-.rv-src-n b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rv-src-n b{font-size:13px;white-space:normal;overflow-wrap:anywhere;line-height:1.3}   /* Dec 7 (Erin): the whole file name shows, wrapped, so the right file can be picked */
 .rv-src-n em{font-style:normal;font-size:11.5px;color:var(--muted)}
 .rv-src-s{font-size:11.5px;color:var(--muted);flex:none}
 .rv-src-or{font-size:12px;margin:8px 0 2px;text-align:center}
@@ -2163,6 +2163,7 @@ p,.sub,.lede{text-wrap:pretty}
 .fv-mem{margin:8px 0 0;border:1px solid var(--border);border-radius:6px;padding:6px 10px}
 .fv-mem summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ink-2)}
 .ss-dragnote{margin-left:8px;font:500 12px var(--display);color:var(--ink-3)}
+.ed-files>b{display:block;margin-bottom:6px}
 .ed-files{margin:0 0 10px;padding:8px 12px;border:1px solid var(--border);border-radius:6px;background:var(--surface-2);font-size:13px}.ed-files ul{margin:4px 0 0 18px;padding:0}
 /* Dec 2, 2026: the next step stands out when it's yours */
 .actbar.fv-mine{background:var(--accent-soft) !important;border:1px solid var(--accent) !important;border-left:6px solid var(--accent) !important;padding:16px 18px;box-shadow:0 2px 10px rgba(13,49,76,.10)}
@@ -2266,7 +2267,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-12-07T14:47:00Z',fp:'08313def'};
+window.__mmsBuild={at:'2026-12-07T16:48:11Z',fp:'467a4a46'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -11239,23 +11240,40 @@ function edEditorName(){ const E=edEditors(); return E.length?firstName(E[0].nam
 function edLink(t){ return 'https://resources.mismo.org/mms/#wr='+encodeURIComponent(t.id); }
 
 /* the facilitator sends it */
+/* Dec 7 (Erin, WR2023_32): the facilitator ticks the files Erin reviews, as for the comment and final files. The Files
+   tab also holds the Call for Participation and other documents that aren't the work product. A second round starts
+   with the last round's files ticked. Kept on t.ed.files; Erin's email lists them and the Files tab marks them. */
+function edFileList(t){ return (typeof ssFor==='function'?((ssFor(t)||{}).files||[]):[]).filter(f=>f&&f.p&&!f.gone).slice().sort((a,b)=>String(b.u||'').localeCompare(String(a.u||''))).slice(0,60); }
 async function edSend(t0){ const t=S.tickets[t0.id]||t0, nm=edEditorName(), again=t.stage==='aireview';
-  const files=(typeof ssFor==='function'?((ssFor(t)||{}).files||[]):[]).filter(f=>f&&!f.gone).slice().sort((a,b)=>String(b.u||'').localeCompare(String(a.u||''))).slice(0,8);
+  const L=edFileList(t), was=new Set(((t.ed&&t.ed.files)||[]).map(f=>f.p));
+  const pick=L.length?'<div class="ed-files"><b>Tick the work product files '+esc(nm)+' reviews</b><div class="rv-src-l">'+L.map((f,i)=>'<label class="rv-src-f"><input type="checkbox" name="edf_'+i+'"'+(was.has(f.p)?' checked':'')+'><span class="ss-i ss-'+ssKind(f.n)+'">'+ssIc(ssKind(f.n))+'</span><span class="rv-src-n"><b>'+esc(f.n)+'</b><em>'+esc([f.u?fmtS(String(f.u).slice(0,10)):'',f.sz||''].filter(Boolean).join(' · '))+'</em></span></label>').join('')+'</div></div>'
+    :'<p class="banner warn" style="margin:0 0 8px">There are no files on the Files tab yet. Add them there first so '+esc(nm)+' can review them.</p>';
   const v=await modal({title:(again?'Send Back to ':'Send to ')+nm+' for Editor Review',text:esc(t.wr+' '+t.name),ok:'Send to '+nm,
-    body:'<p style="margin:0 0 8px;font-size:13.5px">'+esc(nm)+' reviews the work product files on the Files tab for editing and readiness, then sends it back to you with anything to change. Make sure the latest files are on the Files tab first.</p>'+
-      (files.length?'<div class="ed-files"><b>On the Files tab now</b><ul>'+files.map(f=>'<li>'+esc(f.n)+'</li>').join('')+'</ul></div>':'<p class="banner warn" style="margin:0 0 8px">There are no files on the Files tab yet. Add them there first so '+esc(nm)+' can review them.</p>')+
-      fld('Note for '+nm,ta('note','',again?'What you changed (optional)':'Anything '+nm+' should know (optional)'),'Goes to '+esc(nm)+' with the request.')});
-  if(!v) return; const now=new Date().toISOString(), by=(S.me&&S.me.name)||'';
-  const ed={status:'with-erin',round:((t.ed&&t.ed.round)||0)+1,sentAt:now,sentBy:by,note:(v.note||'').trim()};
+    body:'<p style="margin:0 0 8px;font-size:13.5px">'+esc(nm)+' reviews the files you tick for editing and readiness, then sends it back to you with anything to change. Add the latest files on the Files tab first.</p>'+pick+
+      fld('Note for '+nm,ta('note','',again?'What you changed (optional)':'Anything '+nm+' should know (optional)'),'Goes to '+esc(nm)+' with the request.'),
+    validate:x=>L.length&&!L.some((f,i)=>x['edf_'+i]===true)?'Tick the files '+nm+' reviews':''});
+  if(!v) return; const sel=L.filter((f,i)=>v['edf_'+i]===true).map(f=>({n:f.n,p:f.p})); if(L.length&&!sel.length) return toast('Tick the files '+nm+' reviews');
+  const now=new Date().toISOString(), by=(S.me&&S.me.name)||'';
+  const ed={status:'with-erin',round:((t.ed&&t.ed.round)||0)+1,sentAt:now,sentBy:by,note:(v.note||'').trim(),files:sel};
+  const fl=sel.length?': '+sel.map(f=>f.n).join(', '):'';
   let nt;
-  if(again){ nt=await setSub(t,'',(ed.round>1?'Sent back to ':'Sent to ')+nm+' for editor review',{ed},ed.note); }
-  else { const x=clone(t); x.ed=ed; nt=await move(x,'aireview',{text:'Sent to '+nm+' for editor and readiness review',note:ed.note}); }
+  if(again){ nt=await setSub(t,'',(ed.round>1?'Sent back to ':'Sent to ')+nm+' for editor review'+fl,{ed},ed.note); }
+  else { const x=clone(t); x.ed=ed; nt=await move(x,'aireview',{text:'Sent to '+nm+' for editor and readiness review'+fl,note:ed.note}); }
   if(!nt) return;
   const to=edEditors().map(p=>emailOf(p.name)).filter(Boolean);
   if(to.length&&!edEditors().some(p=>sameName(p.name,by))) queueMail({to,subject:t.wr+' '+t.name+': ready for editor review',
-    body:by+' sent '+t.name+' ('+t.wr+(t.workgroup?', '+t.workgroup:'')+') for the editor and readiness review'+(ed.round>1?' again (round '+ed.round+')':'')+'.'+(ed.note?'\n\nTheir note: '+ed.note:'')+'\n\nThe files are on the Files tab. When you’re done, press Ready for IM or Updates Needed on the work request:\n'+edLink(t),
+    body:by+' sent '+t.name+' ('+t.wr+(t.workgroup?', '+t.workgroup:'')+') for the editor and readiness review'+(ed.round>1?' again (round '+ed.round+')':'')+'.'+(ed.note?'\n\nTheir note: '+ed.note:'')+
+      (sel.length?'\n\nThe files to review (on the Files tab, marked For Review):\n'+sel.map(f=>'- '+f.n).join('\n'):'\n\nThe files are on the Files tab.')+'\n\nWhen you’re done, press Ready for IM or Updates Needed on the work request:\n'+edLink(t),
     ticket:t.id,kind:'stage',key:t.id+'-ed-'+ed.round});
   toast('Sent to '+nm+'. You’ll get an email when '+nm+' sends it back.'); }
+/* the Files tab marks the files sent for editor review while it's there */
+const _ssTabHtmlED=ssTabHtml;
+ssTabHtml=function(t){ const h=_ssTabHtmlED(t), E=t&&t.ed, D=typeof ssFor==='function'?ssFor(t):null;
+  if(!E||t.stage!=='aireview'||!(E.files||[]).length||!D) return h;
+  const on=new Set(E.files.map(f=>f.p)), byHref={}; (D.files||[]).forEach(f=>{ if(on.has(f.p)) byHref[ssUrl(f)]=1; });
+  const host=document.createElement('div'); host.innerHTML=h;
+  host.querySelectorAll('a.ss-f').forEach(a=>{ if(!byHref[a.getAttribute('href')]||a.querySelector('.ss-edr')) return; const x=document.createElement('span'); x.className='chip ss-tag ss-edr'; x.textContent='For Review'; const g=a.querySelector('.ss-go'); g?a.insertBefore(x,g):a.appendChild(x); });
+  return host.innerHTML; };
 
 /* Erin sends it back */
 async function edBack(t0,result){ const t=S.tickets[t0.id]||t0; if(!edIsEditor()) return; const up=result==='updates';
@@ -11366,20 +11384,35 @@ imPush=async function(rep){ const q=S.imq&&S.imq[rep], t=q&&S.tickets[q.ticket];
    Facilitators were opening the facilitator guide in Teams to copy the IPR language into their files. Now Your Steps
    (and the Final Files section) has Copy the Language: it shows the language this work request needs at this stage,
    the IPR/Comment Period language before comment, the designated license's language after it (one block per license
-   when the parts have different ones), with a Copy button that keeps the paragraphs when pasted into Word or Excel.
+   when the parts have different ones), with a Copy button that keeps the paragraphs and the links when pasted into Word or Excel.
    The text is the same boilerplate the MMS checks the files against (RV_BOILER), with this year's copyright. */
 function iprKeys(t,when){ if(when==='comment') return ['comment'];
   return typeof crBoilers==='function'?crBoilers(t):[]; }
 function iprParas(k){ const yr=String(new Date().getFullYear()); return ((typeof RV_BOILER!=='undefined'&&RV_BOILER[k])||[]).map(p=>String(p).replace(/^©\d{4}/,'©'+yr)); }
-async function iprCopyText(paras){ const txt=paras.join('\n'), html='<html><body>'+paras.map(p=>'<p>'+esc(p)+'</p>').join('')+'</body></html>';
+/* Dec 7 (Erin): the copied language keeps its links, as in How To - MISMO Work Product Boilerplate Language and Guidance.
+   That guide's links point to the old mismo.org pages, which now say Page Not Found, so each phrase links where the
+   current site keeps it: the 2018 IPR Policy (the End-User and Distributor Licenses, their required legal notices and
+   disclaimers are its Appendix A), the IPR Disclosure Form and the Member Directory, as the Policies and Procedures page
+   links them. "MISMO Product User" has no page on the current site, so it stays plain text. */
+const IPR_URL={policy:'https://higherlogicdownload.s3.amazonaws.com/MISMO/b0af7660-1193-44cf-ad90-4073559f7527/UploadedImages/mismo-ipr-policy-2018__1_.pdf',
+  disclosure:'https://higherlogicdownload.s3.amazonaws.com/MISMO/b0af7660-1193-44cf-ad90-4073559f7527/UploadedImages/mismo-ipr-disclosure-form.pdf',
+  members:'https://www.mismo.org/membership/member-directory',site:'https://www.mismo.org/'};
+const IPR_LINKS=[[/MISMO[’']s 2018 Intellectual Property Rights(?: \(IPR\))? Policy/,'policy'],[/(?:MISMO[’']s )?IPR Disclosure Form/,'disclosure'],
+  [/MISMO Product (?:Distributor|End-User) License(?: Disclaimer)?/,'policy'],[/(?:Distributor|End-User License) Required Legal Notices/,'policy'],
+  [/Member Directory/,'members'],[/info@mismo\.org/,'mailto:info@mismo.org'],[/(?<![@\w.\/])mismo\.org\b(?!\/)/,'site']];
+function iprHtml(p,a){ const re=new RegExp(IPR_LINKS.map(([r])=>'('+r.source+')').join('|'),'g'); let out='', i=0, m;
+  while((m=re.exec(p))){ const k=IPR_LINKS[m.slice(1).findIndex(x=>x!==undefined)][1], href=IPR_URL[k]||k;
+    out+=esc(p.slice(i,m.index))+'<a href="'+esc(href)+'"'+(a||'')+'>'+esc(m[0])+'</a>'; i=m.index+m[0].length; }
+  return out+esc(p.slice(i)); }
+async function iprCopyText(paras){ const txt=paras.join('\n'), html='<html><body>'+paras.map(p=>'<p>'+iprHtml(p)+'</p>').join('')+'</body></html>';
   try{ if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){ await navigator.clipboard.write([new ClipboardItem({'text/plain':new Blob([txt],{type:'text/plain'}),'text/html':new Blob([html],{type:'text/html'})})]); return true; } }catch(e){}
   try{ await navigator.clipboard.writeText(txt); return true; }catch(e){}
   return false; }
 function iprShow(t,when){ const K=iprKeys(t,when);
   if(!K.length){ modal({title:'Copy the License Language',text:esc(t.wr+' '+t.name),ok:'Done',body:'<p style="margin:0">The license isn’t designated yet, so the MMS doesn’t know which language this needs. Once License Designation is done, the language shows here.</p>'}); return; }
-  const blocks=K.map((k,i)=>{ const P=iprParas(k); return '<div class="ipr-b"><div class="ipr-h"><b>'+esc(RV_BP_LABEL[k]||k)+(k==='comment'?'':' License')+'</b><button type="button" class="btn sm pri" data-iprgo="'+i+'">Copy</button></div><div class="ipr-t" data-iprt="'+i+'">'+P.map(p=>'<p>'+esc(p)+'</p>').join('')+'</div></div>'; }).join('');
+  const blocks=K.map((k,i)=>{ const P=iprParas(k); return '<div class="ipr-b"><div class="ipr-h"><b>'+esc(RV_BP_LABEL[k]||k)+(k==='comment'?'':' License')+'</b><button type="button" class="btn sm pri" data-iprgo="'+i+'">Copy</button></div><div class="ipr-t" data-iprt="'+i+'">'+P.map(p=>'<p>'+iprHtml(p,' target="_blank" rel="noopener"')+'</p>').join('')+'</div></div>'; }).join('');
   const how=when==='comment'?'Put this in your work product files for the comment period.':'Put this in your work product files in place of the Comment Period language.'+(K.length>1?' Each part uses the language for its own license.':'');
-  modal({title:'Copy the License Language',text:esc(t.wr+' '+t.name),ok:'Done',body:'<p style="margin:0 0 10px;font-size:13.5px">'+how+' Copy keeps the paragraphs when you paste into Word or Excel.</p>'+blocks});
+  modal({title:'Copy the License Language',text:esc(t.wr+' '+t.name),ok:'Done',body:'<p style="margin:0 0 10px;font-size:13.5px">'+how+' Copy keeps the paragraphs and the links when you paste into Word or Excel.</p>'+blocks});
   setTimeout(()=>{ document.querySelectorAll('#modal-root [data-iprgo]').forEach(b=>b.onclick=async e=>{ e.preventDefault(); const ok=await iprCopyText(iprParas(K[+b.dataset.iprgo])); if(ok){ b.textContent='Copied ✓'; setTimeout(()=>{ b.textContent='Copy'; },2500); } else { const box=document.querySelector('#modal-root [data-iprt="'+b.dataset.iprgo+'"]'); if(box){ const r=document.createRange(); r.selectNodeContents(box); const s=getSelection(); s.removeAllRanges(); s.addRange(r); } toast('Press Ctrl+C to copy the selected text'); } }); },0); }
 function iprBtn(t,when,cls){ return '<button type="button" class="btn sm'+(cls?' '+cls:'')+'" data-iprcopy="'+esc(t.id)+'|'+when+'">Copy the Language</button>'; }
 document.addEventListener('click',e=>{ const b=e.target&&e.target.closest&&e.target.closest('[data-iprcopy]'); if(!b) return; e.preventDefault(); const [id,when]=b.dataset.iprcopy.split('|'); const t=S.tickets[id]; if(t) iprShow(t,when); });
