@@ -9857,7 +9857,7 @@ async function hRobotRun(){ if(Date.now()-robotRunAt<30*60000) return; robotRunA
     S.robotRun={okAt:okI<0?'':runs[okI].updated_at,failAt:streak.length?streak[0].updated_at:'',failSince:streak.length?streak[streak.length-1].updated_at:''}; }catch(e){} }
 const _hGhRun0=hGhRun; hGhRun=async function(){ await Promise.all([_hGhRun0(),hRobotRun()]); };
 function hFiles(){ const hr=window.__hqRelay, by={};
-  const add=(n,b)=>{ if(!n||!(b>=0)) return; if(!by[n]||by[n].b<b) by[n]={n,b,p:Math.round(b/H_WATCH*100)}; };
+  const add=(n,b)=>{ if(!n||!(b>=0)||/^wpup-/.test(n)) return; /* wpup-* are short-lived upload pieces the MMS Robot deletes within minutes; not data files that can fill */ if(!by[n]||by[n].b<b) by[n]={n,b,p:Math.round(b/H_WATCH*100)}; };
   if(hr) Object.values(hr.files||{}).filter(f=>f.loaded&&f.server).forEach(f=>add(f.name,JSON.stringify(f.server,null,2).length));
   ((S.storeScan&&S.storeScan.files)||[]).concat((S.storeScan&&S.storeScan.over)||[]).forEach(f=>add((f.repo&&f.repo!=='mms-data'?f.repo+' ':'')+String(f.path||'').replace(/^data\/|\.json$/g,''),Number(f.bytes)));
   return Object.values(by).sort((a,b)=>b.b-a.b); }
