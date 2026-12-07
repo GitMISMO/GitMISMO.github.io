@@ -1550,7 +1550,7 @@ __DEFS__
     var done = IT.filter(function(it){ return isDone(it); }).sort(function(a, b){ return String(b.doneOn || '').localeCompare(String(a.doneOn || '')); });
     var H = (RRL || []).slice(), withIT = H.filter(rrOpen), sent = H.filter(function(x){ return !x.notSent; }).reverse();
     var figs = el('div', 'cs2-figs');
-    [[withIT.length, 'With MBA IT Now', withIT.length > 0], [open.length, nextRR() ? 'Going in Request ' + nextRR() : 'Waiting for the Next Request', open.length > 0], [held.length, 'On Hold'], [sent.length, 'Requests Sent'], [done.length, 'Asks Done']].forEach(function(x, i){
+    [[withIT.length, 'With MBA IT Now', withIT.length > 0], [open.length, open.length && nextRR() ? 'Going in Request ' + nextRR() : 'Waiting for the Next Request', open.length > 0], [held.length, 'On Hold'], [sent.length, 'Requests Sent'], [done.length, 'Asks Done']].forEach(function(x, i){
       var d = el('div', 'cs2-fig' + (i === 0 ? ' big' : '') + (x[2] ? ' you' : '')); d.appendChild(el('b', null, RRL || i > 0 && i < 3 || i === 4 ? String(x[0]) : '…')); d.appendChild(el('span', null, x[1])); figs.appendChild(d); });
     v.appendChild(figs);
     var row = function(it, tag){ var r = el('button', 'wd-row'); r.type = 'button'; var tx = el('div', 'tx'); tx.appendChild(el('b', null, it.t));
@@ -1570,9 +1570,9 @@ __DEFS__
       if (inIt.length) { var li = el('div', 'wd-list'); li.appendChild(el('small', 'rl-in', 'In ' + rrName(x) + ':')); inIt.forEach(function(it){ li.appendChild(row(it, rrName(x))); }); c1.appendChild(li); }
       if (x.file) { var dw = el('div', 'rl-dl'), db = el('button', 'cs2-btn pri', 'Download ' + rrName(x) + '’s Word Document'); db.type = 'button';
         db.addEventListener('click', function(){ rrDownload(x, db); }); var vb = el('button', 'cs2-btn', 'View It'); vb.type = 'button'; vb.addEventListener('click', function(){ rrView(x); });
-        dw.appendChild(vb); dw.appendChild(db); dw.appendChild(el('small', null, 'Send it to MBA IT (Marlon).')); c1.appendChild(dw); } });
+        dw.appendChild(vb); dw.appendChild(db); dw.appendChild(el('small', null, x.date ? 'Sent to MBA IT (Marlon).' : 'Send it to MBA IT (Marlon).')); c1.appendChild(dw); } });
     two.appendChild(c1);
-    var c2 = el('section', 'cs2-card'); c2.id = 'rl-next'; var h2 = el('div', 'cs2-ch'); h2.appendChild(el('h2', null, nextRR() ? 'Going in Request ' + nextRR() : 'Waiting for the Next Request')); h2.appendChild(el('em', null, String(open.length))); c2.appendChild(h2);
+    var c2 = el('section', 'cs2-card'); c2.id = 'rl-next'; var h2 = el('div', 'cs2-ch'); h2.appendChild(el('h2', null, open.length && nextRR() ? 'Going in Request ' + nextRR() : 'Waiting for the Next Request')); h2.appendChild(el('em', null, String(open.length))); c2.appendChild(h2);
     if (!open.length) c2.appendChild(el('p', 'cs2-calm', 'Nothing new is waiting to go to MBA IT.'));
     else { var l2 = el('div', 'wd-list'); open.forEach(function(it){ l2.appendChild(row(it, 'Next Request')); }); c2.appendChild(l2);
       c2.appendChild(el('p', 'rl-how', withIT.length ? 'Made for you automatically: within half an hour of MBA IT deploying ' + rrName(withIT[0]) + ', ' + (nextRR() ? 'Request ' + nextRR() : 'the next request') + ' and its Word document appear under With MBA IT Now, ready to download and send. Needs You tells you too.'

@@ -1,5 +1,6 @@
 # Connected Systems: Changes
 
+- **Dec 7, 2026** — Relay and AWS: with nothing waiting, the card says Waiting for the Next Request instead of naming a request number that doesn't exist yet.
 - **Dec 7, 2026** — Relay and AWS: an ask that went in a request is listed under that request while MBA IT has it, and is done once the request is deployed. It no longer shows under the next request number.
 - **Dec 7, 2026** — Relay and AWS: a download button that worked on a second try goes back to its own name instead of still saying it didn't download.
 - **Dec 6, 2026** — Help: Whose GitHub account do the automatic jobs use? (the MISMO Systems GitHub App, with its own allowance, so Jonna’s account is left to the flows and page relays).
