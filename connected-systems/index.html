@@ -790,7 +790,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
       <h2>Perry’s and Vanessa’s Claudes</h2>
       <p>Their own chats for their own systems. They read the same list of notices: Perry through a GitHub issue for each notice, Vanessa when she starts a session.</p>
       <h2 id="who-sw">Safety Worker</h2>
-      <p>Every night at 2:41 AM (Denver) it gives each of Jonna’s systems up to two of its open To Rock Solid items as Change Notices. Each system makes the change, checks it and goes live through its own steps, and once the notice says Done the Safety Worker ticks the item off on To Rock Solid. A system gets new items only when nothing it was given is still open. It takes Security items first, then the safety nets, then the rest, so on Safety and each system’s page those items say Safety Worker.</p>
+      <p>Every Friday and Saturday night at 2:41 AM (Denver) it gives each of Jonna’s systems up to two of its open To Rock Solid items as Change Notices (Jonna, Dec 6, 2026, to keep Claude’s cost inside the Team plan’s monthly API credit); every other night it only ticks off what the systems finished. Each system makes the change, checks it and goes live through its own steps, and once the notice says Done the Safety Worker ticks the item off on To Rock Solid. A system gets new items only when nothing it was given is still open. It takes Security items first, then the safety nets, then the rest, so on Safety and each system’s page those items say Safety Worker.</p>
       <p>MISMO Money is covered too: its items are done by pull request and go live only when its check passes. The Safety Worker never touches the website, and never items for Jonna, Perry or MBA IT; those stay with them. The Morning Summary says what it finished and what it started. On Safety, an item it has started shows as In Progress (Safety Worker, CN-…), in What Needs Doing and on the Readiness Scorecard.</p>
     </div>
   </section>
@@ -811,7 +811,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
       <details class="hp-q"><summary>What needs me right now?</summary><p>At a Glance › <b>Needs You</b>. Each item says what it is and opens where you act on it. You also get an email only when something needs your approval; everything else is in your Morning Summary.</p></details>
       <details class="hp-q"><summary>Why is a system’s light amber or red?</summary><p><b>Red:</b> a failed job that needs you, or a red problem on the system’s own health check. <b>Amber:</b> a job failed in the last 24 hours and isn’t fixed yet, or the health check found something worth a look. Connected Systems itself also turns amber (red over 90%) when the map file it reads is over 70% of the 1 MB the save relay can carry, so it is seen long before it stops loading. Select a light to open that system’s page and see the reason.</p></details>
       <details class="hp-q"><summary>What does To Rock Solid mean?</summary><p><b>Rock Solid</b> is the standard every MISMO system is working toward: dependable and safe enough to run like an off-the-shelf product, without depending on one person. That means secure sign-in with roles, automatic checks before anything goes live, a how-it-works guide, a copy kept outside GitHub, keys renewed on time and someone who can step in. <b>To Rock Solid</b> is each system’s list of what it still needs to get there; when a system’s list is empty, it is rock solid. The lists are on Safety, under What Needs Doing, and on each system’s page.</p></details>
-      <details class="hp-q"><summary>Who does the work on the To Rock Solid and safety items?</summary><p>The <b>Safety Worker</b> does the items Claude can do, every night, security first, in your systems (MISMO Money included). Items that are yours, Perry’s or MBA IT’s are listed under each of you on Safety’s What Needs Doing.</p></details>
+      <details class="hp-q"><summary>Who does the work on the To Rock Solid and safety items?</summary><p>The <b>Safety Worker</b> does the items Claude can do, on Friday and Saturday nights, security first, in your systems (MISMO Money included). Items that are yours, Perry’s or MBA IT’s are listed under each of you on Safety’s What Needs Doing.</p></details>
       <details class="hp-q"><summary>How current is this page?</summary><p>It picks up changes from Team HQ within a few minutes of them happening, and an open page checks for a new copy every 15 minutes (and when you come back to its tab). The date in the menu shows how current it is.</p></details>
       <details class="hp-q"><summary>How do the systems keep their descriptions accurate?</summary><p>Every Sunday night the <b>Map Check</b> has each system compare its own text here (What It Does, Where, Owner and Who Can Step In, its hand-offs) with how it works today and correct anything out of date. Your Morning Summary says what changed.</p></details>
       <details class="hp-q"><summary>Can I change anything here?</summary><p>No. Connected Systems is view-only. The map is kept in Team HQ, where Jonna and Vanessa can edit it (Edit in Team HQ, top right). The one thing the page saves on its own is a note of any error on your screen, for the Failure Watcher (see Page Errors below); you never see it.</p></details>
@@ -874,7 +874,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
 <script>
 (function(){
   'use strict';
-  var BUILD = '20261206-1617';
+  var BUILD = '20261206-1850';
   var RELAY = 'https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws';
   var KEY = 'connected-systems', FILE = '/file/data/systemsmap.json';
   /* Storage watch (CN-271, Dec 6, 2026): the size of each file read from connected-systems-data. One over 70% of the save
@@ -1276,7 +1276,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
   function acts(b, L){ var w = el('div', 'xr-acts'); L.forEach(function(a){ if (!a) return; var x = el(a.href ? 'a' : 'button', 'cs2-btn' + (a.pri ? ' pri' : ''), a.t); if (a.href) { x.href = a.href; x.target = '_blank'; x.rel = 'noopener noreferrer'; } else { x.type = 'button'; x.addEventListener('click', a.go); } w.appendChild(x); }); if (w.children.length) b.appendChild(w); }
   function sysName(id){ var s = sysBy(id); return s ? s.name : ''; }
   function sysActs(id){ return sysBy(id) ? [{ t: 'Open the System Page', go: function(){ show('systems/' + id); } }, { t: 'Show on the Focus Map', go: function(){ SEL = id; show('map/focus'); } }] : []; }
-  /* who does a Claude item: the Safety Worker does them nightly in Jonna's systems, Security first, then the safety nets
+  /* who does a Claude item: the Safety Worker does them on Friday and Saturday nights in Jonna's systems, Security first, then the safety nets
      (Jonna, Dec 5, 2026: "isn't the safety worker doing it"); Perry's systems, the website and the engine room keep their
      own Claude (tools/safety-worker.mjs in GitMISMO/mismo-connections, SKIP_SYS and NEVER) */
   var SW_SKIP = { relay: 1, github: 1, aws: 1, watcher: 1, notices: 1, robots: 1, flows: 1, web: 1 };
