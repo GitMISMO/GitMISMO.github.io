@@ -178,6 +178,7 @@ main{max-width:1360px;margin:0 auto;padding:22px 26px 48px}
 .cs2-find input{all:unset;flex:1;min-width:0;font-size:13.5px;color:var(--ink)}
 .cs2-figs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0 0 14px}
 #tl-figs{grid-template-columns:repeat(4,minmax(0,1fr))}
+#rl-now .rl-in{display:block;margin:8px 0 2px;color:var(--ink-2);font-weight:600}
 #sc-figs{grid-template-columns:repeat(7,minmax(0,1fr))}@media(max-width:1100px){#sc-figs{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .cs2-figs.sm{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .cs2-fig{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:11px 13px;font-variant-numeric:tabular-nums}
@@ -1540,8 +1541,13 @@ __DEFS__
     var ab = el('p', 'rs-def'); ab.innerHTML = 'The <b>save relay</b> is the small service on MBA’s AWS account that every MISMO system uses to sign people in and save. MBA IT runs it, so any change to it, or anything else on AWS, goes to them as one numbered <b>Relay Request</b> at a time, with the Word document they follow and a way to undo it. They deploy on Mondays. Below: the request with MBA IT now, what is waiting to go in the next one, what is on hold, and everything sent so far.';
     hd.appendChild(ab); v.appendChild(hd);
     var rq = lastData && lastData.docs && lastData.docs.requests, IT = ((rq && rq.items) || []).filter(function(it){ return it && it.t; });
-    var open = IT.filter(function(it){ return !it.done && !it.later && !later(it); }), held = IT.filter(function(it){ return !it.done && (it.later || later(it)); });
-    var done = IT.filter(function(it){ return it.done; }).sort(function(a, b){ return String(b.doneOn || '').localeCompare(String(a.doneOn || '')); });
+    /* an ask that went in a request (sentIn) belongs to it: shown with that request while MBA IT has it, done once it's
+       deployed, never under the next request (Jonna, Dec 7, 2026: "why couldn't the things in relay 16 go with 15?") */
+    var RRx = {}; (RRL || []).forEach(function(x){ RRx[String(x.request)] = x; });
+    function sentReq(it){ return it.sentIn != null ? RRx[String(it.sentIn)] || { request: it.sentIn } : null; }
+    function isDone(it){ var r = sentReq(it); return it.done || !!(r && r.deployed); }
+    var open = IT.filter(function(it){ return !isDone(it) && !sentReq(it) && !it.later && !later(it); }), held = IT.filter(function(it){ return !isDone(it) && !sentReq(it) && (it.later || later(it)); });
+    var done = IT.filter(function(it){ return isDone(it); }).sort(function(a, b){ return String(b.doneOn || '').localeCompare(String(a.doneOn || '')); });
     var H = (RRL || []).slice(), withIT = H.filter(rrOpen), sent = H.filter(function(x){ return !x.notSent; }).reverse();
     var figs = el('div', 'cs2-figs');
     [[withIT.length, 'With MBA IT Now', withIT.length > 0], [open.length, nextRR() ? 'Going in Request ' + nextRR() : 'Waiting for the Next Request', open.length > 0], [held.length, 'On Hold'], [sent.length, 'Requests Sent'], [done.length, 'Asks Done']].forEach(function(x, i){
@@ -1560,6 +1566,8 @@ __DEFS__
       tx.appendChild(el('b', null, rrName(x) + (x.title ? ': ' + x.title : ''))); tx.appendChild(el('span', 'cs2-tag you', rrWord(x)));
       tx.appendChild(el('small', null, [x.date ? 'sent ' + x.date : '', x.requestedBy ? 'by ' + x.requestedBy : ''].filter(Boolean).join(' · ')));
       if (x.status) tx.appendChild(el('p', 'rl-st', x.status)); r.appendChild(tx); r.addEventListener('click', function(){ openRelay(x); }); c1.appendChild(r);
+      var inIt = IT.filter(function(it){ return !isDone(it) && String(it.sentIn) === String(x.request); });
+      if (inIt.length) { var li = el('div', 'wd-list'); li.appendChild(el('small', 'rl-in', 'In ' + rrName(x) + ':')); inIt.forEach(function(it){ li.appendChild(row(it, rrName(x))); }); c1.appendChild(li); }
       if (x.file) { var dw = el('div', 'rl-dl'), db = el('button', 'cs2-btn pri', 'Download ' + rrName(x) + '’s Word Document'); db.type = 'button';
         db.addEventListener('click', function(){ rrDownload(x, db); }); var vb = el('button', 'cs2-btn', 'View It'); vb.type = 'button'; vb.addEventListener('click', function(){ rrView(x); });
         dw.appendChild(vb); dw.appendChild(db); dw.appendChild(el('small', null, 'Send it to MBA IT (Marlon).')); c1.appendChild(dw); } });

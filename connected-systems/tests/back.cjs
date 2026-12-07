@@ -414,6 +414,19 @@ function scoreMap() {
       expect(/GitMISMO\/alpha \(CN-971, CN-974\)/.test(rail) && /GitMISMO\/beta \(CN-972\)/.test(rail) && /pull request 14/.test(rail), 'the rail says ' + rail.slice(rail.indexOf('The Repositories'), rail.indexOf('The Repositories') + 300));
       expect(!errs.length, 'page errors: ' + errs.join(' | ')); await page.close();
     });
+    await check('Relay and AWS: an ask that went in a request shows with that request, not under the next one, and is done once it is deployed (Dec 7, 2026)', async () => {
+      const map = busyMap(); map.docs.requests = { items: [
+        { id: 's1', area: 'relay', sys: 'alpha', t: 'A made-up ask sent in request 2', d: 'Made up.', on: '2026-12-01', sentIn: 2 },
+        { id: 's2', area: 'relay', sys: 'alpha', t: 'A made-up ask sent in request 1', d: 'Made up.', on: '2026-11-01', sentIn: 1 },
+        { id: 's3', area: 'relay', sys: 'alpha', t: 'A made-up ask for later', d: 'Made up.', on: '2026-12-02' }] };
+      const rr = [{ id: '1', request: 1, date: 'November 1, 2026', deployed: '2026-11-02', status: 'Deployed by IT, Nov 2, 2026' }, { id: '2', request: 2, date: 'December 5, 2026', deployed: null, status: 'With MBA IT', file: 'IT-Relay-Request-2.docx' }];
+      const { page, errs } = await open(browser, '#relay', { map, rr });
+      await page.waitForTimeout(600);
+      const r = await page.evaluate(() => [/A made-up ask sent in request 2/.test(document.querySelector('#rl-now').textContent), /sent in request/.test(document.querySelector('#rl-next').textContent),
+        /A made-up ask for later/.test(document.querySelector('#rl-next').textContent), /A made-up ask sent in request 1/.test(document.getElementById('v-relay').textContent)]);
+      expect(JSON.stringify(r) === JSON.stringify([true, false, true, true]), 'the page shows ' + JSON.stringify(r));
+      expect(!errs.length, 'page errors: ' + errs.join(' | ')); await page.close();
+    });
     await check('Relay and AWS: its own page, with what is with MBA IT, what waits for the next request, on hold, every request sent and asks done (Dec 6, 2026)', async () => {
       const map = busyMap(); map.docs.requests = { items: [
         { id: 'r1', area: 'relay', sys: 'alpha', t: 'A made-up ask for the next request', d: 'Made up.', on: '2026-12-01' },
