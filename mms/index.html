@@ -2267,7 +2267,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-12-07T21:35:08Z',fp:'08bda8d8'};
+window.__mmsBuild={at:'2026-12-07T22:30:42Z',fp:'260ed512'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -5389,12 +5389,13 @@ function wrHub(P,t){
   const ov=W.over; const lead=document.createElement('div'); lead.className='wh-lead-in psec full';
   top.forEach(el=>lead.appendChild(el));
   if(t.summary) lead.insertAdjacentHTML('beforeend','<p class="wh-sum">'+esc(t.summary)+'</p>');
-  lead.insertAdjacentHTML('beforeend',wrFacts(t));
+  /* Dec 7, 2026 (Jonna): the Overview doesn't repeat what's elsewhere. The facts row (workgroup, dates, target, size) is in
+     the header and on Details; Progress over Time is on Key Dates; Links and Reviews have their own tabs */
   ov.appendChild(lead);
-  ov.insertAdjacentHTML('beforeend',wrTimeline(t));
   (secs.over||[]).forEach(s=>ov.appendChild(s));
   const L=leadersFor(t); if(secs.lead&&(L===null?false:L.length>4)) secs.lead.forEach(s=>{ s.dataset.anchor='lead'; ov.appendChild(s); });
-  ov.insertAdjacentHTML('beforeend',wrLinkChips(t)+wrRecent(t));
+  ov.insertAdjacentHTML('beforeend',wrRecent(t));
+  { const f=wrFacts(t); if(f) W.det.insertAdjacentHTML('beforeend','<div class="psec full fv-facts">'+f+'</div>'); }
   (secs.details||[]).forEach(s=>{ s.classList.add('full'); W.det.appendChild(s); });
   W.dates.insertAdjacentHTML('beforeend',wrTimeline(t)); (secs.dates||[]).forEach(s=>{ s.classList.add('full'); W.dates.appendChild(s); });
   (secs.links||[]).forEach(s=>{ s.classList.add('full'); W.links.appendChild(s); });
@@ -6391,7 +6392,7 @@ renderPanel=function(){ _renderPanel7(); const P=$('#panel'); if(!S.panel||Strin
   const tabs=$('.wh-tabs',pb), hist=$('[data-ptab="hist"]',tabs);
   const b=document.createElement('button'); b.type='button'; b.setAttribute('role','tab'); b.dataset.ptab='rev'; b.setAttribute('aria-selected',S.ptab==='rev'); b.innerHTML=whIc('check')+'<span>Reviews</span>'+(n?'<b>'+n+'</b>':''); tabs.insertBefore(b,hist||null);
   const pane=document.createElement('div'); pane.className='wtab pgrid'; pane.dataset.wtab='rev'; pane.hidden=S.ptab!=='rev'; pane.innerHTML=rvTabHtml(t); const last=[...pb.querySelectorAll('.wtab')].pop(); last.after(pane);
-  const ov=$('[data-wtab="over"]',pb), tl=ov&&$('.wh-tl',ov); const lh=rvLatestHtml(t); if(ov&&lh){ (tl||ov.lastElementChild).insertAdjacentHTML(tl?'afterend':'beforeend',lh); }
+  /* Dec 7, 2026 (Jonna): Reviews has its own tab, so the Overview doesn't repeat it */
   const show=k=>{ S.ptab=k; $$('.wh-tabs [data-ptab]',pb).forEach(x=>x.setAttribute('aria-selected',x.dataset.ptab===k)); $$('.wtab',pb).forEach(w=>w.hidden=w.dataset.wtab!==k); const tb=$('.wh-tabs',pb); if(pb.scrollTop>tb.offsetTop) pb.scrollTop=tb.offsetTop; };
   $$('[data-ptab]',pb).forEach(x=>x.onclick=e=>{ e.preventDefault(); show(x.dataset.ptab); });
   $$('[data-rvrun]',pb).forEach(x=>x.onclick=e=>{ e.preventDefault(); if(S.viewAs) return; rvRun(t,x.dataset.rvrun); });
