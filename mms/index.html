@@ -2267,7 +2267,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-12-07T16:48:11Z',fp:'467a4a46'};
+window.__mmsBuild={at:'2026-12-07T19:46:13Z',fp:'60d5bea4'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -9857,7 +9857,7 @@ async function hRobotRun(){ if(Date.now()-robotRunAt<30*60000) return; robotRunA
     S.robotRun={okAt:okI<0?'':runs[okI].updated_at,failAt:streak.length?streak[0].updated_at:'',failSince:streak.length?streak[streak.length-1].updated_at:''}; }catch(e){} }
 const _hGhRun0=hGhRun; hGhRun=async function(){ await Promise.all([_hGhRun0(),hRobotRun()]); };
 function hFiles(){ const hr=window.__hqRelay, by={};
-  const add=(n,b)=>{ if(!n||!(b>=0)||/^wpup-/.test(n)) return; /* wpup-* are short-lived upload pieces the MMS Robot deletes within minutes; not data files that can fill */ if(!by[n]||by[n].b<b) by[n]={n,b,p:Math.round(b/H_WATCH*100)}; };
+  const add=(n,b)=>{ if(!n||!(b>=0)) return; if(!by[n]||by[n].b<b) by[n]={n,b,p:Math.round(b/H_WATCH*100)}; };
   if(hr) Object.values(hr.files||{}).filter(f=>f.loaded&&f.server).forEach(f=>add(f.name,JSON.stringify(f.server,null,2).length));
   ((S.storeScan&&S.storeScan.files)||[]).concat((S.storeScan&&S.storeScan.over)||[]).forEach(f=>add((f.repo&&f.repo!=='mms-data'?f.repo+' ':'')+String(f.path||'').replace(/^data\/|\.json$/g,''),Number(f.bytes)));
   return Object.values(by).sort((a,b)=>b.b-a.b); }
@@ -10957,12 +10957,14 @@ function imcCan(t){ return !!(t&&S.canWrite&&!S.viewAs&&!t.practice&&t.state==='
 function imcPost(t,files,note,rep){ const resub=imcRound(t)>1, wg=t.workgroup||'', title=(typeof pubTitle==='function'?pubTitle(t):t.name)||t.name;
   const rows=rep&&S.imq&&S.imq[rep.id]?S.imq[rep.id].rows:0;
   const subject=(resub?'IM Resubmission':'IM Submission')+' | '+imcWr(t)+(wg?' | '+wg:'');
-  const body=['Hi! '+(wg?'The '+wg+' has':'We have')+' '+(resub?'made the updates IM asked for on ':'completed their work on ')+imcWr(t)+' '+title+'. We '+(resub?'resubmit':'submit')+' it for IM review.',
+  const body=['Hi! '+(wg?'The '+wg+' has':'We have')+' '+(resub?'made the updates IM asked for on ':'completed their work on ')+imcWr(t)+' '+title+'. Attached please find '+(resub?'the updated submission':'a submission')+' for IM review.',   /* Dec 7 (Erin): not "We submit it for IM review" */
     'Facilitator: '+(t.facilitator||''),
     rep&&rep.docOnly?'Documents only: no Reference Model changes, so IM makes one decision on the submission.':(rows?'Reference Model changes: '+rows+' rows (Reference Model QC run '+fmt(String(rep.at||'').slice(0,10))+').':''),
     files.length?'Attached:\n'+files.map(f=>'- '+f.n).join('\n'):'',
     String(note||'').trim(),
-    'IM reviewers: the submission is also on the IM Review page, https://resources.mismo.org/im-review/'+(rep?'#/review/'+encodeURIComponent(rep.id):''),
+    /* Dec 7 (Erin): the link read as if it opened the files; the files are attached to this post, and the IM Review page
+       (sign-in) is where IM reviewers record their decisions */
+    (files.length?'The files are attached to this post (view attached, above). ':'')+'IM reviewers record their decisions on the IM Review page (sign in with your MISMO Resources account): https://resources.mismo.org/im-review/'+(rep?'#/review/'+encodeURIComponent(rep.id):''),
     'Questions: reply here.'].filter(Boolean).join('\n\n');
   return {subject,body,schedule:{meeting:'TBD',title,workgroup:wg}}; }
 
