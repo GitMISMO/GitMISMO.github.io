@@ -146,7 +146,7 @@ const P = {
   pin:'M9 3h6l-1.2 5.2L17 11.5H7l3.2-3.3z M12 11.5V21', moon:'M12 3a6.4 6.4 0 0 0 9 9 9 9 0 1 1-9-9z',
   sun:'M12 7.9a4.1 4.1 0 1 0 0 8.2a4.1 4.1 0 1 0 0-8.2 M12 2.4v2.3M12 19.3v2.3M4.2 4.2l1.7 1.7M18.1 18.1l1.7 1.7M2.4 12h2.3M19.3 12h2.3M4.2 19.8l1.7-1.7M18.1 5.9l1.7-1.7',
   key:'M8 15a4 4 0 1 0 0 .01 M10.8 12.2L20 3M16 7l3 3',
-  /* Elections HQ, MISMO Media and the Scheduler (Perry, 30 Oct 2026): a ballot box, a megaphone, a calendar with a clock */
+  /* Leadership HQ (Elections HQ until Nov 22, 2026), MISMO Media and the Scheduler (Perry, 30 Oct 2026): a ballot box, a megaphone, a calendar with a clock */
   ballot:'M4 13h16v8H4z M8 13V3.5h8V13 M10 8.2l1.5 1.5 2.8-3', media:'M3.5 10h3.5l8-4.5v13L7 14H3.5z M18.5 9a4 4 0 0 1 0 6 M7 14l1.5 5.5h2.5L10 14.6',
   schedule:'M8 3v3 M16 3v3 M4 9h16 M11.5 20H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4.5 M17 13.5a3.75 3.75 0 1 0 0 7.5a3.75 3.75 0 1 0 0-7.5 M17 15.6v1.6l1.1 .9',
   /* MMS, the MISMO Manufacturing System (Perry, 21 Nov 2026): a factory, since it is where standards are produced */
@@ -167,7 +167,7 @@ const TOOLS = [
   { key:'iif-hq', name:'IIF Planning HQ', c:'#4D7C0F', icon:'iif', sec:'Planning' },
   { key:'member-360', name:'Member 360', c:'#0F7B5C', icon:'member', sec:'Planning' },
   { key:'financials', name:'MISMO Money', c:'#16A34A', icon:'money', sec:'Planning' },
-  { key:'elections-hq', name:'Elections HQ', c:'#0E7490', icon:'ballot', sec:'Planning' },   /* Perry, 30 Oct 2026 (design C: a task on each tile, and its sections) */
+  { key:'elections-hq', name:'Leadership HQ', c:'#0E7490', icon:'ballot', sec:'Planning' },   /* Perry, 30 Oct 2026 (design C: a task on each tile, and its sections); the key stays elections-hq, its access key (CN-385, Dec 8, 2026) */
   { key:'marketing-hq', name:'MISMO Media', c:'#EB6834', icon:'media', sec:'Planning' },   /* formerly Marketing HQ; the key and address keep the old name */
   { key:'scheduler', name:'Scheduler', c:'#2477B8', icon:'schedule', sec:'Planning' },
   { key:'cms', name:'Certification Management System', c:'#BE123C', icon:'cert', sec:'Certification' },
@@ -188,7 +188,7 @@ const ENTRIES = {
   'connected-systems': [['See how the systems connect', 'Connected Systems', 'systems', '/connected-systems/']],   /* CN-026, Nov 24, 2026 */
   'meeting-trackers': [['Track meeting attendance', 'Meeting Trackers', 'tracker', '/meeting-trackers/']],
   'iif-hq': [['IIF Planning HQ', 'IIF Planning HQ', 'iif', '/iif-hq/']],   /* the main page only, named after the tool (Perry, 9 Oct 2026) */
-  'elections-hq': [['Run the elections', 'Elections HQ', 'ballot', '/elections-hq/']],   /* Perry, 30 Oct 2026 */
+  'elections-hq': [['See who leads each group', 'Leadership HQ', 'ballot', '/leadership-hq/'], ['Run the elections', 'Election Year', 'ballot', '/leadership-hq/#overview']],   /* it opens on the Leadership Roster; Run the elections keeps its name so pins of it still work (CN-385, Dec 8, 2026) */
   'marketing-hq': [['Check the schedule', 'MISMO Media', 'media', '/marketing-hq/']],   /* it opens on the Schedule (Perry, 30 Oct 2026) */
   'scheduler': [['Follow up on meeting requests', 'Scheduler', 'schedule', '/scheduler/'], ['Schedule a meeting', 'New Request', 'plus', '/scheduler/#tab=new']],   /* it opens on Follow Up (Perry, 30 Oct 2026) */
   'mms': [['Work through my queue', 'MISMO Manufacturing System', 'mms', '/mms/']],   /* MMS opens on My Queue (Perry, 21 Nov 2026) */
@@ -203,7 +203,7 @@ const ENTRIES = {
 const TOOL_PATH = { hub:'/initiative-hub/', glossary:'/glossary/console/', qr:'/qr/', 'summit-hq':'/summit-hq/', 'website-migration':'/website-migration/', 'team-hq':'/team-hq/',
   'connected-systems':'/connected-systems/',
   'meeting-trackers':'/meeting-trackers/', 'iif-hq':'/iif-hq/', 'member-360':'/member-360/', cms:'/cms/', sponsorship:'/sponsorship/', so:'/contractor-hq/',
-  'mismo-link':'/mismo-link/', mms:'/mms/', financials:'/financials/', 'elections-hq':'/elections-hq/', 'marketing-hq':'/marketing-hq/', scheduler:'/scheduler/' };
+  'mismo-link':'/mismo-link/', mms:'/mms/', financials:'/financials/', 'elections-hq':'/leadership-hq/', 'marketing-hq':'/marketing-hq/', scheduler:'/scheduler/' };
 const MORE_PAGES = {
   hub: [['Meeting Calendar', 'Page', 'hub', '/initiative-hub/calendar.html'],
     ['Mortgage Compliance Dataset (MCD)', 'Overview', 'hub', '/initiative-hub/mcd-dashboard.html'], ['Common Confidence Score (CCS)', 'Overview', 'hub', '/initiative-hub/ccs-dashboard.html'],
@@ -226,10 +226,11 @@ const VIEWS = {
   glossary: [['Terms', 'terms'], ['Staging', 'staging'], ['Needs a Decision', 'issues'], ['Draft & Publish', 'publish'], ['Classifications', 'classes'], ['Versions', 'versions']],
   'website-migration': [['Tasks', 'tasks'], ['Pages', 'pages'], ['Must-Keep', 'must'], ['Word Rules', 'words'], ['Key Dates', 'dates'], ['Meeting Prep', 'meeting'], ['Backup Plan', 'backup']],
   qr: [['All Codes', 'codes'], ['What Scanners See', 'scanner']],
-  /* Perry, 30 Oct 2026: each tool's sections in its own order, without Help, the view it opens on, or Elections HQ's Structure (setup). */
-  'elections-hq': [['Business Domains', 'domain'], ['Areas of Focus', 'aof'], ['Governance Committee', 'goc'], ['Board of Directors', 'board'], ['Nominations', 'noms'],
-    ['Ballots and Results', 'ballots'], ['Outbox', 'outbox'], ['Timeline and Tasks', 'tasks'], ['Communications', 'comms'], ['Onboarding New Leaders', 'onboard'],
-    ['Leadership Roster', 'roster'], ['Voter Lists', 'voters'], ['Public Forms', 'forms']],
+  /* Perry, 30 Oct 2026: each tool's sections in its own order, without Help, the view it opens on, or Leadership HQ's Structure (setup).
+     Leadership HQ's order since CN-385 (Dec 8, 2026); it opens on the Leadership Roster, so that is left out. */
+  'elections-hq': [['Board of Directors', 'board'], ['Onboarding New Leaders', 'onboard'], ['Election Year', 'overview'], ['Business Domains', 'domain'], ['Areas of Focus', 'aof'],
+    ['Governance Committee', 'goc'], ['Nominations', 'noms'], ['Ballots and Results', 'ballots'], ['Outbox', 'outbox'], ['Timeline and Tasks', 'tasks'],
+    ['Communications', 'comms'], ['Voter Lists', 'voters'], ['Public Forms', 'forms']],
   'marketing-hq': [['Requests', 'requests'], ['MISMO Matters', 'matters'], ["MISMO Mic'd Up", 'micdup'], ['LinkedIn', 'linkedin'], ['YouTube', 'youtube'], ['Mailchimp', 'mailchimp'],
     ['Summits', 'summits'], ['Rebranding', 'branding'], ['Orders: Pins, Swag, Banners', 'orders'], ['Results', 'results'], ['In the News', 'news'],
     ['Subscribers and Downloaders', 'people'], ['Lists and Unsubscribes', 'lists'], ['Image Library', 'images']],

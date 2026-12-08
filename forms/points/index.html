@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com 'sha256-3h/tJPCkMTKhu511h0i+wG0t1ImJ+fo9tdQySpY0rBs=' 'sha256-BKJ1ZBZT2BPWIgCkTFMuyS+gs/+yWrpsuVCfDhwwHqg='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://higherlogicdownload.s3.amazonaws.com; connect-src 'self' https://default867e5d11bde4499fb45e61572f9f33.7c.environment.api.powerplatform.com https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com 'sha256-3h/tJPCkMTKhu511h0i+wG0t1ImJ+fo9tdQySpY0rBs=' 'sha256-8lEkm+5OjIJpazerZU+zniWoWrW4GY5+WfloKLhFscE='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://higherlogicdownload.s3.amazonaws.com; connect-src 'self' https://default867e5d11bde4499fb45e61572f9f33.7c.environment.api.powerplatform.com https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CMSP &amp; AMSP Points Calculator | MISMO</title>
 <style>
@@ -193,6 +193,7 @@ input[type=email],input[type=text],select{width:100%; font-family:inherit; font-
 .row{display:grid; grid-template-columns:1fr 140px 112px 44px; align-items:center; gap:12px; padding:11px 2px; border-bottom:1px solid var(--rule); font-size:14.5px;}
 .row .w{font-weight:500;} .row .d{display:block; font-size:12.5px; color:var(--ink-3);}
 .row .src{font-size:12.5px; color:var(--ink-3);}
+.row .rm{font-size:12.5px;}
 .row .pts{text-align:right; font-weight:600; font-family:'IBM Plex Mono',monospace; font-variant-numeric:tabular-nums;}
 .chip{display:inline-block; font-size:11.5px; font-weight:600; border-radius:999px; padding:2px 9px; justify-self:start; white-space:nowrap;}
 .chip.p{background:var(--sky-wash); color:var(--navy-mid);} .chip.e{background:var(--edu-wash); color:var(--edu-ink);}
@@ -400,7 +401,7 @@ html body div[style*="min-height: clamp(380px,37vw,520px)"]:not(#mm-hero-x) h1 s
 
     <section class="card">
       <h2>Something Missing?</h2>
-      <p class="sub">Some activities aren’t in MISMO’s records, such as articles, panels and Shorts. Add them here. MISMO checks them before they count.</p>
+      <p class="sub">Some activities aren’t in MISMO’s records, such as articles, panels and Shorts. Add them here. They’re kept in this browser and go to MISMO with your application, and MISMO checks them before they count.</p>
       <form id="f5" novalidate>
         <div class="grid3 field">
           <div><label for="mcat">What You Did</label><select id="mcat"></select></div>
@@ -469,6 +470,18 @@ html body div[style*="min-height: clamp(380px,37vw,520px)"]:not(#mm-hero-x) h1 s
     ['Authored a Published MISMO-Related Industry Article', 3, 'p'], ['Summit Presentation Panel', 2, 'p'], ['Industry Panel or Presentation on MISMO Topics', 2, 'p'],
     ['Developed a MISMO Short', 1, 'p'], ['MISMO Ambassador During a Summit', 1, 'p']];
   var S = { email: '', rec: null, code: '', scen: 'cmsp-ren', extra: [], manual: [], olds: {} };
+  /* Activities added by hand are kept in this browser (Perry, Dec 8, 2026: an applicant lost his on every refresh).
+     Nothing here is sent anywhere: they reach MISMO only with the application, through Start My Application. Kept
+     per first name from the emailed link, for 120 days; points and kind come from MANUAL, not from storage. */
+  var ADDED_KEY = 'mismo.points.added.' + (B && B.f ? String(B.f).toLowerCase() : '_'), ADDED_DAYS = 120;
+  function loadAdded(){
+    try { var o = JSON.parse(localStorage.getItem(ADDED_KEY) || 'null'); if (!o || !Array.isArray(o.items)) return [];
+      if (o.savedAt && Date.now() - Date.parse(o.savedAt) > ADDED_DAYS * 864e5) return [];
+      return o.items.map(function(m){ var c = m && MANUAL.filter(function(x){ return x[0] === m.label; })[0];
+        return c && /^\d{4}-\d{2}-\d{2}$/.test(m.date || '') ? { label: c[0], what: String(m.what || '').slice(0, 200), date: m.date, pts: c[1], cat: c[2] } : null; }).filter(Boolean);
+    } catch (e) { return []; }
+  }
+  function saveAdded(){ try { localStorage.setItem(ADDED_KEY, JSON.stringify({ v: 1, savedAt: new Date().toISOString(), items: S.manual })); } catch (e) { /* private window: still works until refresh */ } }
   var $ = function(id){ return document.getElementById(id); };
   function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function longDate(d){ var p = d.split('-'); return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+p[1]-1] + ' ' + (+p[2]) + ', ' + p[0]; }
@@ -532,7 +545,8 @@ html body div[style*="min-height: clamp(380px,37vw,520px)"]:not(#mm-hero-x) h1 s
   }
   function rowHtml(x){
     return '<div class="row"><span><span class="w">' + esc(x.label) + '</span>' + (x.wait ? '<span class="chip wait">Waiting for MISMO to Confirm</span>' : '') +
-      '<span class="d">' + esc(x.years ? x.detail : x.detail ? x.detail + ' · ' + longDate(x.date) : longDate(x.date)) + '</span></span>' +
+      '<span class="d">' + esc(x.years ? x.detail : x.detail ? x.detail + ' · ' + longDate(x.date) : longDate(x.date)) +
+      (x.mi != null ? ' · <button class="linkbtn rm" type="button" data-mi="' + x.mi + '" aria-label="Remove ' + esc(x.label + ', ' + longDate(x.date)) + '">Remove</button>' : '') + '</span></span>' +
       '<span class="src">' + esc(x.src) + '</span><span class="chip ' + x.cat + '">' + (x.cat === 'p' ? 'Participation' : 'Education') + '</span><span class="pts">' + x.pts + '</span></div>';
   }
   function meter(label, have, need, pend, extra){
@@ -548,7 +562,7 @@ html body div[style*="min-height: clamp(380px,37vw,520px)"]:not(#mm-hero-x) h1 s
     var mine = S.rec ? itemsOf(S.rec, S.scen) : [];
     var others = otherItems(S.scen);
     var since = R.months ? monthsBack(AS_OF, R.months) : '0000';
-    var man = S.manual.filter(function(m){ return m.date >= since; }).map(function(m){ return { label: m.label, detail: m.what, date: m.date, pts: m.pts, cat: R.partOnly ? 'p' : m.cat, src: 'Added by you', wait: true }; });
+    var man = S.manual.map(function(m, i){ return { label: m.label, detail: m.what, date: m.date, pts: m.pts, cat: R.partOnly ? 'p' : m.cat, src: 'Added by you', wait: true, mi: i }; }).filter(function(m){ return m.date >= since; });
     var sure = mine.filter(function(x){ return !x.wait; }), waiting = mine.filter(function(x){ return x.wait; }).concat(others, man), all = sure.concat(waiting);
     var sel = pick(sure, R), mode = 'ok';
     if (!sel) { sel = pick(all, R); mode = sel ? 'pending' : 'short'; }
@@ -596,9 +610,11 @@ html body div[style*="min-height: clamp(380px,37vw,520px)"]:not(#mm-hero-x) h1 s
     if (i === '' || !what || !m) { $('e5').textContent = 'Choose what you did, name it, and give the date as MM/DD/YYYY.'; return; }
     var d = m[3] + '-' + ('0' + m[1]).slice(-2) + '-' + ('0' + m[2]).slice(-2);
     if (d > AS_OF) { $('e5').textContent = 'Give a date that has already passed.'; return; }
-    var c = MANUAL[+i]; S.manual.push({ label: c[0], what: what, date: d, pts: c[1], cat: c[2] });
+    var c = MANUAL[+i]; S.manual.push({ label: c[0], what: what, date: d, pts: c[1], cat: c[2] }); saveAdded();
     $('mcat').value = ''; $('mwhat').value = ''; $('mwhen').value = '';
-    var R = RULES[S.scen]; $('e5').textContent = d < (R.months ? monthsBack(AS_OF, R.months) : '0000') ? 'Added, but it’s older than 24 months, so it only counts toward a new CMSP.' : 'Added. It shows as waiting for MISMO to confirm.'; render(); });
+    var R = RULES[S.scen]; $('e5').textContent = d < (R.months ? monthsBack(AS_OF, R.months) : '0000') ? 'Added and kept in this browser, but it’s older than 24 months, so it only counts toward a new CMSP.' : 'Added and kept in this browser. It goes to MISMO when you start your application with the button below.'; render(); });
+  document.addEventListener('click', function(ev){ var b = ev.target && ev.target.closest ? ev.target.closest('.rm') : null; if (!b) return;
+    var i = +b.dataset.mi; if (!S.manual[i]) return; S.manual.splice(i, 1); saveAdded(); $('e5').textContent = 'Removed.'; render(); });
   /* the application: a new CMSP's form, or the renewal form, in a new tab so this list stays open to copy from */
   /* Start My Application (Perry, 9 Nov 2026): opens the right form with the activities picked above in its #pts= fragment,
      in the application's own choices, so nobody retypes them. */
@@ -634,7 +650,7 @@ html body div[style*="min-height: clamp(380px,37vw,520px)"]:not(#mm-hero-x) h1 s
   paintPath();
   $('restart').addEventListener('click', function(){ history.replaceState(null, '', location.pathname); $('email').value = ''; $('oldin').value = ''; $('st1t').textContent = 'Where we send your points'; setStep(1); $('email').focus(); });
   if (B) {   /* opened from the emailed link */
-    S.rec = REC; S.manual = []; S.scen = PATH;
+    S.rec = REC; S.manual = loadAdded(); S.scen = PATH;
     var first = B.f ? B.f.charAt(0).toUpperCase() + B.f.slice(1) : '';
     $('hello').textContent = first ? 'Your Points, ' + first : 'Your Points';
     var n = (B.a || []).length + (B.w || []).length + (B.l || []).length;

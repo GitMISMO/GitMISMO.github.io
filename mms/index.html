@@ -2248,6 +2248,10 @@ p,.sub,.lede{text-wrap:pretty}
 .wh-ed-d summary{cursor:pointer;font-weight:600;font-size:13px}
 .pb button.btn.sm[data-x]{font-size:13px;padding:7px 14px;font-weight:600;border-color:var(--border-strong);color:var(--ink);background:var(--surface)}
 .pb button.btn.sm[data-x]:hover{border-color:var(--accent);background:var(--accent-soft)}
+/* Dec 8: marked-up files on the editor review send-back */
+.ed-drop.on{border-color:var(--accent);background:var(--accent-soft);color:var(--ink)}
+.ed-flist{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;font-size:12.5px}
+.ed-flist .ed-f{display:inline-flex;align-items:center;gap:6px;padding:3px 4px 3px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface)}
 </style>
 <script src="/assets/session.js"></script>
 <script src="/assets/back.js"></script>
@@ -2322,7 +2326,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-12-08T02:12:12Z',fp:'dbfc3f49'};
+window.__mmsBuild={at:'2026-12-08T18:30:23Z',fp:'f5c59d6a'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -5856,7 +5860,7 @@ function rvImChecks(file,ctx){
     const nm=r.en||r.dp||r.at||r.cn||r.ac||''; const where='Item '+it+(nm?' · '+nm:'');
     if(!ct||!tt){ add('fix','Reference Model Changes','Change Type or Change Target Type is blank.','Pick both from the dropdowns.',where,'ct',it); return; }
     if(/container|data point|attribute/.test(tt)&&/add|move|rename|reuse/.test(ct)) needPS=true;
-    const need=((RV_NEED[ct]||{})[tt])||[]; const blank=need.filter(k=>!r[k]); if(blank.length) add(blank.includes('def')||blank.includes('dp')||blank.includes('en')||blank.includes('cn')?'fix':'recommend','Reference Model Changes','This '+r.ct+' · '+r.tt+' row is missing: '+blank.map(k=>RV_FIELD[k]).join(', ')+'.','Fill in the columns this change needs (see the form’s instructions tab).',where,'need',it);
+    const need=((RV_NEED[ct]||{})[tt])||[]; const blank=need.filter(k=>!r[k]&&!(k==='def'&&/^enumeration/.test(tt)&&/^other$/i.test(String(r.en||'').trim())));   /* Dec 8, 2026 (Jonna): an enumeration value of Other needs no definition */ if(blank.length) add(blank.includes('def')||blank.includes('dp')||blank.includes('en')||blank.includes('cn')?'fix':'recommend','Reference Model Changes','This '+r.ct+' · '+r.tt+' row is missing: '+blank.map(k=>RV_FIELD[k]).join(', ')+'.','Fill in the columns this change needs (see the form’s instructions tab).',where,'need',it);
     // normal English names, no abbreviations
     [['dp','Data Point Name'],['en','Enumeration Name']].forEach(([k,l])=>{ const v=r[k]; if(!v) return; if(/_/.test(v)||(/[a-z][A-Z]/.test(v)&&!/\s/.test(v)&&k!=='en')) add('fix','Names',l+' '+rvQ(v)+' isn’t in normal English.','Use spaces between words; no underscores or upper camel case (only the XPATH uses those).',where,'normal-english',it); if(RV_ABBR.test(v)) add('fix','Names',l+' '+rvQ(v)+' uses an abbreviation.','Spell out the word (IM sends back abbreviations such as Condo, Amt, Info).',where,'abbr',it); });
     // definition basics
@@ -6812,11 +6816,21 @@ function wpSay(m,cls){ let b=document.getElementById('wpprog'); if(!b){ b=docume
 /* is the piece saved? Only a clear "not there" (404) counts as missing; if the save service can't say, it's taken as saved (as before) */
 async function wpHas(name){ try{ const tok=window.ResourcesSession&&ResourcesSession.token(); if(!RELAY()||!tok) return true;
     const r=await fetch(RELAY()+'/mms/data/'+encodeURIComponent(name),{headers:{Authorization:'Bearer '+tok},cache:'no-store'}); if(r.status===404) return false; if(!r.ok) return true;
-    const b=await r.json().catch(()=>null); return !(b&&b.data&&typeof b.data==='object'&&!('c' in b.data)&&Object.keys(b.data).length); }catch(e){ return true; } }
+    const b=await r.json().catch(()=>null); if(b&&('data' in b)&&b.data==null) return false;   /* Dec 7: the save service's "not there" is 200 {data:null} */ return !(b&&b.data&&typeof b.data==='object'&&!('c' in b.data)&&Object.keys(b.data).length); }catch(e){ return true; } }
 /* Dec 1, 2026 (WR2025_03): before the request goes to the MMS Robot, every piece of every file is checked and any missing
    piece is sent again, so a file can't go missing on the way (the website got one of its two final files) */
-async function wpEnsure(key,fi,u8,n){ for(let i=0;i<n;i++){ const nm='wpup-'+key+'-'+fi+'-'+i; if(await wpHas(nm)) continue;
-    await wpPut(nm,{c:wpB64(u8.subarray(i*WP_PIECE,(i+1)*WP_PIECE))}); if(!(await wpHas(nm))) throw new Error('part of the file didn’t save'); } }
+/* Dec 7, 2026 (WR2026_04): piece 8 of 15 never reached GitHub although the check let it through: for a piece that isn't there the
+   save service answers 200 with {data:null}, not 404, and that counted as saved. Now each piece must come back whole: same length as sent. An unclear answer is asked
+   again; still unclear, the piece is sent again; and a piece that can't be confirmed stops the upload here, while the person
+   is still at the page, instead of failing later at the website. */
+async function wpWhole(name,len,patient){ for(let a=0;a<(patient?4:3);a++){ try{ const tok=window.ResourcesSession&&ResourcesSession.token(); if(!RELAY()||!tok) return true;
+      const r=await fetch(RELAY()+'/mms/data/'+encodeURIComponent(name),{headers:{Authorization:'Bearer '+tok},cache:'no-store'}); if(r.status===404) return false;
+      if(r.ok){ const b=await r.json().catch(()=>null); if(!b||!('data' in b)) return true;   /* not the save service's answer: as before */
+        const c=b.data&&b.data.c; if(typeof c==='string'&&c.length===len) return true; if(!patient) return false; } }catch(e){}   /* {data:null} is the save service's "not there"; just after sending, it is asked again in case it hasn't caught up */
+    await new Promise(r=>setTimeout(r,1200*(a+1))); }
+  return patient?false:null; }
+async function wpEnsure(key,fi,u8,n){ for(let i=0;i<n;i++){ const nm='wpup-'+key+'-'+fi+'-'+i, c=wpB64(u8.subarray(i*WP_PIECE,(i+1)*WP_PIECE)); if(await wpWhole(nm,c.length)===true) continue;
+    await wpPut(nm,{c}); if(await wpWhole(nm,c.length,true)!==true) throw new Error('part '+(i+1)+' of '+n+' of the file didn’t save'); } }
 async function wpPut(name,content){ const tok=window.ResourcesSession&&ResourcesSession.token(); if(!RELAY()||!tok) throw new Error('signed out');
   for(let a=0;a<4;a++){ try{ const r=await fetch(RELAY()+'/mms/data/'+encodeURIComponent(name),{method:'PUT',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({content})}); if(r.ok) return; if(r.status===409&&await wpHas(name)) return; /* each piece has its own name, so a conflict can mean an earlier try already saved it; Dec 1 (WR2025_03): it can also be GitHub busy with another save, and the piece was never saved, so it's checked */ if(r.status===401||r.status===403) throw new Error('no access'); }catch(e){ if(/no access|signed out/.test(e.message)) throw e; } await new Promise(z=>setTimeout(z,800*(a+1))); }
   throw new Error('the save service is busy'); }
@@ -7228,6 +7242,7 @@ async function wfxGo(m){
     const u8=new Uint8Array(await f.arrayBuffer()); const zb=wpZipBad(fname,u8); if(zb) throw new Error(f.name+' '+zb);
     const key=Date.now().toString(36)+Math.random().toString(36).slice(2,6), n=Math.max(1,Math.ceil(u8.length/WP_PIECE));
     for(let i=0;i<n;i++){ wpSay('Uploading '+f.name+': '+Math.round(i/n*100)+'%. Keep this tab open.'); await wpPut('wpup-'+key+'-0-'+i,{c:wpB64(u8.subarray(i*WP_PIECE,(i+1)*WP_PIECE))}); }
+    wpSay('Checking '+f.name+'…'); await wpEnsure(key,0,u8,n);   /* Dec 7: every piece confirmed (WR2026_04) */
     await write('wpqueue',key,{key,id,replace:true,product:{},files:[{name:cur.name,file:fname,bytes:u8.length,chunks:n}],status:'ready',at:new Date().toISOString(),by:(S.me&&S.me.name)||''});
     wpSay('Sent. The MMS Robot checks it and puts it on the website within half an hour.','ok'); inp.value='';
   }catch(e){ wpSay('The file didn’t go up ('+e.message+').','bad'); }
@@ -8202,7 +8217,7 @@ const RC2_STAGE_HOW={
   comment:['On the Publishing box the facilitator picks the files, writes the description and clicks I Approve This; the Website Admin presses Publish for Comment, and the systems account makes the Resource Library entry (the IPR language and the Notice of Acceptance are added on their own); then the Website Admin checks it on the website. It never opens before it has its Resource Library link. It starts the day the entry is posted: 30 days (ending on the next business day if the 30th is a weekend or MISMO holiday), on mismo.org with the approved card; no press release or LinkedIn post; MISMO Media starts drafting the Final or Candidate Recommendation press release.','Moves to Post-Comment by itself when the period ends.'],
   post:['Report what came back from the comment period: no material or significant changes, or changes needed.','Comments from the website form land on the work request. With no material or significant changes it goes straight to Publish and Release (Governance approved publishing at step 9). With changes needed it goes back to In Work and comes through step 11 again.'],
   'gc-publish':['Governance approves it to publish.','Staff record the vote; approved work goes to Release.'],
-  release:['On the Publishing box the facilitator chooses the Final Files, writes the final description and clicks I Approve This. The Website Admin presses Publish Final (the files on the Resource Library entry are replaced, same link, with the Notice of Acceptance). When it’s posted it comes back to her: Add to the Website (the listing is filled in; this marks it published), then check the entry and the download and press Everything Works. Mark Published can’t come before the posting.','Mark Published also lists it on the website’s Find a Work Product with its public files (members-only products are listed without files); it is posted within half an hour. The press release MISMO Media drafted during the comment period turns Ready to Post, with the facts for it, on its own. The published work request shows its share link (www.mismo.org/standards-resources?get=<website id>) with a Copy button, for press releases and emails; the website id never changes once listed. When the final goes up, every file is checked first (all go up or none do), and the files it replaces, such as the comment-period file, come off the website (kept in the MMS archive).']
+  release:['On the Publishing box the facilitator chooses the Final Files, writes the final description (Draft with AI writes a first draft from the work request, its comment-period card and its final files) and clicks I Approve This. The Website Admin presses Publish Final (the files on the Resource Library entry are replaced, same link, with the Notice of Acceptance). When it’s posted it comes back to her: Add to the Website (the listing is filled in; this marks it published), then check the entry and the download and press Everything Works. Mark Published can’t come before the posting.','Mark Published also lists it on the website’s Find a Work Product with its public files (members-only products are listed without files); it is posted within half an hour. The press release MISMO Media drafted during the comment period turns Ready to Post, with the facts for it, on its own. The published work request shows its share link (www.mismo.org/standards-resources?get=<website id>) with a Copy button, for press releases and emails; the website id never changes once listed. When the final goes up, every file is checked first (all go up or none do), and the files it replaces, such as the comment-period file, come off the website (kept in the MMS archive).']
 };
 const GOV_DESC={'Business Executive Team (BET)':'Approves new work and sets priorities.','Residential Standards Governance Committee':'Governs residential standards.','Commercial Standards Governance Committee':'Governs commercial standards.','Council of Chairs':'Workgroup and community chairs.','Education Council':'Guides MISMO education.'};
 function rc2Tile(x,c){ const [n,d,u,ic]=x, int=/^go:/.test(u);
@@ -8943,6 +8958,7 @@ async function cpfPostSel(t,sel,cat){
     for(const p of posts){ if(p.u8.length>CPF_EACH) throw new Error(p.name+' is over '+cpfMB(CPF_EACH)); const zb=wpZipBad(p.file,p.u8); if(zb) throw new Error(p.name+' '+zb); }
     const key=Date.now().toString(36)+Math.random().toString(36).slice(2,6), ns=posts.map(p=>Math.max(1,Math.ceil(p.u8.length/WP_PIECE))), all=ns.reduce((a,n)=>a+n,0); let sent=0;
     for(const [fi,p] of posts.entries()) for(let i=0;i<ns[fi];i++){ wpSay('Posting '+(posts.length>1?p.name+' ('+(fi+1)+' of '+posts.length+')':label)+': '+Math.round(sent/all*100)+'%. Keep this tab open'+(all>60?'; this takes a few minutes.':'.')); await wpPut('wpup-'+key+'-'+fi+'-'+i,{c:wpB64(p.u8.subarray(i*WP_PIECE,(i+1)*WP_PIECE))}); sent++; }
+    for(const [fi,p] of posts.entries()){ wpSay('Checking '+p.name+'…'); await wpEnsure(key,fi,p.u8,ns[fi]); }   /* Dec 7: every piece confirmed before the Robot is asked (WR2026_04) */
     /* CN-113: keep lists what non-members get; the MMS Robot moves anything else in the folder to the MMS archive */
     await write('wpqueue',key,{key,ticket:t.id,id:'comment',fileOnly:'comment/'+wrDir,product:{},files:posts.map((p,fi)=>({name:p.name,file:p.file,bytes:p.u8.length,chunks:ns[fi]})),keep:posts.map(p=>p.file),status:'ready',at:new Date().toISOString(),by:(S.me&&S.me.name)||''});
     /* Dec 7 (WR2026_10): Publish for Comment right after this reads the files before the MMS Robot has put them on the
@@ -9784,7 +9800,7 @@ cpmChoose=async function(t){ const before=JSON.stringify((S.tickets[t.id]||t).cp
 async function cpfRepage(t){ const F=t.cpFile, d=t.dates||{}, dir=cpfDirOf(F&&F.url); if(!dir||F.off||!d.commentEnd) return false;
   const files=(F.files&&F.files.length)?F.files.map(f=>({name:f.name,file:f.file,bytes:f.bytes||0})):[{name:F.name,file:F.file||fileOf(F.url),bytes:F.bytes||0}];
   const u8=new TextEncoder().encode(cpfPage(t,files)), key='page-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  await wpPut('wpup-'+key+'-0-0',{c:wpB64(u8)});
+  await wpPut('wpup-'+key+'-0-0',{c:wpB64(u8)}); if(u8.length<=WP_PIECE) await wpEnsure(key,0,u8,1);   /* Dec 7: confirmed (WR2026_04) */
   await write('wpqueue',key,{key,ticket:t.id,id:'comment',fileOnly:dir,product:{},files:[{name:pubTitle(t)+': Comment Period Files',file:'index.html',bytes:u8.length,chunks:1}],keep:cpfKeep(t),status:'ready',at:new Date().toISOString(),by:(S.me&&S.me.name)||''});
   const x=clone(S.tickets[t.id]||t), b=clone(x); x.cpFile=Object.assign({},x.cpFile,{pageEnd:d.commentEnd}); hist(x,'Comment period download page posted again: open for comment until '+fmt(d.commentEnd));
   await saveTicket(x,'',b); return true; }
@@ -9979,6 +9995,9 @@ function hRows(){
   else if(fsst.error&&(!fsst.at||String(fsst.tried||'')>String(fsst.at))) row('feed','Website Feed','bad','The website’s Open for Comment list didn’t update ('+fsst.error+').','Perry');
   else row('feed','Website Feed',fsst.at?'ok':'info',fsst.at?'Last published '+hWhen(fsst.at)+' ('+(fsst.count||0)+' open for comment).':'Publishes on its own when the list changes.');
   const wc=S.wpChecks;
+  /* Dec 7, 2026 (WR2026_04): a published work request whose website listing didn't go through is a problem, not "every one listed" */
+  const wpBad=Object.values(S.tickets||{}).filter(t=>t&&!t.practice&&t.wp&&t.wp.error&&t.wp.queuedAt&&!t.wp.doneAt&&!t.wp.off&&Date.now()-Date.parse(t.wp.errorAt||t.wp.queuedAt)<14*864e5);
+  if(wpBad.length) row('wperr','Website Listings','warn',(wpBad.length===1?wpBad[0].wr+'’s':wpBad.length+' work requests’')+' website listing didn’t go through ('+wpBad.map(t=>(wpBad.length>1?t.wr+': ':'')+t.wp.error).slice(0,3).join('; ')+'). Open '+(wpBad.length===1?'it':'each')+' and press Update on the Website.','Vanessa');
   if(wc&&(wc.filesWithoutLicense||[]).length) row('wp','Website Work Products','warn',(wc.filesWithoutLicense.length===1?'One work product has':wc.filesWithoutLicense.length+' work products have')+' public files but no license: '+wc.filesWithoutLicense.slice(0,6).join(', ')+'. Set it with Update on the Website.','Jonna');
   else if(wc) row('wp','Website Work Products','ok',(wc.products||0)+' work products listed on the website; every one with files has a license.');
   /* CN-143 (Dec 1, 2026): files saved on the website that no work product lists (checks.json unlistedFiles: a half-finished
@@ -10872,7 +10891,7 @@ renderPanel=function(){ _renderPanelRLP(); const P=$('#panel'); if(!S.panel||Str
 
 /* ---------- edit the category or the final description ---------- */
 async function rlEdit(t,stage){ const fin=stage==='final';
-  const v=await modal({title:fin?'The Final Posting':'The Posting',text:esc(t.wr)+' · '+esc(rlPosting(t,stage).title),ok:'Save',body:fld('Title',inp('title',String(t.rlTitle||'').trim()||rlPosting(t,stage).title),'The title of the Resource Library entry'+(fin?' and Find a Work Product':'')+'. The work request keeps its own name.')+rlCatField(t)+(fin?fld('Final Description',ta('desc',rlDesc(t,'final'),'One or two plain sentences on what it is'),'Plain text, no comment-period wording. It also fills in Find a Work Product’s summary.'):'')});
+  const v=await modal({title:fin?'The Final Posting':'The Posting',text:esc(t.wr)+' · '+esc(rlPosting(t,stage).title),ok:'Save',body:fld('Title',inp('title',String(t.rlTitle||'').trim()||rlPosting(t,stage).title),'The title of the Resource Library entry'+(fin?' and Find a Work Product':'')+'. The work request keeps its own name.')+rlCatField(t)+(fin?fld('Final Description',ta('desc',rlDesc(t,'final'),'One or two plain sentences on what it is')+(S.sample?'<div class="cp-draft"><button type="button" class="btn sm" data-rldraft="'+esc(t.id)+'">'+(String(t.rlFinalDesc||'').trim()?'Draft Again with AI':'Draft with AI')+'</button><span class="muted" data-rldraftmsg></span></div>':''),'Plain text, no comment-period wording. It also fills in Find a Work Product’s summary.'+(S.sample?' AI drafts from the work request, its reviews, its comment-period card and its final files; edit it or keep it.':'')):'')});
   if(!v) return; const x=clone(S.tickets[t.id]||t), b=clone(x); if(wpCatOk(v.wpcat2)) x.wpCategory=v.wpcat2;
   const ti=String(v.title||'').replace(/\s+/g,' ').trim(), was=rlPosting(t,stage).title; if(ti&&ti!==was){ x.rlTitle=ti; hist(x,'Resource Library title changed from '+was+' to '+ti); } if(fin) x.rlFinalDesc=String(v.desc||'').replace(/\s+/g,' ').trim();
   hist(x,'Resource Library posting updated (category: '+(x.wpCategory||'none')+')'); await saveTicket(x,'Saved',b); try{ await rlReadyCheck(S.tickets[x.id]||x); }catch(e){} }
@@ -11035,6 +11054,28 @@ const _runAutoRL=runAutomations;
 runAutomations=async function(){ await _runAutoRL(); if(!cpStaff()) return;
   try{ await rlBack(); }catch(e){}
   try{ for(const t of liveTickets()) if(rlWaiting(t,'comment')||rlWaiting(t,'final')) await rlReadyCheck(t); }catch(e){} };
+
+/* ---------- Dec 8, 2026 (Jonna): Draft with AI for the final description, like the comment-period card ----------
+   One or two plain sentences on what the work product is and who it's for, for the Resource Library entry and Find a
+   Work Product. No comment-period wording and no links; the facilitator edits it or keeps it, and saving is still theirs. */
+const RL_FIN_MAX=400;
+async function rlDraftFinal(t){ if(!S.sample) throw new Error('Claude isn’t reachable from here');
+  const card=String((t.cpCard&&t.cpCard.text)||(t.cpDraft&&t.cpDraft.card&&t.cpDraft.card.text)||'').trim();
+  const ff=((t.finalFiles&&t.finalFiles.files)||[]).map(f=>f.n||f.name).filter(Boolean);
+  const facts=(typeof cpDraftFacts==='function'?cpDraftFacts(t):'Work request: '+t.wr+' '+t.name).split('\n').filter(x=>!/^Comment period:/.test(x)).join('\n');
+  const kind=(typeof isStandard==='function'&&isStandard(t))?'a Candidate Recommendation (a MISMO Standard)':'a final MISMO work product';
+  const prompt='Write the description for a MISMO Resource Library entry and the website\'s Find a Work Product listing. The work product is now published as '+kind+'. One or two short plain sentences, at most '+(RL_FIN_MAX-40)+' characters in all: what the work product is and who it is for or what it helps them do. MISMO voice: clear, factual, no hype, no links, no dates, and nothing about a comment period, a draft or a proposal. Return only the description text.\n\n'+facts+(card?'\nComment-period card (rewrite it for the published version; drop the comment-period sentence): '+card:'')+(ff.length?'\nFinal files: '+ff.join('; '):'');
+  const r=await S.sample.json(prompt,{modelTier:'complex'}); let x=(r&&(r.text||(r.content&&r.content.text)))||(typeof r==='string'?r:''); if(typeof x!=='string') x='';
+  x=x.replace(/\s+/g,' ').trim().replace(/^["“]|["”]$/g,'');
+  x=x.replace(/(https?:\/\/|www\.)\S*[^\s.,;:!?)]/gi,'\u0001');
+  x=(x.match(/[^.!?]+[.!?]+(\s|$)|[^.!?]+$/g)||[x]).filter(z=>!z.includes('\u0001')&&!/\b(comment period|open for comment|proposed|draft)\b/i.test(z)).join('').trim();   /* a sentence with a link or comment-period wording is dropped */
+  if(x.length>RL_FIN_MAX){ const cut=x.slice(0,RL_FIN_MAX), k=Math.max(cut.lastIndexOf('. '),cut.lastIndexOf('! '),cut.lastIndexOf('? ')); x=k>40?cut.slice(0,k+1):cut.trim(); }
+  if(!x) throw new Error('no draft came back'); return x; }
+document.addEventListener('click',async e=>{ const b=e.target&&e.target.closest&&e.target.closest('[data-rldraft]'); if(!b) return; e.preventDefault(); const t=S.tickets[b.dataset.rldraft]; if(!t) return;
+  const box=b.closest('.modal')||document, el=box.querySelector('textarea[name=desc]'), msg=box.querySelector('[data-rldraftmsg]'); b.disabled=true; if(msg) msg.textContent=' Drafting…';
+  try{ const x=await rlDraftFinal(t); if(el){ el.value=x; el.dispatchEvent(new Event('input',{bubbles:true})); el.focus(); } if(msg) msg.textContent=' Drafted. Edit it or keep it.'; b.textContent='Draft Again with AI'; }
+  catch(err){ if(msg) msg.textContent=' Couldn’t draft it ('+err.message+'). Write it yourself or try again.'; }
+  b.disabled=false; });
 /* ---------- The IM community post, made for the facilitator (Dec 1, 2026: Jonna; Erin, IM's facilitator, agreed) ----------
    Facilitators used to post every IM submission in the IM community on MISMO Connect by hand, after sending it to IM
    in the MMS. Now, right after Send to IM, the MMS offers Post It for Me: the facilitator ticks the files (the
@@ -11088,6 +11129,7 @@ async function imcSend(t0,rep,sel,note){ const t=S.tickets[t0.id]||t0; if(imcBus
     let prior=''; try{ const r=await rGet('mms','imc-results'); const D=(r&&r.data&&r.data.docs)||{}; const d=D[key]||D['imc-results/'+key]; prior=d?JSON.stringify(d):''; }catch(e){}
     for(const [fi,f] of sel.entries()){ wpSay('Getting '+f.n+'…'); const file=await rvSrcGet({n:f.n,p:f.p}); const u8=new Uint8Array(await file.arrayBuffer()); const n=Math.max(1,Math.ceil(u8.length/WP_PIECE)), fn=wpFileName(f.n);
       for(let i=0;i<n;i++){ wpSay('Sending '+f.n+' for the IM community post: '+Math.round(i/n*100)+'%. Keep this tab open.'); await wpPut('wpup-'+q+'-'+fi+'-'+i,{c:wpB64(u8.subarray(i*WP_PIECE,(i+1)*WP_PIECE))}); }
+      wpSay('Checking '+f.n+'…'); await wpEnsure(q,fi,u8,n);   /* Dec 7: every piece confirmed (WR2026_04) */
       posts.push({name:f.n,file:fn,bytes:u8.length,chunks:n}); }
     const doc={ticket:t.id,wr:t.wr,community:'Information Management',round:imcRound(t),subject:P.subject,body:P.body,schedule:P.schedule,facilitator:t.facilitator||'',requestedAt:now,by:(S.me&&S.me.name)||''};
     await write('wpqueue',q,{key:q,ticket:t.id,id:'imc',imc:{key,doc},files:posts,status:'ready',at:now,by:doc.by});
@@ -11106,14 +11148,18 @@ imSend=async function(t,rep){ const r=await _imSendIMC.apply(this,arguments); if
 async function imcApply(t0,round,res){ const t=(typeof freshTicket==='function'?await freshTicket(t0.id):null)||S.tickets[t0.id]||t0; const R=((t.imc||{})[round]); if(!R) return false;
   const x=clone(t), b=clone(t), now=new Date().toISOString();
   if(res.status==='posted'){ const url=String(res.url||'').trim(); x.imc=Object.assign({},x.imc,{[round]:Object.assign({},R,{status:'posted',url,postedAt:res.postedAt||now,message:''})});
-    if(url) x.links=Object.assign({},x.links,{imPost:url}); hist(x,'Posted in the IM community by the systems account'+(url?': '+url:'')+'; added to the IM Review Schedule (meeting TBD)'); }
+    if(url) x.links=Object.assign({},x.links,{imPost:url}); hist(x,(res.late?'Posted after all (on a second try): ':'')+'Posted in the IM community by the systems account'+(url?': '+url:'')+'; added to the IM Review Schedule (meeting TBD)'); }
   else { x.imc=Object.assign({},x.imc,{[round]:Object.assign({},R,{status:'failed',message:String(res.message||'').slice(0,300),failedAt:res.failedAt||now})}); hist(x,'The IM community post didn’t go through: '+(res.message||'no reason given')); }
   await saveTicket(x,res.status==='posted'?'Posted in the IM community':'The IM community post didn’t go through',b); return true; }
 let imcBackBusy=false;
 async function imcBack(){ if(imcBackBusy||S.mode!=='relay'||!(typeof cpStaff==='function'?cpStaff():S.isStaff)||S.tour) return;
-  const wait=liveTickets().filter(t=>Object.values(t.imc||{}).some(r=>r&&r.status==='requested')); if(!wait.length) return; imcBackBusy=true;
+  /* Dec 8, 2026 (WR2023_32): a post marked failed and then posted on a second try (the posting job run again) is picked up too, for 7 days */
+  const late=r=>r&&r.status==='failed'&&Date.now()-Date.parse(r.failedAt||r.requestedAt||0)<7*864e5;
+  const wait=liveTickets().filter(t=>Object.values(t.imc||{}).some(r=>r&&(r.status==='requested'||late(r)))); if(!wait.length) return; imcBackBusy=true;
   try{ const [rr,wq]=await Promise.all([rGet('mms','imc-results'),rGet('mms','wpqueue')]); const D=(rr&&rr.data&&rr.data.docs)||{}, Wq=(wq&&wq.data&&wq.data.docs)||{};
-    for(const t of wait) for(const [round,R] of Object.entries(t.imc||{})){ if(!R||R.status!=='requested') continue;
+    for(const t of wait) for(const [round,R] of Object.entries(t.imc||{})){ if(!R) continue;
+      if(late(R)){ const d=D[R.key]||D['imc-results/'+R.key]; if(d&&d.status==='posted'&&(d.for===R.requestedAt||Date.parse(d.postedAt||0)>Date.parse(R.failedAt||0))) await imcApply(t,round,Object.assign({},d,{late:true})); continue; }
+      if(R.status!=='requested') continue;
       const d=D[R.key]||D['imc-results/'+R.key]; const fresh=d&&JSON.stringify(d)!==(R.prior||'')&&!(d.postedAt&&Date.parse(d.postedAt)<Date.parse(R.requestedAt)-6e4);
       if(fresh&&(d.status==='posted'||d.status==='failed')){ await imcApply(t,round,d); continue; }
       const w=Wq[R.q]||Wq['wpqueue/'+R.q]; if(w&&w.status==='error') await imcApply(t,round,{status:'failed',message:'The files didn’t reach the posting job ('+(w.error||'error')+')'}); } }
@@ -11377,17 +11423,22 @@ ssTabHtml=function(t){ const h=_ssTabHtmlED(t), E=t&&t.ed, D=typeof ssFor==='fun
 
 /* Erin sends it back */
 async function edBack(t0,result){ const t=S.tickets[t0.id]||t0; if(!edIsEditor()) return; const up=result==='updates';
-  const v=await modal({title:up?'Updates Needed':'Ready for IM',text:esc(t.wr+' '+t.name)+' · back to '+esc(t.facilitator||'the facilitator'),ok:'Send Back',
-    body:up?fld('What Needs Updating',ta('note','','What to change. If you marked up the files, say where they are (for example, on the Files tab).'),'The facilitator gets this by email.')
-      :fld('Note to the Facilitator',ta('note','','Optional'),'They can send it on to IM Review.'),
+  const marked=[];   /* Dec 8, 2026 (Jonna): Erin drops her marked-up files right here, beside the feedback */
+  const pv=modal({title:up?'Updates Needed':'Ready for IM',text:esc(t.wr+' '+t.name)+' · back to '+esc(t.facilitator||'the facilitator'),ok:'Send Back',
+    body:(up?fld('What Needs Updating',ta('note','','What to change.'),'The facilitator gets this by email, with the names of your marked-up files.')
+      :fld('Note to the Facilitator',ta('note','','Optional'),'They can send it on to IM Review.'))+
+      fld('Marked-Up Files','<label class="wt-drop ed-drop"><b>Drop your marked-up files here</b> or click to choose them<input type="file" multiple hidden data-edfiles></label><div class="ed-flist" data-edlist></div>','Optional. They’re saved to the work request’s Files tab and named in the email.'),
     validate:x=>up&&!String(x.note||'').trim()?'Say what needs updating':''});
-  if(!v) return; const now=new Date().toISOString(), by=(S.me&&S.me.name)||'', note=(v.note||'').trim();
-  const ed=Object.assign({},t.ed||{round:1},{status:up?'updates':'ready',doneAt:now,doneBy:by,result:note});
+  edDropWire(marked);
+  const v=await pv; if(!v) return; const now=new Date().toISOString(), by=(S.me&&S.me.name)||'', note=(v.note||'').trim();
+  let files=[]; if(marked.length){ const r=await edSaveMarked(t,marked); files=r.saved; if(r.failed.length){ toast(r.failed.join(', ')+' didn’t save. Nothing was sent back; try again, or add '+(r.failed.length===1?'it':'them')+' on the Files tab.'); return; } }
+  const ed=Object.assign({},t.ed||{round:1},{status:up?'updates':'ready',doneAt:now,doneBy:by,result:note},files.length?{files}:{});
   const ai=Object.assign({},t.ai,{status:up?'Updates Needed':'Passed'});
-  await setSub(t,up?'updates':'reviewed',up?'Editor review: updates needed':'Editor review done: ready for IM',{ed,ai},note);
+  await setSub(t,up?'updates':'reviewed',(up?'Editor review: updates needed':'Editor review done: ready for IM')+(files.length?' (marked-up files on the Files tab: '+files.join(', ')+')':''),{ed,ai},note);
+  try{ await edLearn(t,ed,up); }catch(e){}
   const fe=emailOf(t.facilitator);
   if(fe&&!sameName(t.facilitator,by)) queueMail({to:[fe],subject:t.wr+' '+t.name+': '+(up?'updates needed from the editor review':'editor review done, ready for IM'),
-    body:(up?by+' reviewed '+t.name+' and asked for updates:\n\n'+note+'\n\nMake the updates, then send it back to '+firstName(by)+' or on to IM Review from the work request.':by+' finished the editor and readiness review of '+t.name+'. It’s ready to send to IM Review.'+(note?'\n\n'+note:''))+'\n\n'+edLink(t),
+    body:(up?by+' reviewed '+t.name+' and asked for updates:\n\n'+note+(files.length?'\n\nMarked-up files (on the Files tab of the work request): '+files.join(', '):'')+'\n\nMake the updates, then send it back to '+firstName(by)+' or on to IM Review from the work request.':by+' finished the editor and readiness review of '+t.name+'. It’s ready to send to IM Review.'+(note?'\n\n'+note:'')+(files.length?'\n\nMarked-up files (on the Files tab of the work request): '+files.join(', '):''))+'\n\n'+edLink(t),
     ticket:t.id,kind:'stage',key:t.id+'-ed-'+(ed.round||1)+'-'+ed.status});
   toast(up?'Sent back for updates':'Sent back: ready for IM'); }
 
@@ -11430,6 +11481,31 @@ renderPanel=function(){ _renderPanelED(); if(edIsEditor()||!S.panel||String(S.pa
   $$('.rv-card.rv-none',P).forEach(c=>{ if(/AI Review/.test(c.textContent||'')) c.remove(); });
   const why=$('.rv-tab .rv-why',P); if(why) why.innerHTML='<b>Editor Review</b>: '+esc(edEditorName())+' reviews your work product files for editing and readiness before IM. Send it from the work request. <b>Reference Model QC</b> is only for submissions with Reference Model changes: it reads the Reference Model Changes on the IM Submission Form the way IM does and sends it to IM. No Reference Model changes? Click <b>No Reference Model Changes: Send to IM</b>.';
   $$('.rv-latest',P).forEach(s=>{ if(!$('.rv-card',s)) s.remove(); }); };
+
+/* ---------- Dec 8, 2026 (Jonna): marked-up files with the feedback, and the AI learns from Erin ----------
+   The send-back has a drop area beside the feedback box. The files are saved to the work request's SharePoint folder
+   (the Files tab) before anything is sent, named in History and linked in the facilitator's email.
+   Each send-back is also kept as an example of what the editor actually asks for (rvfeedback ed-<work request>-<round>:
+   her words, the files she marked up, ready or updates), and the AI Review's editor pass reads her latest examples, so
+   it looks for the same kinds of things she does. */
+function edDropWire(list){ const box=document.querySelector('#modal-root .modal'); if(!box) return; const zone=box.querySelector('.ed-drop'), inp=box.querySelector('[data-edfiles]'), out=box.querySelector('[data-edlist]'); if(!zone) return;
+  const show=()=>{ out.innerHTML=list.map((f,i)=>'<span class="ed-f">'+esc(f.name)+' <button type="button" class="btn sm ghost" data-edrm="'+i+'" aria-label="Remove '+esc(f.name)+'">Remove</button></span>').join(''); };
+  const add=fl=>{ [...(fl||[])].forEach(f=>{ if(f&&f.size&&!list.some(x=>x.name===f.name&&x.size===f.size)) list.push(f); }); show(); };
+  zone.addEventListener('dragover',e=>{ e.preventDefault(); zone.classList.add('on'); }); zone.addEventListener('dragleave',()=>zone.classList.remove('on'));
+  zone.addEventListener('drop',e=>{ e.preventDefault(); zone.classList.remove('on'); add(e.dataTransfer&&e.dataTransfer.files); });
+  inp.addEventListener('change',()=>{ add(inp.files); inp.value=''; });
+  out.addEventListener('click',e=>{ const b=e.target.closest('[data-edrm]'); if(!b) return; e.preventDefault(); list.splice(+b.dataset.edrm,1); show(); }); }
+async function edSaveMarked(t,list){ const before=new Set(((ssFor(t)||{}).files||[]).map(f=>f.p)); const big=list.filter(f=>f.size>70*1048576).map(f=>f.name);
+  const ok=list.filter(f=>f.size<=70*1048576); if(ok.length) await ssUpload(t,ok);
+  const now=((ssFor(S.tickets[t.id]||t)||{}).files||[]).filter(f=>!before.has(f.p)).map(f=>f.n), base=n=>String(n).replace(/\.[^.]+$/,'').toLowerCase();
+  const saved=[], failed=big.slice(); ok.forEach(f=>{ const m=now.find(n=>n===f.name)||now.find(n=>base(n).startsWith(base(f.name))); if(m) saved.push(m); else failed.push(f.name); });
+  return {saved,failed}; }
+async function edLearn(t,ed,up){ if(!ed||!(String(ed.result||'').trim()||(ed.files||[]).length)) return; if(typeof rvFbEnsure==='function') rvFbEnsure();
+  const id='ed-'+t.id+'-'+(ed.round||1), d={kind:'editor',src:'editor',wr:t.wr,name:t.name,result:up?'updates':'ready',text:String(ed.result||'').replace(/\s+/g,' ').trim().slice(0,600),files:ed.files||[],by:ed.doneBy||'',at:ed.doneAt||new Date().toISOString()};
+  S.rvfb=S.rvfb||{}; S.rvfb[id]=d; await write('rvfeedback',id,d); }
+function edLearned(){ return Object.values(S.rvfb||{}).filter(f=>f&&f.kind==='editor'&&f.src==='editor'&&f.result==='updates'&&f.text).sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,6); }
+if(typeof rvEditorExtra==='function'){ const _rvEditorExtraED=rvEditorExtra;
+  rvEditorExtra=function(){ const L=edLearned(); return _rvEditorExtraED()+(L.length?'\n- What '+edEditorName()+', MISMO’s editor, asked facilitators to fix on recent work products, in her words. Look for the same kinds of things: '+L.map(f=>f.wr+': '+f.text).join(' | '):''); }; }
 /* ---------- Resubmit to IM while IM is reviewing (Dec 3, 2026: facilitators asked for it, like Resubmit to AWG) ----------
    Resubmit to IM used to show only after IM sent the work back (Updates Needed). Now the facilitator (or Erin or MISMO
    staff) can also resubmit while the copy is still with the IM reviewers, for example after finding a correction:
@@ -11747,10 +11823,10 @@ function pbSteps(t,stage){ const fin=stage==='final', R=pbR(t,stage), id=esc(t.i
   const links=[rlu?'<a href="'+esc(rlu)+'" target="_blank" rel="noopener">Resource Library entry ↗</a>':'',dl?'<a href="'+esc(dl)+'" target="_blank" rel="noopener">'+(fin?'Download (product link) ↗':'Non-member download ↗')+'</a>':'',
     !fin?'<a href="https://www.mismo.org/standards-resources" target="_blank" rel="noopener">Open for Comment on mismo.org ↗</a>':'<a href="https://www.mismo.org/standards-resources" target="_blank" rel="noopener">Recently Published on mismo.org ↗</a>'].filter(Boolean).join(' · ');
   if(fin){ const W=t.wp||{}, pub=t.stage==='published'||t.state==='published';
-    const listed=!!W.doneAt, queued=!!W.queuedAt;
-    S1.push(['web','Add it to the website',web,pub&&queued,
-      pub&&queued?(listed?'On Find a Work Product.':'Going on Find a Work Product, within half an hour.'):posted?'The website listing is filled in from the posting. Check it and press Add to the Website: it marks it published.':'After the Resource Library posting.',
-      !pub&&posted&&soStaff()?'<button type="button" class="btn sm" data-pbweb="'+id+'">Add to the Website</button>':'','Add it to the website: the listing is filled in; press Add to the Website']);
+    const listed=!!W.doneAt, queued=!!W.queuedAt, werr=pub&&queued&&!listed&&W.error?String(W.error):'';   /* Dec 7 (WR2026_04): a listing the website didn't take is not done */
+    S1.push(['web','Add it to the website',web,pub&&queued&&!werr,
+      werr?'<b class="pb-bad">The website wasn’t updated:</b> '+esc(werr)+'. Press Update on the Website to send it again.':pub&&queued?(listed?'On Find a Work Product.':'Going on Find a Work Product, within half an hour.'):posted?'The website listing is filled in from the posting. Check it and press Add to the Website: it marks it published.':'After the Resource Library posting.',
+      werr&&S.canWrite&&soStaff()&&typeof wpResend==='function'?'<button type="button" class="btn sm" data-pbresend="'+id+'">Update on the Website</button>':!pub&&posted&&soStaff()?'<button type="button" class="btn sm" data-pbweb="'+id+'">Add to the Website</button>':'',werr?'The website wasn’t updated: press Update on the Website to send it again':'Add it to the website: the listing is filled in; press Add to the Website']);
     S1.push(['chk','Check it works',web,!!C,C?'Checked by '+esc(C.by)+' '+esc(fmtS(String(C.at||'').slice(0,10)))+(links?'<span class="pb-meta">'+links+'</span>':''):(pub&&listed?'Open each link, then press Everything Works.<span class="pb-meta">'+links+'</span>':'When it’s on the website.'),
       pub&&listed&&!C&&soStaff()?'<button type="button" class="btn sm" data-pbchk="'+id+'" data-pbstage="final">Everything Works</button>':'','Check the entry and the download work, then press Everything Works']); }
   else S1.push(['chk','Check it on the website',web,!!C||(!R&&!!(t.dates&&t.dates.commentStart)),C?'Checked by '+esc(C.by)+' '+esc(fmtS(String(C.at||'').slice(0,10)))+(links?'<span class="pb-meta">'+links+'</span>':''):posted?'Open each link, then press Everything Works.<span class="pb-meta">'+links+'</span>':'After it’s posted.',
@@ -11759,7 +11835,7 @@ function pbSteps(t,stage){ const fin=stage==='final', R=pbR(t,stage), id=esc(t.i
 /* the next step, in one line, for anyone looking */
 function pbNow(t,stage){ const L=pbSteps(t,stage), i=L.findIndex(s=>!s[3]); if(i<0) return null; const s=L[i], R=pbR(t,stage);
   if(s[0]==='pub'&&R&&R.status==='requested') return {role:'',label:'Resource Library',text:'Posting to the Resource Library; it comes back to '+pbWeb()+' when it’s posted'};
-  if(s[0]==='web'&&(t.wp||{}).queuedAt) return {role:'',label:'Website',text:'Going on the website’s Find a Work Product (within half an hour)'};
+  if(s[0]==='web'&&(t.wp||{}).queuedAt&&!(t.wp||{}).error) return {role:'',label:'Website',text:'Going on the website’s Find a Work Product (within half an hour)'};
   if(s[0]==='chk'&&stage==='final'&&!((t.wp||{}).doneAt)) return {role:'',label:'Website',text:'Going on the website’s Find a Work Product (within half an hour)'};
   if(s[0]==='pub'&&!pbApproved(t,stage)) return null;
   const fac=['files','desc','ok'].includes(s[0]);
@@ -11771,13 +11847,13 @@ function pbBox(t){ const stage=pbStageOf(t); if(!stage) return ''; const fin=sta
   if(!fin&&t.stage==='comment'&&t.sub!=='setup'&&t.dates&&t.dates.commentStart&&!rlWaiting(t,'comment')&&(((t.pubChk||{}).comment)||!pbR(t,'comment'))){ const d=t.dates, rlu=(t.links&&t.links.resourceLibrary)||'', dl=pbDownload(t,'comment'), n=typeof commentsFor==='function'?commentsFor(t).length:0;
     return '<div class="psec full pb-box pb-open"><h4>Open for Comment<span class="sp muted pb-sub">'+esc(fmt(d.commentStart))+' to '+esc(fmt(d.commentEnd||''))+' · '+n+' comment'+(n===1?'':'s')+' so far</span></h4><div class="pb-meta">'+
       [rlu?'<a href="'+esc(rlu)+'" target="_blank" rel="noopener">Resource Library entry ↗</a>':'<span class="pb-warn">No Resource Library entry</span>',dl?'<a href="'+esc(dl)+'" target="_blank" rel="noopener">Non-member download ↗</a>':'','<a href="https://resources.mismo.org/forms/comment/?wr='+esc(encodeURIComponent(t.wr))+'" target="_blank" rel="noopener">Comment form ↗</a>'].filter(Boolean).join(' · ')+'</div></div>'; }
-  const L=pbSteps(t,stage), cur=L.findIndex(s=>!s[3]), pl=pbProductLink(t);
+  const L=pbSteps(t,stage), cur=L.findIndex(s=>!s[3]), cpl=stage==='comment'?(pbDownload(t,'comment')||(t.cpFile&&!t.cpFile.off&&t.cpFile.url)||''):'', pl=stage==='comment'?cpl:pbProductLink(t);   /* Dec 7 (Jonna, AI Glossary): during comment, the non-member link is the comment-period download */
   const head=fin?(isStandard(t)?'Publishing as Candidate Recommendation':'Publishing as Final'):'Publishing for Comment';
   const sub=fin?(t.stage==='release'||t.stage==='published'?'':'The final files and description can be ready before Publish and Release.'):(PB_PREP.includes(t.stage)?'The files and description can be ready before Governance approves it.':'');
   const row=(s,i)=>{ const [k,ti,who,done,det,btn]=s, now=i===cur;
     return '<li class="pb-r'+(done?' done':now?' now':'')+'" data-pbstep="'+k+'"><span class="pb-n">'+(done?'✓':i+1)+'</span><div class="pb-t"><b>'+esc(ti)+'</b><span class="pb-who">'+esc(who)+'</span><div class="pb-d">'+det+'</div></div>'+(btn&&(!done||k==='files'||k==='desc')?'<span class="pb-b">'+(done?btn.replace(/class="btn sm"/g,'class="btn sm ghost"'):+now?btn.replace(/class="btn sm"(?![\s\S]*class="btn sm")/,'class="btn sm pri"'):btn)+'</span>':'')+'</li>'; };
   return '<div class="psec full pb-box" data-pb="'+stage+'"><h4>'+esc(head)+(sub?'<span class="sp muted pb-sub">'+esc(sub)+'</span>':'')+'</h4><ol class="pb-list">'+L.map(row).join('')+'</ol>'+
-    (pl?'<div class="pb-link"><b>Product link</b><a href="'+esc(pl)+'" target="_blank" rel="noopener">'+esc(pl)+'</a><button type="button" class="btn sm ghost" data-pbcopy="'+esc(pl)+'">Copy</button><span class="muted">Opens the license form, then the download.</span></div>':'')+'</div>'; }
+    (pl?'<div class="pb-link"><b>'+(cpl?'Non-member link':'Product link')+'</b><a href="'+esc(pl)+'" target="_blank" rel="noopener">'+esc(pl)+'</a><button type="button" class="btn sm ghost" data-pbcopy="'+esc(pl)+'">Copy</button><span class="muted">'+(cpl?'The comment-period file, for anyone, no sign-in. The product link comes when it’s published.':'Opens the license form, then the download.')+'</span></div>':'')+'</div>'; }
 
 /* on the work request: the box sits right under the next step; the old sections it replaces come off */
 const _renderPanelPB=renderPanel;
@@ -11847,9 +11923,10 @@ async function pbLinkSweep(){ if(!S.canWrite||S.viewAs||!soStaff()) return;
 const _runAutoPB=runAutomations;
 runAutomations=async function(){ await _runAutoPB(); try{ await pbLinkSweep(); }catch(e){} };
 
-document.addEventListener('click',e=>{ const el=e.target&&e.target.closest&&e.target.closest('[data-pbok],[data-pbchk],[data-pbweb],[data-pbcopy]'); if(!el) return; e.preventDefault();
+document.addEventListener('click',e=>{ const el=e.target&&e.target.closest&&e.target.closest('[data-pbok],[data-pbchk],[data-pbweb],[data-pbcopy],[data-pbresend]'); if(!el) return; e.preventDefault();
   if(el.dataset.pbcopy){ try{ navigator.clipboard.writeText(el.dataset.pbcopy); toast('Product link copied'); }catch(x){ toast('Couldn’t copy'); } return; }
-  if(S.viewAs) return; const t=S.tickets[el.dataset.pbok||el.dataset.pbchk||el.dataset.pbweb]; if(!t) return;
+  if(S.viewAs) return; const t=S.tickets[el.dataset.pbok||el.dataset.pbchk||el.dataset.pbweb||el.dataset.pbresend]; if(!t) return;
+  if(el.dataset.pbresend){ if(typeof wpResend==='function') wpResend(t); return; }
   if(el.dataset.pbok) pbApprove(t,el.dataset.pbstage); else if(el.dataset.pbchk) pbCheck(t,el.dataset.pbstage); else markPublished(t); });
 /* ---------- The Smartsheet tab, and the Files tab made easy (Dec 7, 2026: Jonna) ----------
    "Anything from Smartsheet should be labeled that's where it's from. All the historical stuff that no longer needs to be
