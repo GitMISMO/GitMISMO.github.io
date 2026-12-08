@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-xpsuDtFhC9MXj4k60cGrSjLRgAUdWGBrEDKQiM88Xrc='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://higherlogicdownload.s3.amazonaws.com; connect-src 'self' https://default867e5d11bde4499fb45e61572f9f33.7c.environment.api.powerplatform.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-L3wmKZw+eGruzJ2p34rME5fArSwulzZCpcZ1d/5TZZI='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://higherlogicdownload.s3.amazonaws.com; connect-src 'self' https://default867e5d11bde4499fb45e61572f9f33.7c.environment.api.powerplatform.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>My Certification | MISMO</title>
 <!--
@@ -259,6 +259,10 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
     if (p.state === "active" && days(today(), p.expiry) <= 60) acts.push('<a class="btn" href="' + esc(p.renewUrl) + '">Renew My ' + esc(p.program) + ICON.arrow.replace("<svg", '<svg width="16" height="16" stroke="currentColor"') + "</a>");
     if (p.state === "lapsed") acts.push('<a class="btn" href="' + esc(p.applyUrl) + '">Apply Again</a>');
     (p.fees || []).forEach(function (f) { if (f.status === "due" && f.pay) acts.push('<a class="btn" href="' + esc(f.pay) + '" target="_blank" rel="noopener">Pay the ' + esc(f.label) + "</a>"); });
+    /* the CMSP exam (Perry, Dec 8, 2026): with a comp they enroll in it with the code from their verified email; once
+       it's paid for it opens in TopClass, reached by signing in at mba.org */
+    if (p.exam && p.exam.status === "enroll" && p.exam.enroll) acts.push('<a class="btn" href="' + esc(p.exam.enroll) + '" target="_blank" rel="noopener">Enroll in the CMSP Exam</a>');
+    if (p.exam && (p.exam.status === "enroll" || p.exam.status === "ready" || p.exam.status === "open") && p.exam.signIn) acts.push('<a class="btn ghost" href="' + esc(p.exam.signIn) + '" target="_blank" rel="noopener">Sign In at mba.org</a>');
     return '<div class="card c12"><div class="next"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>'
       + "<div><b>What Happens Next</b><p>" + esc(p.next) + "</p>" + (acts.length ? '<div class="acts">' + acts.join("") + "</div>" : "") + "</div></div></div>";
   }
@@ -318,7 +322,8 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
     }
     var facts = [];
     if (p.submittedOn) facts.push(["Submitted", d(p.submittedOn)]);
-    if (p.exam) facts.push(["CMSP Exam", p.exam.status === "passed" ? "Passed " + d(p.exam.on) : p.exam.status === "open" ? "Open until " + d(p.exam.until) : "Opens after payment"]);
+    if (p.exam) facts.push(["CMSP Exam", p.exam.status === "passed" ? "Passed " + d(p.exam.on) : p.exam.status === "open" ? "Open until " + d(p.exam.until)
+      : p.exam.status === "enroll" ? "Enroll with the comp code in your Application Verified email" : p.exam.status === "ready" ? "Paid; take it in TopClass" : "Opens once the exam fee is paid"]);
     if (p.reference) facts.push(["Reference", p.reference.status === "received" ? "Received" : "Waiting" + (p.reference.name ? " on " + p.reference.name : "")]);
     if (p.certDate && p.state !== "active" && p.state !== "lapsed" && p.state !== "renewing") facts.push(["Certified", d(p.certDate)]);
     if (facts.length) out += '<h2 style="margin-top:' + (out ? "22px" : "0") + '">Details</h2><p class="lede"></p><div class="facts">' + facts.map(function (f) { return '<div class="fact"><div class="k">' + f[0] + '</div><div class="v">' + esc(f[1]) + "</div></div>"; }).join("") + "</div>";
