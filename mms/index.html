@@ -2248,6 +2248,10 @@ p,.sub,.lede{text-wrap:pretty}
 .wh-ed-d summary{cursor:pointer;font-weight:600;font-size:13px}
 .pb button.btn.sm[data-x]{font-size:13px;padding:7px 14px;font-weight:600;border-color:var(--border-strong);color:var(--ink);background:var(--surface)}
 .pb button.btn.sm[data-x]:hover{border-color:var(--accent);background:var(--accent-soft)}
+/* Dec 8: marked-up files on the editor review send-back */
+.ed-drop.on{border-color:var(--accent);background:var(--accent-soft);color:var(--ink)}
+.ed-flist{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;font-size:12.5px}
+.ed-flist .ed-f{display:inline-flex;align-items:center;gap:6px;padding:3px 4px 3px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface)}
 </style>
 <script src="/assets/session.js"></script>
 <script src="/assets/back.js"></script>
@@ -2322,7 +2326,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-12-08T16:33:48Z',fp:'bb83b3f4'};
+window.__mmsBuild={at:'2026-12-08T16:45:17Z',fp:'3812710b'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -11419,17 +11423,22 @@ ssTabHtml=function(t){ const h=_ssTabHtmlED(t), E=t&&t.ed, D=typeof ssFor==='fun
 
 /* Erin sends it back */
 async function edBack(t0,result){ const t=S.tickets[t0.id]||t0; if(!edIsEditor()) return; const up=result==='updates';
-  const v=await modal({title:up?'Updates Needed':'Ready for IM',text:esc(t.wr+' '+t.name)+' · back to '+esc(t.facilitator||'the facilitator'),ok:'Send Back',
-    body:up?fld('What Needs Updating',ta('note','','What to change. If you marked up the files, say where they are (for example, on the Files tab).'),'The facilitator gets this by email.')
-      :fld('Note to the Facilitator',ta('note','','Optional'),'They can send it on to IM Review.'),
+  const marked=[];   /* Dec 8, 2026 (Jonna): Erin drops her marked-up files right here, beside the feedback */
+  const pv=modal({title:up?'Updates Needed':'Ready for IM',text:esc(t.wr+' '+t.name)+' · back to '+esc(t.facilitator||'the facilitator'),ok:'Send Back',
+    body:(up?fld('What Needs Updating',ta('note','','What to change.'),'The facilitator gets this by email, with links to your marked-up files.')
+      :fld('Note to the Facilitator',ta('note','','Optional'),'They can send it on to IM Review.'))+
+      fld('Marked-Up Files','<label class="wt-drop ed-drop"><b>Drop your marked-up files here</b> or click to choose them<input type="file" multiple hidden data-edfiles></label><div class="ed-flist" data-edlist></div>','Optional. They’re saved to the work request’s Files tab and linked in the email.'),
     validate:x=>up&&!String(x.note||'').trim()?'Say what needs updating':''});
-  if(!v) return; const now=new Date().toISOString(), by=(S.me&&S.me.name)||'', note=(v.note||'').trim();
-  const ed=Object.assign({},t.ed||{round:1},{status:up?'updates':'ready',doneAt:now,doneBy:by,result:note});
+  edDropWire(marked);
+  const v=await pv; if(!v) return; const now=new Date().toISOString(), by=(S.me&&S.me.name)||'', note=(v.note||'').trim();
+  let files=[]; if(marked.length){ const r=await edSaveMarked(t,marked); files=r.saved; if(r.failed.length){ toast(r.failed.join(', ')+' didn’t save. Nothing was sent back; try again, or add '+(r.failed.length===1?'it':'them')+' on the Files tab.'); return; } }
+  const ed=Object.assign({},t.ed||{round:1},{status:up?'updates':'ready',doneAt:now,doneBy:by,result:note},files.length?{files}:{});
   const ai=Object.assign({},t.ai,{status:up?'Updates Needed':'Passed'});
-  await setSub(t,up?'updates':'reviewed',up?'Editor review: updates needed':'Editor review done: ready for IM',{ed,ai},note);
+  await setSub(t,up?'updates':'reviewed',(up?'Editor review: updates needed':'Editor review done: ready for IM')+(files.length?' (marked-up files on the Files tab: '+files.join(', ')+')':''),{ed,ai},note);
+  try{ await edLearn(t,ed,up); }catch(e){}
   const fe=emailOf(t.facilitator);
   if(fe&&!sameName(t.facilitator,by)) queueMail({to:[fe],subject:t.wr+' '+t.name+': '+(up?'updates needed from the editor review':'editor review done, ready for IM'),
-    body:(up?by+' reviewed '+t.name+' and asked for updates:\n\n'+note+'\n\nMake the updates, then send it back to '+firstName(by)+' or on to IM Review from the work request.':by+' finished the editor and readiness review of '+t.name+'. It’s ready to send to IM Review.'+(note?'\n\n'+note:''))+'\n\n'+edLink(t),
+    body:(up?by+' reviewed '+t.name+' and asked for updates:\n\n'+note+(files.length?'\n\nMarked-up files (on the Files tab of the work request): '+files.join(', '):'')+'\n\nMake the updates, then send it back to '+firstName(by)+' or on to IM Review from the work request.':by+' finished the editor and readiness review of '+t.name+'. It’s ready to send to IM Review.'+(note?'\n\n'+note:'')+(files.length?'\n\nMarked-up files (on the Files tab of the work request): '+files.join(', '):''))+'\n\n'+edLink(t),
     ticket:t.id,kind:'stage',key:t.id+'-ed-'+(ed.round||1)+'-'+ed.status});
   toast(up?'Sent back for updates':'Sent back: ready for IM'); }
 
@@ -11472,6 +11481,31 @@ renderPanel=function(){ _renderPanelED(); if(edIsEditor()||!S.panel||String(S.pa
   $$('.rv-card.rv-none',P).forEach(c=>{ if(/AI Review/.test(c.textContent||'')) c.remove(); });
   const why=$('.rv-tab .rv-why',P); if(why) why.innerHTML='<b>Editor Review</b>: '+esc(edEditorName())+' reviews your work product files for editing and readiness before IM. Send it from the work request. <b>Reference Model QC</b> is only for submissions with Reference Model changes: it reads the Reference Model Changes on the IM Submission Form the way IM does and sends it to IM. No Reference Model changes? Click <b>No Reference Model Changes: Send to IM</b>.';
   $$('.rv-latest',P).forEach(s=>{ if(!$('.rv-card',s)) s.remove(); }); };
+
+/* ---------- Dec 8, 2026 (Jonna): marked-up files with the feedback, and the AI learns from Erin ----------
+   The send-back has a drop area beside the feedback box. The files are saved to the work request's SharePoint folder
+   (the Files tab) before anything is sent, named in History and linked in the facilitator's email.
+   Each send-back is also kept as an example of what the editor actually asks for (rvfeedback ed-<work request>-<round>:
+   her words, the files she marked up, ready or updates), and the AI Review's editor pass reads her latest examples, so
+   it looks for the same kinds of things she does. */
+function edDropWire(list){ const box=document.querySelector('#modal-root .modal'); if(!box) return; const zone=box.querySelector('.ed-drop'), inp=box.querySelector('[data-edfiles]'), out=box.querySelector('[data-edlist]'); if(!zone) return;
+  const show=()=>{ out.innerHTML=list.map((f,i)=>'<span class="ed-f">'+esc(f.name)+' <button type="button" class="btn sm ghost" data-edrm="'+i+'" aria-label="Remove '+esc(f.name)+'">Remove</button></span>').join(''); };
+  const add=fl=>{ [...(fl||[])].forEach(f=>{ if(f&&f.size&&!list.some(x=>x.name===f.name&&x.size===f.size)) list.push(f); }); show(); };
+  zone.addEventListener('dragover',e=>{ e.preventDefault(); zone.classList.add('on'); }); zone.addEventListener('dragleave',()=>zone.classList.remove('on'));
+  zone.addEventListener('drop',e=>{ e.preventDefault(); zone.classList.remove('on'); add(e.dataTransfer&&e.dataTransfer.files); });
+  inp.addEventListener('change',()=>{ add(inp.files); inp.value=''; });
+  out.addEventListener('click',e=>{ const b=e.target.closest('[data-edrm]'); if(!b) return; e.preventDefault(); list.splice(+b.dataset.edrm,1); show(); }); }
+async function edSaveMarked(t,list){ const before=new Set(((ssFor(t)||{}).files||[]).map(f=>f.p)); const big=list.filter(f=>f.size>70*1048576).map(f=>f.name);
+  const ok=list.filter(f=>f.size<=70*1048576); if(ok.length) await ssUpload(t,ok);
+  const now=((ssFor(S.tickets[t.id]||t)||{}).files||[]).filter(f=>!before.has(f.p)).map(f=>f.n), base=n=>String(n).replace(/\.[^.]+$/,'').toLowerCase();
+  const saved=[], failed=big.slice(); ok.forEach(f=>{ const m=now.find(n=>n===f.name)||now.find(n=>base(n).startsWith(base(f.name))); if(m) saved.push(m); else failed.push(f.name); });
+  return {saved,failed}; }
+async function edLearn(t,ed,up){ if(!ed||!(String(ed.result||'').trim()||(ed.files||[]).length)) return; if(typeof rvFbEnsure==='function') rvFbEnsure();
+  const id='ed-'+t.id+'-'+(ed.round||1), d={kind:'editor',src:'editor',wr:t.wr,name:t.name,result:up?'updates':'ready',text:String(ed.result||'').replace(/\s+/g,' ').trim().slice(0,600),files:ed.files||[],by:ed.doneBy||'',at:ed.doneAt||new Date().toISOString()};
+  S.rvfb=S.rvfb||{}; S.rvfb[id]=d; await write('rvfeedback',id,d); }
+function edLearned(){ return Object.values(S.rvfb||{}).filter(f=>f&&f.kind==='editor'&&f.src==='editor'&&f.result==='updates'&&f.text).sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,6); }
+if(typeof rvEditorExtra==='function'){ const _rvEditorExtraED=rvEditorExtra;
+  rvEditorExtra=function(){ const L=edLearned(); return _rvEditorExtraED()+(L.length?'\n- What '+edEditorName()+', MISMO’s editor, asked facilitators to fix on recent work products, in her words. Look for the same kinds of things: '+L.map(f=>f.wr+': '+f.text).join(' | '):''); }; }
 /* ---------- Resubmit to IM while IM is reviewing (Dec 3, 2026: facilitators asked for it, like Resubmit to AWG) ----------
    Resubmit to IM used to show only after IM sent the work back (Updates Needed). Now the facilitator (or Erin or MISMO
    staff) can also resubmit while the copy is still with the IM reviewers, for example after finding a correction:
