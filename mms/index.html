@@ -2322,7 +2322,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-12-08T14:17:22Z',fp:'a357701f'};
+window.__mmsBuild={at:'2026-12-08T16:33:48Z',fp:'bb83b3f4'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -5856,7 +5856,7 @@ function rvImChecks(file,ctx){
     const nm=r.en||r.dp||r.at||r.cn||r.ac||''; const where='Item '+it+(nm?' · '+nm:'');
     if(!ct||!tt){ add('fix','Reference Model Changes','Change Type or Change Target Type is blank.','Pick both from the dropdowns.',where,'ct',it); return; }
     if(/container|data point|attribute/.test(tt)&&/add|move|rename|reuse/.test(ct)) needPS=true;
-    const need=((RV_NEED[ct]||{})[tt])||[]; const blank=need.filter(k=>!r[k]); if(blank.length) add(blank.includes('def')||blank.includes('dp')||blank.includes('en')||blank.includes('cn')?'fix':'recommend','Reference Model Changes','This '+r.ct+' · '+r.tt+' row is missing: '+blank.map(k=>RV_FIELD[k]).join(', ')+'.','Fill in the columns this change needs (see the form’s instructions tab).',where,'need',it);
+    const need=((RV_NEED[ct]||{})[tt])||[]; const blank=need.filter(k=>!r[k]&&!(k==='def'&&/^enumeration/.test(tt)&&/^other$/i.test(String(r.en||'').trim())));   /* Dec 8, 2026 (Jonna): an enumeration value of Other needs no definition */ if(blank.length) add(blank.includes('def')||blank.includes('dp')||blank.includes('en')||blank.includes('cn')?'fix':'recommend','Reference Model Changes','This '+r.ct+' · '+r.tt+' row is missing: '+blank.map(k=>RV_FIELD[k]).join(', ')+'.','Fill in the columns this change needs (see the form’s instructions tab).',where,'need',it);
     // normal English names, no abbreviations
     [['dp','Data Point Name'],['en','Enumeration Name']].forEach(([k,l])=>{ const v=r[k]; if(!v) return; if(/_/.test(v)||(/[a-z][A-Z]/.test(v)&&!/\s/.test(v)&&k!=='en')) add('fix','Names',l+' '+rvQ(v)+' isn’t in normal English.','Use spaces between words; no underscores or upper camel case (only the XPATH uses those).',where,'normal-english',it); if(RV_ABBR.test(v)) add('fix','Names',l+' '+rvQ(v)+' uses an abbreviation.','Spell out the word (IM sends back abbreviations such as Condo, Amt, Info).',where,'abbr',it); });
     // definition basics
@@ -8213,7 +8213,7 @@ const RC2_STAGE_HOW={
   comment:['On the Publishing box the facilitator picks the files, writes the description and clicks I Approve This; the Website Admin presses Publish for Comment, and the systems account makes the Resource Library entry (the IPR language and the Notice of Acceptance are added on their own); then the Website Admin checks it on the website. It never opens before it has its Resource Library link. It starts the day the entry is posted: 30 days (ending on the next business day if the 30th is a weekend or MISMO holiday), on mismo.org with the approved card; no press release or LinkedIn post; MISMO Media starts drafting the Final or Candidate Recommendation press release.','Moves to Post-Comment by itself when the period ends.'],
   post:['Report what came back from the comment period: no material or significant changes, or changes needed.','Comments from the website form land on the work request. With no material or significant changes it goes straight to Publish and Release (Governance approved publishing at step 9). With changes needed it goes back to In Work and comes through step 11 again.'],
   'gc-publish':['Governance approves it to publish.','Staff record the vote; approved work goes to Release.'],
-  release:['On the Publishing box the facilitator chooses the Final Files, writes the final description and clicks I Approve This. The Website Admin presses Publish Final (the files on the Resource Library entry are replaced, same link, with the Notice of Acceptance). When it’s posted it comes back to her: Add to the Website (the listing is filled in; this marks it published), then check the entry and the download and press Everything Works. Mark Published can’t come before the posting.','Mark Published also lists it on the website’s Find a Work Product with its public files (members-only products are listed without files); it is posted within half an hour. The press release MISMO Media drafted during the comment period turns Ready to Post, with the facts for it, on its own. The published work request shows its share link (www.mismo.org/standards-resources?get=<website id>) with a Copy button, for press releases and emails; the website id never changes once listed. When the final goes up, every file is checked first (all go up or none do), and the files it replaces, such as the comment-period file, come off the website (kept in the MMS archive).']
+  release:['On the Publishing box the facilitator chooses the Final Files, writes the final description (Draft with AI writes a first draft from the work request, its comment-period card and its final files) and clicks I Approve This. The Website Admin presses Publish Final (the files on the Resource Library entry are replaced, same link, with the Notice of Acceptance). When it’s posted it comes back to her: Add to the Website (the listing is filled in; this marks it published), then check the entry and the download and press Everything Works. Mark Published can’t come before the posting.','Mark Published also lists it on the website’s Find a Work Product with its public files (members-only products are listed without files); it is posted within half an hour. The press release MISMO Media drafted during the comment period turns Ready to Post, with the facts for it, on its own. The published work request shows its share link (www.mismo.org/standards-resources?get=<website id>) with a Copy button, for press releases and emails; the website id never changes once listed. When the final goes up, every file is checked first (all go up or none do), and the files it replaces, such as the comment-period file, come off the website (kept in the MMS archive).']
 };
 const GOV_DESC={'Business Executive Team (BET)':'Approves new work and sets priorities.','Residential Standards Governance Committee':'Governs residential standards.','Commercial Standards Governance Committee':'Governs commercial standards.','Council of Chairs':'Workgroup and community chairs.','Education Council':'Guides MISMO education.'};
 function rc2Tile(x,c){ const [n,d,u,ic]=x, int=/^go:/.test(u);
@@ -10887,7 +10887,7 @@ renderPanel=function(){ _renderPanelRLP(); const P=$('#panel'); if(!S.panel||Str
 
 /* ---------- edit the category or the final description ---------- */
 async function rlEdit(t,stage){ const fin=stage==='final';
-  const v=await modal({title:fin?'The Final Posting':'The Posting',text:esc(t.wr)+' · '+esc(rlPosting(t,stage).title),ok:'Save',body:fld('Title',inp('title',String(t.rlTitle||'').trim()||rlPosting(t,stage).title),'The title of the Resource Library entry'+(fin?' and Find a Work Product':'')+'. The work request keeps its own name.')+rlCatField(t)+(fin?fld('Final Description',ta('desc',rlDesc(t,'final'),'One or two plain sentences on what it is'),'Plain text, no comment-period wording. It also fills in Find a Work Product’s summary.'):'')});
+  const v=await modal({title:fin?'The Final Posting':'The Posting',text:esc(t.wr)+' · '+esc(rlPosting(t,stage).title),ok:'Save',body:fld('Title',inp('title',String(t.rlTitle||'').trim()||rlPosting(t,stage).title),'The title of the Resource Library entry'+(fin?' and Find a Work Product':'')+'. The work request keeps its own name.')+rlCatField(t)+(fin?fld('Final Description',ta('desc',rlDesc(t,'final'),'One or two plain sentences on what it is')+(S.sample?'<div class="cp-draft"><button type="button" class="btn sm" data-rldraft="'+esc(t.id)+'">'+(String(t.rlFinalDesc||'').trim()?'Draft Again with AI':'Draft with AI')+'</button><span class="muted" data-rldraftmsg></span></div>':''),'Plain text, no comment-period wording. It also fills in Find a Work Product’s summary.'+(S.sample?' AI drafts from the work request, its reviews, its comment-period card and its final files; edit it or keep it.':'')):'')});
   if(!v) return; const x=clone(S.tickets[t.id]||t), b=clone(x); if(wpCatOk(v.wpcat2)) x.wpCategory=v.wpcat2;
   const ti=String(v.title||'').replace(/\s+/g,' ').trim(), was=rlPosting(t,stage).title; if(ti&&ti!==was){ x.rlTitle=ti; hist(x,'Resource Library title changed from '+was+' to '+ti); } if(fin) x.rlFinalDesc=String(v.desc||'').replace(/\s+/g,' ').trim();
   hist(x,'Resource Library posting updated (category: '+(x.wpCategory||'none')+')'); await saveTicket(x,'Saved',b); try{ await rlReadyCheck(S.tickets[x.id]||x); }catch(e){} }
@@ -11050,6 +11050,28 @@ const _runAutoRL=runAutomations;
 runAutomations=async function(){ await _runAutoRL(); if(!cpStaff()) return;
   try{ await rlBack(); }catch(e){}
   try{ for(const t of liveTickets()) if(rlWaiting(t,'comment')||rlWaiting(t,'final')) await rlReadyCheck(t); }catch(e){} };
+
+/* ---------- Dec 8, 2026 (Jonna): Draft with AI for the final description, like the comment-period card ----------
+   One or two plain sentences on what the work product is and who it's for, for the Resource Library entry and Find a
+   Work Product. No comment-period wording and no links; the facilitator edits it or keeps it, and saving is still theirs. */
+const RL_FIN_MAX=400;
+async function rlDraftFinal(t){ if(!S.sample) throw new Error('Claude isn’t reachable from here');
+  const card=String((t.cpCard&&t.cpCard.text)||(t.cpDraft&&t.cpDraft.card&&t.cpDraft.card.text)||'').trim();
+  const ff=((t.finalFiles&&t.finalFiles.files)||[]).map(f=>f.n||f.name).filter(Boolean);
+  const facts=(typeof cpDraftFacts==='function'?cpDraftFacts(t):'Work request: '+t.wr+' '+t.name).split('\n').filter(x=>!/^Comment period:/.test(x)).join('\n');
+  const kind=(typeof isStandard==='function'&&isStandard(t))?'a Candidate Recommendation (a MISMO Standard)':'a final MISMO work product';
+  const prompt='Write the description for a MISMO Resource Library entry and the website\'s Find a Work Product listing. The work product is now published as '+kind+'. One or two short plain sentences, at most '+(RL_FIN_MAX-40)+' characters in all: what the work product is and who it is for or what it helps them do. MISMO voice: clear, factual, no hype, no links, no dates, and nothing about a comment period, a draft or a proposal. Return only the description text.\n\n'+facts+(card?'\nComment-period card (rewrite it for the published version; drop the comment-period sentence): '+card:'')+(ff.length?'\nFinal files: '+ff.join('; '):'');
+  const r=await S.sample.json(prompt,{modelTier:'complex'}); let x=(r&&(r.text||(r.content&&r.content.text)))||(typeof r==='string'?r:''); if(typeof x!=='string') x='';
+  x=x.replace(/\s+/g,' ').trim().replace(/^["“]|["”]$/g,'');
+  x=x.replace(/(https?:\/\/|www\.)\S*[^\s.,;:!?)]/gi,'\u0001');
+  x=(x.match(/[^.!?]+[.!?]+(\s|$)|[^.!?]+$/g)||[x]).filter(z=>!z.includes('\u0001')&&!/\b(comment period|open for comment|proposed|draft)\b/i.test(z)).join('').trim();   /* a sentence with a link or comment-period wording is dropped */
+  if(x.length>RL_FIN_MAX){ const cut=x.slice(0,RL_FIN_MAX), k=Math.max(cut.lastIndexOf('. '),cut.lastIndexOf('! '),cut.lastIndexOf('? ')); x=k>40?cut.slice(0,k+1):cut.trim(); }
+  if(!x) throw new Error('no draft came back'); return x; }
+document.addEventListener('click',async e=>{ const b=e.target&&e.target.closest&&e.target.closest('[data-rldraft]'); if(!b) return; e.preventDefault(); const t=S.tickets[b.dataset.rldraft]; if(!t) return;
+  const box=b.closest('.modal')||document, el=box.querySelector('textarea[name=desc]'), msg=box.querySelector('[data-rldraftmsg]'); b.disabled=true; if(msg) msg.textContent=' Drafting…';
+  try{ const x=await rlDraftFinal(t); if(el){ el.value=x; el.dispatchEvent(new Event('input',{bubbles:true})); el.focus(); } if(msg) msg.textContent=' Drafted. Edit it or keep it.'; b.textContent='Draft Again with AI'; }
+  catch(err){ if(msg) msg.textContent=' Couldn’t draft it ('+err.message+'). Write it yourself or try again.'; }
+  b.disabled=false; });
 /* ---------- The IM community post, made for the facilitator (Dec 1, 2026: Jonna; Erin, IM's facilitator, agreed) ----------
    Facilitators used to post every IM submission in the IM community on MISMO Connect by hand, after sending it to IM
    in the MMS. Now, right after Send to IM, the MMS offers Post It for Me: the facilitator ticks the files (the
@@ -11122,14 +11144,18 @@ imSend=async function(t,rep){ const r=await _imSendIMC.apply(this,arguments); if
 async function imcApply(t0,round,res){ const t=(typeof freshTicket==='function'?await freshTicket(t0.id):null)||S.tickets[t0.id]||t0; const R=((t.imc||{})[round]); if(!R) return false;
   const x=clone(t), b=clone(t), now=new Date().toISOString();
   if(res.status==='posted'){ const url=String(res.url||'').trim(); x.imc=Object.assign({},x.imc,{[round]:Object.assign({},R,{status:'posted',url,postedAt:res.postedAt||now,message:''})});
-    if(url) x.links=Object.assign({},x.links,{imPost:url}); hist(x,'Posted in the IM community by the systems account'+(url?': '+url:'')+'; added to the IM Review Schedule (meeting TBD)'); }
+    if(url) x.links=Object.assign({},x.links,{imPost:url}); hist(x,(res.late?'Posted after all (on a second try): ':'')+'Posted in the IM community by the systems account'+(url?': '+url:'')+'; added to the IM Review Schedule (meeting TBD)'); }
   else { x.imc=Object.assign({},x.imc,{[round]:Object.assign({},R,{status:'failed',message:String(res.message||'').slice(0,300),failedAt:res.failedAt||now})}); hist(x,'The IM community post didn’t go through: '+(res.message||'no reason given')); }
   await saveTicket(x,res.status==='posted'?'Posted in the IM community':'The IM community post didn’t go through',b); return true; }
 let imcBackBusy=false;
 async function imcBack(){ if(imcBackBusy||S.mode!=='relay'||!(typeof cpStaff==='function'?cpStaff():S.isStaff)||S.tour) return;
-  const wait=liveTickets().filter(t=>Object.values(t.imc||{}).some(r=>r&&r.status==='requested')); if(!wait.length) return; imcBackBusy=true;
+  /* Dec 8, 2026 (WR2023_32): a post marked failed and then posted on a second try (the posting job run again) is picked up too, for 7 days */
+  const late=r=>r&&r.status==='failed'&&Date.now()-Date.parse(r.failedAt||r.requestedAt||0)<7*864e5;
+  const wait=liveTickets().filter(t=>Object.values(t.imc||{}).some(r=>r&&(r.status==='requested'||late(r)))); if(!wait.length) return; imcBackBusy=true;
   try{ const [rr,wq]=await Promise.all([rGet('mms','imc-results'),rGet('mms','wpqueue')]); const D=(rr&&rr.data&&rr.data.docs)||{}, Wq=(wq&&wq.data&&wq.data.docs)||{};
-    for(const t of wait) for(const [round,R] of Object.entries(t.imc||{})){ if(!R||R.status!=='requested') continue;
+    for(const t of wait) for(const [round,R] of Object.entries(t.imc||{})){ if(!R) continue;
+      if(late(R)){ const d=D[R.key]||D['imc-results/'+R.key]; if(d&&d.status==='posted'&&(d.for===R.requestedAt||Date.parse(d.postedAt||0)>Date.parse(R.failedAt||0))) await imcApply(t,round,Object.assign({},d,{late:true})); continue; }
+      if(R.status!=='requested') continue;
       const d=D[R.key]||D['imc-results/'+R.key]; const fresh=d&&JSON.stringify(d)!==(R.prior||'')&&!(d.postedAt&&Date.parse(d.postedAt)<Date.parse(R.requestedAt)-6e4);
       if(fresh&&(d.status==='posted'||d.status==='failed')){ await imcApply(t,round,d); continue; }
       const w=Wq[R.q]||Wq['wpqueue/'+R.q]; if(w&&w.status==='error') await imcApply(t,round,{status:'failed',message:'The files didn’t reach the posting job ('+(w.error||'error')+')'}); } }
