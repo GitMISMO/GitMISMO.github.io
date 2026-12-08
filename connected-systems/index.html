@@ -900,7 +900,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
 <script>
 (function(){
   'use strict';
-  var BUILD = '20261207-1950';
+  var BUILD = '20261207-2000';
   var RELAY = 'https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws';
   var KEY = 'connected-systems', FILE = '/file/data/systemsmap.json';
   /* Storage watch (CN-271, Dec 6, 2026): the size of each file read from connected-systems-data. One over 70% of the save
@@ -1729,24 +1729,24 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
     var v = $('v-store'), y = window.scrollY; v.textContent = '';
     var cur = lastData && lastData.docs && lastData.docs.current, S = (cur && cur.storage) || null, at = cur && cur.storageAt;
     var hd = el('div', 'cs2-head'); hd.appendChild(el('div', 'cs2-k', 'Storage')); hd.appendChild(el('h1', null, 'How Full Each System’s Files Are'));
-    var ab = el('p', 'rs-def'); ab.innerHTML = 'Every MISMO system keeps its records as files that it saves and reads through the save relay, and the relay can only read back a file under <b>1 MB</b>. Each bar is a system’s largest file that a page reads. Past <b>70%</b> is worth watching, though many systems split a file into parts near 800 KB, so some sit there on purpose. Measured every hour' + (at ? '; last measured ' + when(at) + '.' : '.');
+    var ab = el('p', 'rs-def'); ab.innerHTML = 'Every MISMO system keeps its records as files that it saves and reads through the save relay, and the relay can only read back a file under <b>1 MB</b>. Each bar is a system’s largest file that a page reads. A single file past <b>70%</b> is worth watching, because it can keep growing. Many systems split their records into numbered parts near 800 KB and start a new part instead of growing an old one, so a part near 80% is fine and stays blue. Measured every hour' + (at ? '; last measured ' + when(at) + '.' : '.');
     hd.appendChild(ab); v.appendChild(hd);
     if (!S || !S.length) { v.appendChild(el('div', 'msg', 'The first measurement is on its way. Storage is measured every hour.')); return; }
     var sum = function(k){ return S.reduce(function(n, s){ return n + (+s[k] || 0); }, 0); };
     var over = S.reduce(function(n, s){ return n + (s.building ? 0 : (+s.over100 || 0)); }, 0), warn = sum('over70'), old = sum('oldCopies'), files = sum('files');
     var figs = el('div', 'cs2-figs');
-    [[over, 'Over the Limit', over ? 'bad' : ''], [warn, 'Over 70%', warn ? 'you' : ''], [old, 'Old Copies Over 1 MB'], [S.length, 'Systems Measured'], [files.toLocaleString('en-US'), 'Files Measured']].forEach(function(x, i){
+    [[over, 'Over the Limit', over ? 'bad' : ''], [warn, 'Over 70%', warn ? 'you' : ''], [old, 'Old Copies Over 1 MB'], [S.length, 'Systems Measured'], [sum('parts').toLocaleString('en-US'), 'Files Split Into Parts']].forEach(function(x, i){
       var d = el('div', 'cs2-fig' + (i === 0 ? ' big' : '') + (x[2] ? ' ' + x[2] : '')); d.appendChild(el('b', null, String(x[0]))); d.appendChild(el('span', null, x[1])); figs.appendChild(d); });
     v.appendChild(figs);
-    var lg = el('div', 'st-lg'); [['', 'Comfortable'], ['warn', 'Over 70%: worth watching'], ['bad', 'Over 1 MB: can’t be read'], ['line', '70% line']].forEach(function(x){ var s = el('span'); s.appendChild(el('i', x[0])); s.append(x[1]); lg.appendChild(s); });
+    var lg = el('div', 'st-lg'); [['', 'Comfortable, or split into parts on purpose'], ['warn', 'A single file over 70%: worth watching'], ['bad', 'Over 1 MB: can’t be read'], ['line', '70% line']].forEach(function(x){ var s = el('span'); s.appendChild(el('i', x[0])); s.append(x[1]); lg.appendChild(s); });
     v.appendChild(lg);
     var L = el('div', 'st-list');
     S.slice().sort(function(a, b){ return (b.pct || 0) - (a.pct || 0); }).forEach(function(s){
       var r = el('button', 'st-row'); r.type = 'button'; r.setAttribute('aria-label', s.sys + ': largest file ' + (s.pct || 0) + '% of 1 MB');
       var n = el('div', 'st-n'); n.append(s.sys); if (s.building) n.appendChild(el('span', 'cs2-tag', 'Still Being Built'));
       var top = (s.top || []).filter(function(f){ return !f.old; })[0];
-      n.appendChild(el('small', null, top ? top.path.replace(/^data\//, '') + ' · ' + kb(top.bytes) : 'No files yet')); r.appendChild(n);
-      var bar = el('div', 'st-bar'), f = el('span', 'st-fill ' + (s.building && (s.pct || 0) >= 100 ? 'warn' : stLevel(s.pct || 0))); f.style.width = Math.min(100, s.pct || 0) + '%'; bar.appendChild(f); bar.appendChild(el('span', 'st-70')); r.appendChild(bar);
+      n.appendChild(el('small', null, top ? top.path.replace(/^data\//, '') + ' · ' + kb(top.bytes) + (top.part ? ' · a split part' : '') : 'No files yet')); r.appendChild(n);
+      var bar = el('div', 'st-bar'), f = el('span', 'st-fill ' + (s.building && (s.pct || 0) >= 100 ? 'warn' : stLevel(s.flagPct != null ? s.flagPct : (s.pct || 0)))); f.style.width = Math.min(100, s.pct || 0) + '%'; bar.appendChild(f); bar.appendChild(el('span', 'st-70')); r.appendChild(bar);
       r.appendChild(el('span', 'st-p', (s.pct || 0) + '%'));
       r.addEventListener('click', function(){ openStore(s); }); L.appendChild(r);
     });
@@ -1757,15 +1757,16 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
   function openStore(s){
     stOpen = s.sys;
     openRail('Storage · Largest File ' + (s.pct || 0) + '% of 1 MB', s.sys, function(b, sec){
-      meta(b, [el('span', 'cs2-tag' + (stLevel(s.pct || 0) ? ' you' : ''), (s.pct || 0) >= 100 ? 'Over the Limit' : (s.pct || 0) >= 70 ? 'Worth Watching' : 'Comfortable'), s.building ? 'Still being built' : '', (s.files || 0) + ' files']);
+      meta(b, [el('span', 'cs2-tag' + (stLevel(s.flagPct != null ? s.flagPct : (s.pct || 0)) ? ' you' : ''), s.building && (s.pct || 0) >= 100 ? 'Not Live Yet' : (s.pct || 0) >= 100 ? 'Over the Limit' : (s.flagPct != null ? s.flagPct : (s.pct || 0)) >= 70 ? 'Worth Watching' : 'Comfortable'), s.building ? 'Still being built' : '', (s.files || 0) + ' files']);
       var said = [];
       if (s.over100) said.push(s.building ? s.over100 + ' file' + (s.over100 === 1 ? ' is' : 's are') + ' over 1 MB. It isn’t live yet, so no page reads ' + (s.over100 === 1 ? 'it' : 'them') + '; ' + (s.over100 === 1 ? 'it needs' : 'they need') + ' splitting into parts before it goes live.' : s.over100 + ' file' + (s.over100 === 1 ? ' is' : 's are') + ' over 1 MB, so the relay can’t read ' + (s.over100 === 1 ? 'it' : 'them') + ' back.');
-      if (s.over70) said.push(s.over70 + ' file' + (s.over70 === 1 ? ' is' : 's are') + ' over 70%.');
+      if (s.over70) said.push(s.over70 + ' single file' + (s.over70 === 1 ? ' is' : 's are') + ' over 70%, so worth watching.');
+      if (s.parts) said.push(s.parts + ' file' + (s.parts === 1 ? ' is a part' : 's are parts') + ' of records it splits near 800 KB on purpose; a new part starts instead of an old one growing, so ' + (s.parts === 1 ? 'it is' : 'they are') + ' fine.');
       if (s.oldCopies) said.push(s.oldCopies + ' old cop' + (s.oldCopies === 1 ? 'y is' : 'ies are') + ' over 1 MB but haven’t changed in days, so nothing is reading ' + (s.oldCopies === 1 ? 'it' : 'them') + '.');
       sec('In Short', said.length ? said.join(' ') : 'Every file is comfortably under the limit.');
       var u = el('ul', 'st-files');
       (s.top || []).forEach(function(f){ var li = el('li'), l = el('div'); l.appendChild(el('code', null, f.path)); 
-        var note = [f.repo]; if (f.old) note.push('old copy, last changed ' + when(f.changed)); l.appendChild(el('small', null, note.join(' · ')));
+        var note = [f.repo]; if (f.part) note.push('a split part'); if (f.old) note.push('old copy, last changed ' + when(f.changed)); l.appendChild(el('small', null, note.join(' · ')));
         li.appendChild(l); li.appendChild(el('b', null, kb(f.bytes) + ' · ' + Math.round(f.bytes / 10485.76) + '%')); u.appendChild(li); });
       b.appendChild(el('h4', null, 'Its Largest Files')); b.appendChild(u);
       sec('Where It Lives', (s.repos || []).join(', ') + (s.repoMB != null ? ' (' + s.repoMB + ' MB in all, with its history)' : ''));

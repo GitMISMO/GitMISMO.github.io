@@ -1,5 +1,6 @@
 # Connected Systems: Changes
 
+- **Dec 8, 2026** — Storage: a file that is one numbered part of records a system splits near 800 KB stays blue (it can't grow; a new part starts instead), and only a single file past 70% turns amber. The last figure is now Files Split Into Parts, and each system's panel says which of its files are split parts.
 - **Dec 8, 2026** — Storage: a system still being built (Industry License HQ) shows its big files as not live yet, amber, instead of as an old copy or over the limit; they need splitting before it goes live.
 - **Dec 8, 2026** — Needs You: a reminder a system sends Jonna (such as MISMO Money's monthly Snapdocs invoice) shows as an amber Reminder with its own filter, in plain words, instead of a red Failed Job. It doesn't count as a failed job, and it leaves the list once it's done (CN-369). Help says so.
 - **Dec 7, 2026** — Storage is its own page in the menu, after Relay and AWS: one bar per system showing its largest file against the save relay’s 1 MB limit (amber past 70%, red over 1 MB, a dashed line at 70%), with figures for files over the limit, over 70%, old copies and systems measured. Select a system for its largest files and where they live. Measured every hour by Storage Watch in mismo-connections. Help has a Storage card.
