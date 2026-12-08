@@ -32,6 +32,7 @@ PASS_FORM = {'connect': [FLOW, RELAY, TURNSTILE], 'script': [TURNSTILE], 'frame'
 PAGES = {
     'forms/index.html': {'connect': []},
     'forms/ai-governance/index.html': PASS_FORM,
+    'forms/bootcamp-instructor/index.html': {'connect': [FLOW, TURNSTILE], 'script': [TURNSTILE], 'frame': [TURNSTILE]},
     'forms/amsp/index.html': PASS_FORM,
     'forms/cmsp/index.html': PASS_FORM,
     'forms/cmsp-reference/index.html': PASS_FORM,
