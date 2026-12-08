@@ -2322,7 +2322,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-12-08T01:07:31Z',fp:'180f4cde'};
+window.__mmsBuild={at:'2026-12-08T01:21:55Z',fp:'09ff24dc'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -11877,6 +11877,7 @@ function wtSSTab(t){ const L=t.legacy||{}, d=t.dates||{}, D=typeof ssFor==='func
       '<div class="kv" style="margin-top:10px">'+wtSSRow('Phase in Smartsheet',pc(L.phase))+wtSSRow('Status in Smartsheet',L.status)+wtSSRow('Responsible in Smartsheet',L.resp)+wtSSRow('Impact',cat(Array.isArray(t.impact)?JSON.stringify(t.impact):t.impact))+wtSSRow('Work Type',t.workType)+wtSSRow('Request Type',t.reqType)+wtSSRow('MISMO Segment',t.segment)+wtSSRow('Part of RM Release',t.rmRelease)+wtSSRow('Product Page Name',t.productPageName)+'</div></div>'+
     sec('IM and AWG in Smartsheet',(t.im||t.awg)?'<div class="kv">'+wtSSRow('IM Status',pc(t.im&&t.im.status))+wtSSRow('IM Category',cat(t.im&&t.im.category))+wtSSRow('IM Vote',t.im&&t.im.voteMethod)+wtSSRow('AWG Status',pc(t.awg&&t.awg.status))+wtSSRow('AWG Vote',t.awg&&t.awg.voteMethod)+'</div>':'')+
     sec('Dates Only Smartsheet Had',DL.some(([k])=>d[k])?'<div class="kv">'+DL.map(([k,l])=>d[k]?wtSSRow(l,fmt(d[k])):'').join('')+'</div>':'')+
+    sec('Summary from Smartsheet',t.summary?'<p style="margin:0;white-space:pre-wrap;font-size:13px">'+esc(t.summary)+'</p>':'')+
     sec('Notes from Smartsheet',t.notes?'<p style="margin:0;white-space:pre-wrap;font-size:13px">'+esc(typeof t.notes==='string'?t.notes:JSON.stringify(t.notes))+'</p>':'')+
     sec('Links from Smartsheet',links.length?'<div class="wh-chips">'+links.map(l=>'<a class="wh-chip" href="'+esc(l.u)+'" target="_blank" rel="noopener">'+whIc('link')+esc(l.n||l.col||l.u)+'<span>↗</span></a>').join('')+'</div>':'')+
     sec('Smartsheet History',H.length?'<ul class="hist">'+H.map(h=>'<li><div class="when">'+esc(h.at?fmt(atDay(h.at)):'')+' · From Smartsheet</div>'+esc(h.text)+'</li>').join('')+'</ul>':''); }
@@ -11990,7 +11991,7 @@ renderPanel=function(){ _renderPanelWH(); if(!S.panel||String(S.panel).startsWit
   const det=$('[data-wtab="det"]',pb); if(det&&ov) $$(':scope > .psec',det).forEach(s=>{ if(s.matches('[data-sec="details"],.fv-facts,.fv-ref')) return; if(s.classList.contains('desig-sec')){ s.remove(); return; }
     if(s.classList.contains('pt-sec')){ if(typeof hasParts==='function'&&hasParts(t)) ov.appendChild(s); else s.remove(); return; } ov.appendChild(s); });
   $$('[data-ptab="det"],[data-ptab="dates"]',tabs).forEach(b=>b.remove()); $$('[data-wtab="det"],[data-wtab="dates"]',pb).forEach(w=>{ w.hidden=true; w.dataset.off='1'; });
-  if(ov) $$('.wh-recent',ov).forEach(x=>x.remove()); $$('.cp-sec',pb).forEach(x=>x.remove());
+  if(ov) $$('.wh-recent, .wh-sum',ov).forEach(x=>x.remove());   /* Dec 7: the Summary write-up is in Edit Details (and, from Smartsheet, on the Smartsheet tab) */ $$('.cp-sec',pb).forEach(x=>x.remove());
   /* Leadership: a tab of its own */
   $$('.wh-people > :not(.wh-fac)',pb).forEach(x=>x.remove());
   let leadSecs=$$('[data-wtab] > .psec',pb).filter(s=>/^Current Leadership/.test((($('h4',s)||{}).textContent)||''));
