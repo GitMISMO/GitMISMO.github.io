@@ -2,7 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com 'sha256-3h/tJPCkMTKhu511h0i+wG0t1ImJ+fo9tdQySpY0rBs=' 'sha256-efX/OWVZL/dh+hNYWDZlvTBRr2vnIpWRwvrFZ4xrTU4=' 'unsafe-hashes' 'sha256-1jCCuaBRb5xSjVMEcphvN576evg5T/DuEkv0jTLxoRM=' 'sha256-jIeyNs+DiycVoRWZp0N01rDWANkLVCZk3Arb+g+y+WA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://higherlogicdownload.s3.amazonaws.com; connect-src 'self' https://default867e5d11bde4499fb45e61572f9f33.7c.environment.api.powerplatform.com https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com 'sha256-3h/tJPCkMTKhu511h0i+wG0t1ImJ+fo9tdQySpY0rBs=' 'sha256-oZfKc+l5Twnj6Z/zZ6r9pMZrkT+xWj6HzUVKDdcUO8k=' 'unsafe-hashes' 'sha256-1jCCuaBRb5xSjVMEcphvN576evg5T/DuEkv0jTLxoRM=' 'sha256-jIeyNs+DiycVoRWZp0N01rDWANkLVCZk3Arb+g+y+WA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://higherlogicdownload.s3.amazonaws.com; connect-src 'self' https://default867e5d11bde4499fb45e61572f9f33.7c.environment.api.powerplatform.com https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Associate Standards Professional Application | MISMO</title>
 <style>
@@ -2339,16 +2339,24 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
     var host = f.closest(".fld, .q, .field, .blk") || f.parentNode;
     var box = document.getElementById("champBox");
     if(!box){ box = document.createElement("div"); box.id = "champBox"; host.parentNode.insertBefore(box, host); }
+    /* Perry, Dec 8, 2026: once we recognize the company, the question says so, with the comps it has left; until then,
+       "MISMO Champion Member" links to the Lender and Industry Champion lists */
+    var lab = host.querySelector("label"), req = lab ? lab.querySelector(".q-req") : null, reqHtml = req ? req.outerHTML : "";
     var c = champFor();
-    if(!c){ box.hidden = true; box.innerHTML = ""; return; }
+    if(!c){
+      if(lab) lab.innerHTML = 'If Your Company Is a MISMO Champion Member (<a href="https://www.mismo.org/membership/lender-champions" target="_blank" rel="noopener">Lender</a> or <a href="https://www.mismo.org/membership/industry-champions" target="_blank" rel="noopener">Industry</a>), Use One of Its Comps?' + reqHtml;
+      box.hidden = true; box.innerHTML = ""; return;
+    }
     var left = Math.max(0, c.left), dots = "";
+    if(lab) lab.innerHTML = 'Your company, ' + esc(c.n) + ', is a MISMO ' + (c.ch ? 'Champion' : 'Corporate') + ' member' +
+      (left ? ' with ' + left + ' of ' + c.a + ' comp' + (c.a === 1 ? "" : "s") + ' left for ' + esc(CHAMPS.year) + '. Use one of its comps?' : ' and has used all ' + c.a + ' of its comp' + (c.a === 1 ? "" : "s") + ' for ' + esc(CHAMPS.year) + '. Use one if one frees up?') + reqHtml;
     for(var i = 0; i < c.a; i++) dots += '<i class="' + (i < left ? "" : "u") + '"></i>';
     box.hidden = false;
     box.innerHTML = '<div class="champ"><div class="ch-lg" aria-hidden="true">' + esc(c.n.replace(/[^A-Za-z ]/g, "").split(/\s+/).filter(Boolean).slice(0, 2).map(function(w){ return w[0]; }).join("").toUpperCase()) + '</div><div>' +
-      '<b>' + esc(c.n) + ' is a MISMO ' + (c.ch ? 'Champion' : 'Corporate') + ' member</b>' +
+      '<b>' + esc(c.n) + '</b>' +
       '<div class="ln">' + esc(c.lv) + ' level: ' + c.a + ' complimentary enrollment' + (c.a === 1 ? "" : "s") + ' (comp' + (c.a === 1 ? "" : "s") + ') a year, shared by CMSP and AMSP.</div>' +
       '<div class="dots" role="img" aria-label="' + left + ' of ' + c.a + ' comps left">' + dots + '</div>' +
-      '<div class="ln"><b>' + left + ' of ' + c.a + ' comp' + (c.a === 1 ? "" : "s") + ' left for ' + esc(CHAMPS.year) + '.</b>' + (c.p ? ' Your company’s primary contact is <b>' + esc(c.p) + '</b>.' : "") + '</div>' +
+      (c.p ? '<div class="ln">Your company’s primary contact is <b>' + esc(c.p) + '</b>.</div>' : "") +
       '<div class="ln" style="margin-top:6px">' + (left ? 'Choose “Yes” below to use one. After we verify your application, we apply it' + (c.p ? ' and let ' + esc(c.p.split(" ")[0]) + ' know' : "") + '. If none are left by then, we email you the fee instead.'
         : 'Your company has used all its comps for ' + esc(CHAMPS.year) + ', so the fee applies. If one frees up before we verify, we’ll apply it.') + '</div></div></div>';
     if(!get("isMember")){ set("isMember", "Yes"); var ym = document.querySelector('[data-k="isMember"][value="Yes"]'); if(ym) ym.checked = true; }   // a company with comps is a member

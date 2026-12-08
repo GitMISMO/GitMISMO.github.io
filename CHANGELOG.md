@@ -6,6 +6,7 @@ keep their own changelogs.
 
 ## Dec 8, 2026
 
+- CMSP and AMSP applications: when we recognize the applicant's company, the comp question says so with what's left ("Your company, Pennymac, is a MISMO Champion member with 8 of 10 comps left for 2026. Use one of its comps?"); otherwise it links the Lender and Industry Champion lists.
 - CMSP & AMSP points page: activities you add yourself are kept in your browser, so a refresh no longer loses them (an applicant lost his twice). Each one has a Remove link, and the notes say they go to MISMO with your application, from Start My Application.
 - Home page: Elections HQ's tile is now Leadership HQ and opens /leadership-hq/ (on the Leadership Roster), with See who leads each group and Run the elections (Election Year) as its tasks and Leadership HQ's sections in its current order (CN-385).
 
