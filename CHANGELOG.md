@@ -6,6 +6,7 @@ keep their own changelogs.
 
 ## Dec 8, 2026
 
+- CMSP & AMSP points page: activities you add yourself are kept in your browser, so a refresh no longer loses them (an applicant lost his twice). Each one has a Remove link, and the notes say they go to MISMO with your application, from Start My Application.
 - Home page: Elections HQ's tile is now Leadership HQ and opens /leadership-hq/ (on the Leadership Roster), with See who leads each group and Run the elections (Election Year) as its tasks and Leadership HQ's sections in its current order (CN-385).
 
 ## Dec 7, 2026
