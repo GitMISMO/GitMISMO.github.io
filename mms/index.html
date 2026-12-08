@@ -2234,6 +2234,20 @@ p,.sub,.lede{text-wrap:pretty}
 @media (max-width:700px){ .ss-row{flex-wrap:wrap} .wt-acts{width:100%;justify-content:flex-end} }
 .wt-acts{min-width:214px;justify-content:flex-end}
 .wt-acts a.btn{text-decoration:none}
+
+/* One place for each thing (Dec 7, 2026) */
+.wh-track .tst{position:relative;cursor:default}
+.wh-tipbox{position:fixed;z-index:400;min-width:190px;max-width:300px;padding:8px 10px;border-radius:6px;background:var(--surface);color:var(--ink);border:1px solid var(--border);box-shadow:var(--shadow);font-size:12.5px;line-height:1.5;white-space:pre-line;pointer-events:none}
+.wh-tipbox b{display:block;margin-bottom:2px}
+.wh-track .tst:focus{outline:2px solid var(--sky);outline-offset:2px}
+.wh-edit{margin-left:auto;background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:5px;padding:5px 12px;font:600 12.5px var(--display);cursor:pointer}
+.wh-edit:hover{background:rgba(255,255,255,.2)}
+.wh-ed{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 14px}
+.wh-ed .fld:has(textarea){grid-column:1/-1}
+.wh-ed-d{margin-top:8px}
+.wh-ed-d summary{cursor:pointer;font-weight:600;font-size:13px}
+.pb button.btn.sm[data-x]{font-size:13px;padding:7px 14px;font-weight:600;border-color:var(--border-strong);color:var(--ink);background:var(--surface)}
+.pb button.btn.sm[data-x]:hover{border-color:var(--accent);background:var(--accent-soft)}
 </style>
 <script src="/assets/session.js"></script>
 <script src="/assets/back.js"></script>
@@ -2308,7 +2322,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-12-07T23:36:45Z',fp:'25443bf3'};
+window.__mmsBuild={at:'2026-12-08T00:23:06Z',fp:'345d826c'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -7806,14 +7820,15 @@ const HELP_TOPICS={
     'Click any card to open its panel. The tabs across the top hold everything about it. The panel stays where you scrolled to while you work in it.',
     ['Overview (called the Facilitator View for facilitators): where it is, whose move it is, and the next step button. Depending on the step, it also shows the Publishing box (from License Designation until it’s checked on the website), Architecture Help, License Designation, and Reviews and Decisions.',
      'Customize This View (at the bottom of the Overview): show, collapse or hide each section, and the leaders and dates in the top band. Your choice holds on every work request. Anything you need to do still shows when it’s needed, marked Needed now, and moves up under the next step. Every tab stays as it is.',
-     'Reviews and Decisions (on the Overview): each review step in order, with its decision and date. A step marked Before the MMS happened in the old process, so there is nothing to do for it now.',
-     'Details: workgroup, facilitator, size (the letter box on every card; hover it for the full name), classification and the rest of its record. Parts with Their Own License Designation is here too; see Parts in this Help.',
-     'Key Dates: start, Target to Submit to IM, comment period dates and what actually happened when. A box with no date stays blank. Once a resubmission is in, the date box shows Resubmitted to IM Review (or the step it went back to) and counts the days from then, not from the first time.',
+     'Reviews and Decisions (on the Overview): each review step in order, with its decision and date. In Smartsheet means that step happened there, before the MMS, so there is nothing to do for it now.',
+     'Edit Details (top right of the header): the work request’s name, workgroup, facilitator, size, classification and the rest of its record, and Add Parts (Parts with Their Own License Designation). MISMO staff can also correct a date there.',
+     'The step bar in the header: point to (or tab to) a step to see its dates, such as when it was submitted, approved, sent to IM or published. The MMS records them as the work moves; each move is in History.',
      'Files: every document for this work request in SharePoint, including files added straight into its SharePoint folder. Click one to open it.',
+     'Leadership: the workgroup’s current leaders.',
      'Architecture: shows only when the work request has Architecture Help. It covers what was asked, who is working on it, the status, the estimated effort and the notes.',
      'Links: anything else worth keeping with it, such as a draft or a Teams thread.',
      'Comments: what came in through the public comment form, during and after its comment period.',
-     'Reviews: the Reference Model QC reports (and AI Review reports, for Erin and MISMO staff), and IM’s past decisions.',
+     'Reviews (only while there’s something there: Editor Review, IM, AWG, or a review on record): the AI Review and Reference Model QC reports, running them, and IM’s past decisions.',
      'History: every move, who made it and when. Type in Add a note to the history and press Enter or click Add Note.',
      'Smartsheet (only on work requests brought over from Smartsheet): what Smartsheet held, for the record: its phase and status, its IM and AWG records, the dates only Smartsheet had, the links on its row and its history. Nothing there needs filling in. On Reviews and Decisions, In Smartsheet means that step happened there, before the MMS.',
      'Files also lists the work product’s links (the Resource Library entry, the download, the comment form, MISMO Connect, the SharePoint folder), each with Copy.',
@@ -8046,7 +8061,7 @@ const HELP_TOPICS={
     [['Open Comment Periods','comment']]],
   parts:['Parts: More Than One License Designation','facilitator staff approver',
     'Some work requests have pieces that need their own license, such as a reference model with three or four parts. Parts move through every step together, and each one gets its own License Designation.',
-    ['Open the work request and go to Details. Find Parts with Their Own License Designation.',
+    ['Open the work request and click Edit Details in the header, then Add Parts.',
      'Click + Add Parts. Enter each part’s name and kind, then click Save Parts. Use Edit the Parts to change them later.',
      'Nothing else changes: the work request still goes through AI Review, IM and AWG as one.',
      'After AWG, the MMS recommends a designation for each part. The License Designation section shows a row per part.',
@@ -11804,6 +11819,10 @@ rlPress=async function(t0,stage){ const t=S.tickets[t0.id]||t0; const R=pbR(t,st
 /* the top-of-page buttons follow the same rule; Mark Published needs the final posting (or the entry made by hand) */
 const _stageActionsPB=stageActions;
 stageActions=function(t){ let A=_stageActionsPB(t); if(!t||t.state!=='active') return A;
+  /* Dec 7 (Jonna: "where is Everything Works?"): the Publishing box's next button is also at the top, beside the next step */
+  { const st=pbStageOf(t), N=st&&pbNow(t,st);
+    if(N&&N.pb==='chk'&&soStaff()&&!A.some(a=>/^Everything Works/.test(a.label||''))) A.unshift({label:'Everything Works →',fn:()=>pbCheck(t,st),cls:'pri'});
+    if(N&&N.pb==='ok'&&pbCanApprove(t)&&!A.some(a=>/Approve/.test(a.label||''))) A.unshift({label:(sameName(t.facilitator,S.me&&S.me.name)?'I Approve This →':'Approve for '+pbFac(t)+' →'),fn:()=>pbApprove(t,st),cls:'pri'}); }
   if(t.stage==='comment'&&!pbApproved(t,'comment')) A=A.filter(a=>!/^Review and Publish for Comment/.test(a.label||''));
   if(t.stage==='comment'&&t.sub==='setup'&&!t.rlByHand) A=A.filter(a=>!/^Posted: Set Comment Dates/.test(a.label||''));   /* only when the entry is made by hand */
   if(t.stage==='release'){ A=A.filter(a=>!/^Review and Publish Final/.test(a.label||'')||pbApproved(t,'final')); if(!pbFinalReady(t)) A=A.filter(a=>!/^Mark Published/.test(a.label||'')); else A=A.map(a=>/^Mark Published/.test(a.label||'')?Object.assign({},a,{label:'Add to the Website →'}):a); }
@@ -11927,6 +11946,74 @@ document.addEventListener('click',e=>{ const el=e.target&&e.target.closest&&e.ta
   if(el.dataset.wtcopy){ try{ navigator.clipboard.writeText(el.dataset.wtcopy); toast('Link copied'); }catch(x){ toast('Couldn’t copy'); } return; }
   if(el.dataset.wtstop){ wtStop[el.dataset.wtstop]=true; el.disabled=true; el.textContent='Stopping…'; return; }
   if(S.viewAs) return; const t=S.tickets[el.dataset.wtren]; if(t) wtRename(t,el.dataset.ssp); });
+/* ---------- One place for each thing on the work request (Dec 7, 2026: Jonna) ----------
+   - Leadership: its own tab. Off the header and off the Overview (it was on both).
+   - Details: not a tab any more. Edit Details in the header changes them (name, workgroup, facilitator, size and the
+     rest; MISMO staff also correct the dates there).
+   - Key Dates: not a tab any more. The dates are on the header's step bar: hover a step (or focus it) to see them. The
+     MMS records them on its own, and each move is in History. Latest Activity is off the Overview: it's History.
+   - Comment Period Card: gone everywhere; the Publishing box does it.
+   - Reviews: shows only while there is something to do or see there (Editor Review, IM, AWG, or a review on record).
+   - Ask to Put on Hold, Ask to Close, Ask to Cancel, Ask for Architecture Help: full-size buttons. */
+const WH_DATES={approved:[['submitted','Submitted'],['bet','Approved by BET']],cfp:[['cfpPublished','Call for Participation published']],kickoff:[['kickoffMeeting','Kickoff meeting'],['kickoffGc','Kickoff approved']],
+  work:[['workStart','Work started'],['targetIM','Target to submit to IM'],['prevTargetIM','Earlier target']],aireview:[['aiSubmitted','Sent for editor review'],['aiDecision','Editor review done']],
+  im:[['imSubmitted','Submitted to IM'],['imDecision','IM decision']],awg:[['awgSubmitted','Submitted to AWG'],['awgDecision','AWG decision']],designation:[['designation','Designated']],
+  'gc-comment':[['gcComment','Approved for comment']],comment:[['commentStart','Comment period opened'],['commentEnd','Comment period ends']],post:[['postGc','Approved to publish']],
+  'gc-publish':[['postGc','Approved to publish']],release:[['published','Published'],['regulation','Regulation or mandate']]};
+function whTip(t,key,desc){ const d=t.dates||{}; const L=(WH_DATES[key]||[]).filter(([k])=>d[k]).map(([k,l])=>(k==='commentEnd'&&d[k]<today()?'Comment period ended':l)+': '+fmt(d[k]));
+  return L.length?L.join('\n'):(desc||'No dates yet'); }
+const WH_EDIT=[['name','Work Request Name','text'],['product','Work Product Name','text'],['workgroup','Workgroup','text'],['groupType','DWG or CoP','sel',['','CoP','DWG']],['facilitator','Facilitator','fac'],
+  ['size','Size','size'],['classification','Classification','sel',['','Standard','Collateral']],['workType','Work Type','sel',['','Initiative','Initiative Deliverable','Maintenance','Non-Initiative']],['reqType','Request Type','sel',['','New','Update']],
+  ['segment','MISMO Segment','text'],['rmRelease','Part of RM Release','text'],['productPageName','Product Page Name','text'],['summary','Summary','area']];
+const WH_EDIT_DATES=[['submitted','Submitted'],['bet','Approved (BET)'],['workStart','Work Start'],['imSubmitted','IM Submitted'],['imDecision','IM Decision'],['awgDecision','AWG Decision'],['gcComment','Approval to Comment'],['commentStart','Comment Start'],['commentEnd','Comment End'],['postGc','Approval to Publish'],['published','Published'],['regulation','Regulation / Mandate']];
+const whCanEdit=t=>!!(S.canWrite&&!S.viewAs&&(S.isStaff||sameName(t.facilitator,viewer().name)));
+async function whEdit(t0){ const t=S.tickets[t0.id]||t0; if(!whCanEdit(t)) return; const facs=(S.people.facilitators||[]).map(p=>p.name).sort();
+  const sizes=(t.sizeScale==='hub'&&typeof HUB_SIZES!=='undefined')?HUB_SIZES.map(z=>[z[0],z[1]+' · '+z[2]]):SIZES;
+  const f=([k,l,ty,o])=>{ const v=t[k]==null?'':t[k]; const el=ty==='sel'?sel('e_'+k,o.includes(v)?o:o.concat([v]),v):ty==='fac'?sel('e_'+k,[''].concat(facs.includes(v)||!v?facs:facs.concat([v])),v):ty==='size'?sel('e_'+k,[['','—']].concat(sizes),v):ty==='area'?ta('e_'+k,v):inp('e_'+k,v); return fld(l,el); };
+  const d=t.dates||{}, staff=!!S.isStaff;
+  const v=await modal({title:'Edit Details',text:esc(t.wr),ok:'Save',body:'<div class="wh-ed">'+WH_EDIT.map(f).join('')+'</div>'+
+    (typeof partsCanEdit==='function'&&partsCanEdit(t)&&t.state==='active'&&!['gc-comment','comment','post','gc-publish','release'].includes(t.stage)?'<p style="margin:8px 0 0"><button type="button" class="btn sm" data-whparts="'+esc(t.id)+'">'+(typeof hasParts==='function'&&hasParts(t)?'Change the Parts':'Add Parts')+'</button> <span class="muted" style="font-size:12.5px">Parts with their own License Designation (a release’s schema, LDD and iGuide, say)</span></p>':'')+
+    (staff?'<details class="wh-ed-d"><summary>Correct a date (MISMO staff)</summary><p class="muted" style="font-size:12.5px;margin:6px 0">The MMS records these as the work moves. Change one only to correct it.</p><div class="wh-ed">'+WH_EDIT_DATES.map(([k,l])=>fld(l,dateField('d_'+k,d[k]||'',''))).join('')+'</div></details>':'')});
+  if(!v) return; const x=clone(S.tickets[t.id]||t), b=clone(x), ch=[];
+  WH_EDIT.forEach(([k,l])=>{ const nv=String(v['e_'+k]==null?'':v['e_'+k]).trim(), ov=String(x[k]==null?'':x[k]).trim(); if(nv!==ov){ ch.push(l+(ov?' (was '+ov.slice(0,60)+')':'')); if(nv) x[k]=nv; else delete x[k]; } });
+  if(staff) WH_EDIT_DATES.forEach(([k,l])=>{ const nv=String(v['d_'+k]||'').trim(), ov=String(d[k]||''); if(nv!==ov){ ch.push(l+' '+(nv?fmt(nv):'cleared')+(ov?' (was '+fmt(ov)+')':'')); x.dates=Object.assign({},x.dates); if(nv) x.dates[k]=nv; else delete x.dates[k]; } });
+  if(!ch.length) return toast('Nothing changed'); hist(x,'Details changed: '+ch.join('; ')); await saveTicket(x,'Saved',b); renderAll(); }
+const _renderPanelWH=renderPanel;
+renderPanel=function(){ _renderPanelWH(); if(!S.panel||String(S.panel).startsWith('arch:')) return; const t=S.tickets[S.panel]; if(!t) return; const P=$('#panel'), pb=P&&$('.pb',P); if(!pb) return; const tabs=$('.wh-tabs',pb); if(!tabs||tabs.dataset.wh) return; tabs.dataset.wh='1';
+  const ov=$('[data-wtab="over"]',pb);
+  /* the step bar: each step's dates on hover */
+  const list=stages(); $$('.wh-track .tst',pb).forEach((el,i)=>{ const s=list[i]; if(!s) return; el.dataset.tip=whTip(t,s.key,s.desc); el.removeAttribute('title'); el.tabIndex=0; el.setAttribute('aria-label',s.name+'. '+el.dataset.tip.replace(/\n/g,'. ')); });
+  /* Edit Details in the header */
+  const top=$('.wh-top',pb); if(top&&whCanEdit(t)&&!$('[data-whedit]',top)) top.insertAdjacentHTML('beforeend','<button type="button" class="wh-edit" data-whedit="'+esc(t.id)+'">Edit Details</button>');
+  /* Details and Key Dates tabs off (their sections stay out of sight); Latest Activity and the Comment Period Card off */
+  /* what lived on Details: Parts go on the Overview once there are parts (set up from Edit Details); the License Designation copy is on Reviews and Decisions already; anything else moves to the Overview */
+  const det=$('[data-wtab="det"]',pb); if(det&&ov) $$(':scope > .psec',det).forEach(s=>{ if(s.matches('[data-sec="details"],.fv-facts,.fv-ref')) return; if(s.classList.contains('desig-sec')){ s.remove(); return; }
+    if(s.classList.contains('pt-sec')){ if(typeof hasParts==='function'&&hasParts(t)) ov.appendChild(s); else s.remove(); return; } ov.appendChild(s); });
+  $$('[data-ptab="det"],[data-ptab="dates"]',tabs).forEach(b=>b.remove()); $$('[data-wtab="det"],[data-wtab="dates"]',pb).forEach(w=>{ w.hidden=true; w.dataset.off='1'; });
+  if(ov) $$('.wh-recent',ov).forEach(x=>x.remove()); $$('.cp-sec',pb).forEach(x=>x.remove());
+  /* Leadership: a tab of its own */
+  $$('.wh-people > :not(.wh-fac)',pb).forEach(x=>x.remove());
+  let leadSecs=$$('[data-wtab] > .psec',pb).filter(s=>/^Current Leadership/.test((($('h4',s)||{}).textContent)||''));
+  leadSecs.forEach(s=>s.remove()); const lh=(typeof leadPanel==='function'&&t.workgroup)?leadPanel(t):'';
+  if(lh){ const pane=document.createElement('div'); pane.className='wtab pgrid'; pane.dataset.wtab='lead'; pane.innerHTML=lh; $$('.psec',pane).forEach(s=>s.classList.add('full')); [...pb.querySelectorAll('.wtab')].pop().after(pane);
+    const b=document.createElement('button'); b.type='button'; b.setAttribute('role','tab'); b.dataset.ptab='lead'; b.innerHTML=whIc('wg')+'<span>Leadership</span>'+((leadersFor(t)||[]).length?'<b>'+leadersFor(t).length+'</b>':''); const fb=$('[data-ptab="files"]',tabs); fb?fb.after(b):tabs.appendChild(b); }
+  /* Reviews: only when there's something there */
+  const rvb=$('[data-ptab="rev"]',tabs); if(rvb){ const n=typeof rvFor==='function'?rvFor(t).length:0; if(!n&&!['aireview','im','awg'].includes(t.stage)&&!t.ed){ rvb.remove(); const w=$('[data-wtab="rev"]',pb); if(w) w.remove(); } }
+  /* the tab clicks (new tabs and any moved ones) */
+  if(!$$('.wh-tabs [data-ptab]',pb).some(b=>b.dataset.ptab===S.ptab)) S.ptab='over';
+  const show=k=>{ S.ptab=k; $$('.wh-tabs [data-ptab]',pb).forEach(x=>x.setAttribute('aria-selected',x.dataset.ptab===k)); $$('.wtab',pb).forEach(w=>w.hidden=w.dataset.off==='1'||w.dataset.wtab!==k); };
+  $$('.wh-tabs [data-ptab]',pb).forEach(b=>b.onclick=e=>{ e.preventDefault(); show(b.dataset.ptab); });
+  show(S.ptab); };
+document.addEventListener('click',e=>{ const pp=e.target&&e.target.closest&&e.target.closest('[data-whparts]'); if(pp){ e.preventDefault(); const t=S.tickets[pp.dataset.whparts]; const c=document.querySelector('#modal-root [data-m=cancel]'); if(c) c.click(); if(t) setTimeout(()=>editParts(t),120); return; }
+  const b=e.target&&e.target.closest&&e.target.closest('[data-whedit]'); if(!b) return; e.preventDefault(); if(S.viewAs) return; const t=S.tickets[b.dataset.whedit]; if(t) whEdit(t); });
+/* the step bar's hover box sits on the page, so the header never cuts it off */
+function whTipShow(el){ whTipHide(); const r=el.getBoundingClientRect(), b=document.createElement('div'); b.className='wh-tipbox'; b.id='whtip'; b.setAttribute('role','tooltip');
+  const nm=(el.getAttribute('aria-label')||'').split('. ')[0]; b.innerHTML='<b>'+esc(nm)+'</b>'+esc(el.dataset.tip); document.body.appendChild(b);
+  const w=b.offsetWidth; b.style.left=Math.max(8,Math.min(window.innerWidth-w-8,r.left))+'px'; b.style.top=(r.bottom+6)+'px'; }
+function whTipHide(){ const b=document.getElementById('whtip'); if(b) b.remove(); }
+document.addEventListener('mouseover',e=>{ const el=e.target&&e.target.closest&&e.target.closest('.wh-track .tst[data-tip]'); if(el) whTipShow(el); else if(document.getElementById('whtip')) whTipHide(); });
+document.addEventListener('focusin',e=>{ const el=e.target&&e.target.closest&&e.target.closest('.wh-track .tst[data-tip]'); if(el) whTipShow(el); });
+document.addEventListener('focusout',whTipHide); window.addEventListener('scroll',whTipHide,true);
 /* ---------- Tour mode: what the Work Request Journey drives (Nov 27, 2026) ----------
    resources.mismo.org/mms/journey/ frames this MMS with made-up practice data (mms-door.js opens no door to the relay,
    so nothing real is read, saved or sent). The journey page loads each step's data and person here, moves to the view,
