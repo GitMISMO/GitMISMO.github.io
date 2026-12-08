@@ -4,6 +4,10 @@ What changed in this repository's own pages (the home page, `assets/`, `forms/`,
 tools with their own folder here (Membership Desk, Accounting Desk, Connected Systems, MMS, IM Review, AWG Review)
 keep their own changelogs.
 
+## Dec 8, 2026
+
+- **Teach MISMO Boot Camp in 2027** (CN-382, from Perry; waits for Jonna's OK): a new public page at `forms/bootcamp-instructor/` (no sign-in, noindex, the website template, like the Mic'd Up guest form) where people offer to teach Boot Camp: name, email, company, title, whether they have taught or taken Boot Camp, which of the four lessons (with each lesson's topics from www.mismo.org/events/boot-camp) and which of the five 2027 sessions, and anything else. Answers go to the same Power Automate flow as the Mic'd Up guest form, marked `form = "bootcamp-instructor"` (`lessons` as lesson numbers 1 to 4, `sessions` as each session's first day, `YYYY-MM-DD`), with the honeypot and the Cloudflare Turnstile check above the button as on Subscribe. Questions go to Perry Williams. Its page safety list is in `_internal/page-safety.py`.
+
 ## Dec 7, 2026
 
 - **Member 360 reads Team HQ, Sponsorship Portal and Membership Desk copies** (CN-378, approved by Jonna Dec 7): three read-only relay keys, `team-hq-member-360` (team-hq-data), `sponsorship-member-360` (sponsorship-data) and `desk-member-360` (membership-desk-data), each reading only `data/member-360/` and writing nothing, added to `_internal/projects.json` and to Member 360's `also` in `assets/tools.json`, so everyone with Member 360 sees Industry Events, Sponsorships, Square Specials and To-Dos without the other tools. An administrator must open People & Access and press Save Access once for the keys to reach people.
