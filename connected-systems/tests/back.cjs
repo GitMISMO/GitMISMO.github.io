@@ -695,7 +695,7 @@ function scoreMap() {
       await page.close();
     });
     /* Storage (Jonna, Dec 7, 2026): one bar per system from csstorage.json, amber past 70%, red over 1 MB, a rail per system */
-    await check('Storage: a bar per system, amber past 70%, red over 1 MB, and the system’s largest files in the rail', async () => {
+    await check('Storage: a bar per system, amber past 70%, red over 1 MB (amber while still being built), and the system’s largest files in the rail', async () => {
       const MB = 1048576, at = new Date().toISOString();
       const st = { docs: { current: { storageAt: at, storage: [
         { sys: 'Alpha', repos: ['alpha-data'], files: 12, over70: 2, over100: 0, oldCopies: 1, pct: 85.2, repoMB: 3.1, top: [{ repo: 'alpha-data', path: 'data/big-1.json', bytes: Math.round(1.6 * MB), changed: '2026-10-01T00:00:00Z', old: true }, { repo: 'alpha-data', path: 'data/parts-0.json', bytes: Math.round(0.852 * MB) }] },
@@ -705,9 +705,9 @@ function scoreMap() {
       await page.waitForTimeout(900);
       expect(await current(page) === 'storage', '#storage opened ' + await current(page));
       const rows = await page.$$eval('#v-store .st-row', R => R.map(r => [r.querySelector('.st-n').firstChild.textContent, r.querySelector('.st-p').textContent, r.querySelector('.st-fill').className, r.querySelector('.st-fill').style.width]));
-      expect(JSON.stringify(rows) === JSON.stringify([['Beta', '120.5%', 'st-fill bad', '100%'], ['Alpha', '85.2%', 'st-fill warn', '85.2%'], ['Gamma', '12%', 'st-fill ', '12%']]), 'rows ' + JSON.stringify(rows));
+      expect(JSON.stringify(rows) === JSON.stringify([['Beta', '120.5%', 'st-fill warn', '100%'], ['Alpha', '85.2%', 'st-fill warn', '85.2%'], ['Gamma', '12%', 'st-fill ', '12%']]), 'rows ' + JSON.stringify(rows));
       const figs = await page.$$eval('#v-store .cs2-fig b', B => B.map(b => b.textContent));
-      expect(figs.slice(0, 4).join() === '1,2,1,3', 'figures ' + figs.join());
+      expect(figs.slice(0, 4).join() === '0,2,1,3', 'figures ' + figs.join());   /* Beta is still being built: not counted over the limit */
       await page.click('#v-store .st-row:nth-child(2)'); await page.waitForTimeout(400);
       expect(await railOpen(page), 'selecting a system did not open the right rail');
       const rail = await page.$eval('#xrail', x => x.innerText);

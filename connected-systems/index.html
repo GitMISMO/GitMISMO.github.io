@@ -900,7 +900,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
 <script>
 (function(){
   'use strict';
-  var BUILD = '20261207-1945';
+  var BUILD = '20261207-1950';
   var RELAY = 'https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws';
   var KEY = 'connected-systems', FILE = '/file/data/systemsmap.json';
   /* Storage watch (CN-271, Dec 6, 2026): the size of each file read from connected-systems-data. One over 70% of the save
@@ -1733,7 +1733,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
     hd.appendChild(ab); v.appendChild(hd);
     if (!S || !S.length) { v.appendChild(el('div', 'msg', 'The first measurement is on its way. Storage is measured every hour.')); return; }
     var sum = function(k){ return S.reduce(function(n, s){ return n + (+s[k] || 0); }, 0); };
-    var over = sum('over100'), warn = sum('over70'), old = sum('oldCopies'), files = sum('files');
+    var over = S.reduce(function(n, s){ return n + (s.building ? 0 : (+s.over100 || 0)); }, 0), warn = sum('over70'), old = sum('oldCopies'), files = sum('files');
     var figs = el('div', 'cs2-figs');
     [[over, 'Over the Limit', over ? 'bad' : ''], [warn, 'Over 70%', warn ? 'you' : ''], [old, 'Old Copies Over 1 MB'], [S.length, 'Systems Measured'], [files.toLocaleString('en-US'), 'Files Measured']].forEach(function(x, i){
       var d = el('div', 'cs2-fig' + (i === 0 ? ' big' : '') + (x[2] ? ' ' + x[2] : '')); d.appendChild(el('b', null, String(x[0]))); d.appendChild(el('span', null, x[1])); figs.appendChild(d); });
@@ -1746,7 +1746,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
       var n = el('div', 'st-n'); n.append(s.sys); if (s.building) n.appendChild(el('span', 'cs2-tag', 'Still Being Built'));
       var top = (s.top || []).filter(function(f){ return !f.old; })[0];
       n.appendChild(el('small', null, top ? top.path.replace(/^data\//, '') + ' · ' + kb(top.bytes) : 'No files yet')); r.appendChild(n);
-      var bar = el('div', 'st-bar'), f = el('span', 'st-fill ' + stLevel(s.pct || 0)); f.style.width = Math.min(100, s.pct || 0) + '%'; bar.appendChild(f); bar.appendChild(el('span', 'st-70')); r.appendChild(bar);
+      var bar = el('div', 'st-bar'), f = el('span', 'st-fill ' + (s.building && (s.pct || 0) >= 100 ? 'warn' : stLevel(s.pct || 0))); f.style.width = Math.min(100, s.pct || 0) + '%'; bar.appendChild(f); bar.appendChild(el('span', 'st-70')); r.appendChild(bar);
       r.appendChild(el('span', 'st-p', (s.pct || 0) + '%'));
       r.addEventListener('click', function(){ openStore(s); }); L.appendChild(r);
     });
@@ -1759,7 +1759,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
     openRail('Storage · Largest File ' + (s.pct || 0) + '% of 1 MB', s.sys, function(b, sec){
       meta(b, [el('span', 'cs2-tag' + (stLevel(s.pct || 0) ? ' you' : ''), (s.pct || 0) >= 100 ? 'Over the Limit' : (s.pct || 0) >= 70 ? 'Worth Watching' : 'Comfortable'), s.building ? 'Still being built' : '', (s.files || 0) + ' files']);
       var said = [];
-      if (s.over100) said.push(s.over100 + ' file' + (s.over100 === 1 ? ' is' : 's are') + ' over 1 MB, so the relay can’t read ' + (s.over100 === 1 ? 'it' : 'them') + ' back.');
+      if (s.over100) said.push(s.building ? s.over100 + ' file' + (s.over100 === 1 ? ' is' : 's are') + ' over 1 MB. It isn’t live yet, so no page reads ' + (s.over100 === 1 ? 'it' : 'them') + '; ' + (s.over100 === 1 ? 'it needs' : 'they need') + ' splitting into parts before it goes live.' : s.over100 + ' file' + (s.over100 === 1 ? ' is' : 's are') + ' over 1 MB, so the relay can’t read ' + (s.over100 === 1 ? 'it' : 'them') + ' back.');
       if (s.over70) said.push(s.over70 + ' file' + (s.over70 === 1 ? ' is' : 's are') + ' over 70%.');
       if (s.oldCopies) said.push(s.oldCopies + ' old cop' + (s.oldCopies === 1 ? 'y is' : 'ies are') + ' over 1 MB but haven’t changed in days, so nothing is reading ' + (s.oldCopies === 1 ? 'it' : 'them') + '.');
       sec('In Short', said.length ? said.join(' ') : 'Every file is comfortably under the limit.');
