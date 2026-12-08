@@ -6,6 +6,8 @@ keep their own changelogs.
 
 ## Dec 7, 2026
 
+- **Member 360 reads Team HQ, Sponsorship Portal and Membership Desk copies** (CN-378, approved by Jonna Dec 7): three read-only relay keys, `team-hq-member-360` (team-hq-data), `sponsorship-member-360` (sponsorship-data) and `desk-member-360` (membership-desk-data), each reading only `data/member-360/` and writing nothing, added to `_internal/projects.json` and to Member 360's `also` in `assets/tools.json`, so everyone with Member 360 sees Industry Events, Sponsorships, Square Specials and To-Dos without the other tools. An administrator must open People & Access and press Save Access once for the keys to reach people.
+
 - **"I'm not a robot" check and one-time form pass on the forms that send straight to Power Automate** (CN-173, approved by Jonna Dec 4): the certification applications (AI Governance, AMSP, CMSP, CMSP Reference, Consultant, eMortgage, Product, FRAME and its questionnaire read), Comment, Points, Remediation, Schedule and Request (its pictures too). Before each post to a flow the page asks the save relay for a pass (new shared `assets/form-pass.js`) and sends it as `relayPass`; a small "One Quick Check" card with Cloudflare Turnstile opens only when the relay asks for the check. Until passes are switched on (CN-175) the relay answers 404 and every form sends exactly as before. Schedule and Remediation now check back every 15 seconds while a booking saves (was 6), since each check-back takes a pass. FRAME for Regulators shows the check above its button and sends through the relay's sign-ups door like Subscribe, straight to its flow until the relay lists it (CN-175). New check: `_internal/check-form-passes.py`.
 
 ## Dec 6, 2026
