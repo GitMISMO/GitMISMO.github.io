@@ -89,7 +89,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 @media (max-width:760px){.hero .wrap{grid-template-columns:1fr}.ring{display:none}.journey{grid-template-columns:repeat(7,minmax(74px,1fr));overflow-x:auto;padding-bottom:4px}}
 
 /* steps */
-.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:-1px;padding-block:18px 0}
+.steps{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:10px;margin-top:-1px;padding-block:18px 0}
 .stepbtn{display:flex;gap:12px;align-items:center;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:12px 14px;cursor:pointer;min-width:0;box-shadow:var(--shadow)}
 .stepbtn:hover{border-color:var(--border-strong)}
 .stepbtn[aria-current="step"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),var(--shadow)}
@@ -476,3 +476,41 @@ td select.in{padding:5px 8px;font-size:13px}
 }
 .opt{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;cursor:pointer}
 .opt input{margin-top:3px}
+/* Use cases the company adds, and step 4 Documents with Excel-filter style tag lists (Dec 8, 2026) */
+.ucpick .ucadd{border-style:dashed;border-color:var(--border-strong);background:var(--surface-2)}
+.ucpick .ucadd b{color:var(--accent)}
+.ucbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13.5px;color:var(--ink-2);padding:8px 12px;border:1px solid var(--border);border-radius:5px;background:var(--surface-2);margin-bottom:12px}
+.drop{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border:2px dashed var(--border-strong);border-radius:6px;padding:18px 20px;background:var(--surface-2);margin-top:12px}
+.drop>div{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.drop>div b{font-size:15px}.drop>div span{font-size:12.5px;color:var(--ink-3)}
+.drop .ddhint{flex-basis:100%;margin:0}
+.drop.over{border-color:var(--accent);background:var(--surface-3)}
+.ddhint{font-size:12px;color:var(--ink-3);margin:6px 0 0}
+.doctbl{margin-top:14px;border:1px solid var(--border);border-radius:6px}
+.doctbl .dhead,.doctbl .drow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) auto;gap:12px;align-items:start;padding:10px 12px}
+.doctbl .dhead{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);background:var(--surface-2);border-bottom:1px solid var(--border);border-radius:6px 6px 0 0}
+.doctbl .drow+.drow{border-top:1px solid var(--rule)}
+.doctbl .dn{min-width:0;font-weight:600;font-size:13.5px;word-break:break-word}
+.doctbl .dn .m{display:block;font-weight:400;font-size:12px;color:var(--ink-3);margin-top:2px}
+.doctbl .dtags{font-size:13px;color:var(--ink-2)}
+.dd{position:relative;min-width:0}
+.ddbtn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;font:inherit;font-size:13px;color:var(--ink);background:var(--surface-2);border:1px solid var(--border);border-radius:5px;padding:7px 10px;cursor:pointer}
+.ddbtn span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ddbtn.empty{border-color:var(--warn);color:var(--warn)}
+.ddbtn:hover,.dd.open .ddbtn{border-color:var(--accent)}
+.ddbtn .car{font-size:11px;color:var(--ink-3)}
+.ddpanel{position:absolute;z-index:40;top:calc(100% + 4px);left:0;width:max(100%,290px);max-height:380px;overflow:auto;background:var(--surface);border:1px solid var(--border-strong);border-radius:5px;box-shadow:0 10px 28px rgba(13,49,76,.2);padding:8px}
+.ddpanel .ddsearch{padding:6px 9px;font-size:13px;margin-bottom:6px}
+.ddpanel label{display:flex;gap:8px;align-items:flex-start;font-size:13px;padding:4px 4px;border-radius:3px;cursor:pointer}
+.ddpanel label:hover{background:var(--surface-2)}
+.ddpanel label input{margin-top:2px}
+.ddpanel .ddall{border-bottom:1px solid var(--rule);margin-bottom:4px;padding-bottom:6px}
+.ddfoot{display:flex;justify-content:flex-end;margin-top:6px;position:sticky;bottom:-8px;background:var(--surface);padding:6px 0 2px}
+.ddother{margin-top:6px;padding:6px 9px;font-size:13px}
+.ddwrap{min-width:0}
+@media (max-width:760px){
+  .doctbl .dhead{display:none}
+  .doctbl .drow{grid-template-columns:1fr}
+  .doctbl .drow [data-lbl]:before{content:attr(data-lbl);display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);margin-bottom:4px}
+  .ddpanel{width:100%}
+}

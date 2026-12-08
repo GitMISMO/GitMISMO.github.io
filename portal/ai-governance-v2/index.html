@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-2MKh3hH7UFnmPln4Yr9rizsNIJiuTm7X2K2XskF+y50=' 'sha256-VtGbuQ+kqbCl6ohNjCNQLXpIZqE7wMFKL62CGBlF+Ck='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://higherlogicdownload.s3.amazonaws.com; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-/NAUgGZoP11fLAEmcKy/Co/Dwfh7ePWNqNC6cl6Wi3k=' 'sha256-VtGbuQ+kqbCl6ohNjCNQLXpIZqE7wMFKL62CGBlF+Ck='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://higherlogicdownload.s3.amazonaws.com; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -49,7 +49,8 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
   </div>
 </header>
 <div class="band"><div class="wrap">
-  <div class="draftnote"><b>Draft</b><span>Version 2, built from Actualize's design (Dec 3, 2026). Fictional sample company. Nothing is sent or uploaded.</span></div>
+  <div class="draftnote"><b id="bandtag">Draft</b><span id="bandtext">Version 2, built from Actualize's design (Dec 3, 2026). Fictional sample company. Nothing is sent or uploaded.</span></div>
+  <a class="btn ghost sm" id="modelink" href="?start=blank">Try It Blank</a>
   <a class="btn ghost sm" href="../ai-governance/">Open Version 1</a>
   <div class="seg" role="group" aria-label="Whose view">
     <button type="button" id="v-company" data-view="company" aria-pressed="true">Company View</button>
@@ -66,13 +67,18 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
 <script src="v2-app.js"></script>
 <script src="/cms/docview.js"></script>
 <script>
-/* Example page: the sample lives only in this browser (localStorage). */
-(function(){var KEY="resources:ai-governance-v2:draft",st=null;try{st=JSON.parse(localStorage.getItem(KEY)||"null");}catch(e){}
+/* Example page: what is typed lives only in this browser (localStorage); nothing is sent or uploaded.
+   ?start=blank is the test run (Dec 8, 2026): it starts empty, as a company would, so someone at MISMO can go through it
+   as an applicant. Files added in a test run stay on the computer; only their names are kept (text files and images open beside the page). */
+(function(){var BLANK=/[?&]start=blank\b/.test(location.search),KEY="resources:ai-governance-v2:"+(BLANK?"test":"draft"),st=null,FILES={};try{st=JSON.parse(localStorage.getItem(KEY)||"null");}catch(e){}
+function fresh(){return BLANK?{v:1,prod:{},contacts:{},ucs:[],docs:[]}:JSON.parse(JSON.stringify(window.AIG2_SAMPLE));}
+if(BLANK){document.getElementById("bandtag").textContent="Test Run";document.getElementById("bandtext").textContent="Version 2, starting blank as a company would. What you type is kept only in this browser; nothing is sent to MISMO.";document.getElementById("reset2").textContent="Start Over";var ml=document.getElementById("modelink");ml.textContent="See the Sample";ml.href=location.pathname;}
 function docs(){return (AIG2.state().docs||[]);}
-if(window.DocView)DocView.init({docs:function(){return docs().map(function(d){return {id:d.id,name:d.name,aka:d.aka,received:d.received!==false,stored:!!d.text,missing:"Sample file with no text"};});},load:function(id){var d=docs().filter(function(x){return x.id===id;})[0];return Promise.resolve(d?{name:d.name,text:d.text}:null);}});
-function go(s){AIG2.start(s,{mode:"example",me:{name:"You"},openDoc:function(id){if(window.DocView)DocView.open(id);},save:function(S){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}});}
-go(st&&st.v===1?st:JSON.parse(JSON.stringify(window.AIG2_SAMPLE)));
-document.getElementById("reset2").addEventListener("click",function(){try{localStorage.removeItem(KEY);}catch(e){}var v=AIG2.state().view;var s=JSON.parse(JSON.stringify(window.AIG2_SAMPLE));s.view=v;go(s);});
+function b64(f){return new Promise(function(ok,bad){var r=new FileReader();r.onload=function(){ok(String(r.result).split(",")[1]||"");};r.onerror=bad;r.readAsDataURL(f);});}
+if(window.DocView)DocView.init({docs:function(){return docs().map(function(d){return {id:d.id,name:d.name,aka:d.aka,received:d.received!==false,stored:BLANK?!!(FILES[d.id]&&/^(text|image)\//.test(FILES[d.id].type)):!!d.text,missing:BLANK?"In a test run the file stays on your computer (text files and images open here)":"Sample file with no text"};});},load:function(id){var d=docs().filter(function(x){return x.id===id;})[0];if(BLANK&&FILES[id]){var f=FILES[id];return b64(f).then(function(data){return {name:f.name,type:f.type,data:data};});}return Promise.resolve(d?{name:d.name,text:d.text}:null);}});
+function go(s){AIG2.start(s,{mode:BLANK?"test":"example",me:{name:"You"},openDoc:function(id){if(window.DocView)DocView.open(id);},keepFile:function(id,f){FILES[id]=f;},dropFile:function(id){delete FILES[id];},save:function(S){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}});}
+go(st&&st.v===1?st:fresh());
+document.getElementById("reset2").addEventListener("click",function(){if(BLANK&&!window.confirm("Start over? Everything typed in this test run is cleared."))return;try{localStorage.removeItem(KEY);}catch(e){}FILES={};var v=AIG2.state().view;var s=fresh();s.view=v;go(s);});
 })();
 </script>
 <script>
