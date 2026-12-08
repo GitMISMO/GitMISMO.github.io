@@ -36,6 +36,10 @@ Vanessa (and any Team HQ admin) see **Edit in Team HQ**, which opens
   `data/systemsmap.json` in GitMISMO/team-hq-data (records `current` and `requests`). Read with
   `GET <relay>/connected-systems/file/data/systemsmap.json` (reply `{content: base64}`), once on opening, then every
   15 minutes while the tab shows (see GitHub's Hourly Limit below).
+- **Storage (Jonna, Dec 7, 2026):** `data/csstorage.json`, written hourly by Storage Watch in mismo-connections
+  (`tools/storage-watch.mjs`) into team-hq-data and copied here like the other part files: `{docs:{current:{storageAt,
+  storage:[{sys, repos, files, over70, over100, oldCopies, pct, repoMB, building, top:[{repo, path, bytes, changed, old}]}]}}}`.
+  The Storage page (`paintStore`) draws one bar per system from it; a test in `tests/back.cjs` covers it.
 - **The part files (CN-326, Dec 6, 2026):** notices, failures and todos each also have their own file, `data/csnotices.json`,
   `data/csfailures.json` and `data/cstodos.json` (see One Writer per Shared File below).
 - **The copy:** GitMISMO/mismo-connections `.github/workflows/connected-systems-copy.yml` (Connected Systems Copy),

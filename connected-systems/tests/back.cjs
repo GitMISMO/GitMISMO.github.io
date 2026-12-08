@@ -72,8 +72,8 @@ async function open(browser, hash, opts) {
       if (relay.calls <= (opts.limit || 0)) return r.fulfill({ status: 429, contentType: 'application/json',
         body: JSON.stringify({ error: 'RATE_LIMITED', message: 'API rate limit exceeded', resetAt: new Date(relay.t0 + (opts.resetMs || 4000)).toISOString() }) });
       if (u.includes('relay-requests') && /\.docx/.test(u)) return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: fs.readFileSync(process.env.CS_DOCX || path.join(__dirname, 'fixtures', 'made-up-request.docx')).toString('base64') }) });
-      /* CN-326: the part files (csnotices, csfailures, cstodos); not there (404) unless a test gives them in opts.parts */
-      const pm = u.match(/data\/(csnotices|csfailures|cstodos)\.json/);
+      /* CN-326: the part files (csnotices, csfailures, cstodos, and csstorage since Dec 7, 2026); not there (404) unless a test gives them in opts.parts */
+      const pm = u.match(/data\/(csnotices|csfailures|cstodos|csstorage)\.json/);
       if (pm) { relay.parts = (relay.parts || 0) + 1; const pj = (opts.parts || {})[pm[1]]; return pj ? r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: Buffer.from(JSON.stringify(pj)).toString('base64') }) }) : r.fulfill({ status: 404, contentType: 'application/json', body: '{"error":"NOT_FOUND"}' }); }
       if (u.includes('relay-requests')) { relay.rr = (relay.rr || 0) + 1; return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: Buffer.from(JSON.stringify({ requests: opts.rr || [] })).toString('base64') }) }); }
       relay.map = (relay.map || 0) + 1;
@@ -139,7 +139,7 @@ function scoreMap() {
       await go(page, 'today'); await go(page, 'map'); await view(page, 'map/focus'); await go(page, 'safety'); await go(page, 'history');
       /* Help is its own page (Jonna, Dec 5, 2026) */
       await go(page, 'help'); expect(await helpOpen(page) && await current(page) === 'help', 'Help did not open as its own page: ' + await current(page));
-      expect(await page.evaluate(() => document.querySelectorAll('#hdrawer .hp-secs > li .hp-go').length) === 7, 'Help does not have a card with an Open button for each of the seven sections');
+      expect(await page.evaluate(() => document.querySelectorAll('#hdrawer .hp-secs > li .hp-go').length) === 8, 'Help does not have a card with an Open button for each of the eight sections');
       expect(await page.evaluate(() => getComputedStyle(document.getElementById('hdrawer')).position) === 'static', 'Help is still a panel over the page');
       await back(page); expect(!(await helpOpen(page)), 'Back did not leave Help'); expect(await current(page) === 'history', 'Back from Help went to ' + await current(page));
       await back(page); expect(await current(page) === 'safety', 'Back from History went to ' + await current(page));
@@ -586,7 +586,7 @@ function scoreMap() {
       const { page, errs, relay } = await open(browser);
       await page.evaluate(() => { window.dispatchEvent(new Event('focus')); document.dispatchEvent(new Event('visibilitychange')); });
       await page.waitForTimeout(1500);
-      expect(relay.map === 1 && (relay.parts || 0) <= 3, 'it read the map ' + relay.map + ' times and the part files ' + relay.parts + ' times');
+      expect(relay.map === 1 && (relay.parts || 0) <= 4, 'it read the map ' + relay.map + ' times and the part files ' + relay.parts + ' times');
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
     });
@@ -597,7 +597,7 @@ function scoreMap() {
       const got = await page.evaluate(() => { const c = window.__cs && window.__cs.data ? window.__cs.data() : null; return c ? { f: (c.failures || []).map(x => x.workflow), n: (c.notices || []).length } : null; });
       expect(got && got.f.length === 1 && got.f[0] === 'From Its Own File', 'failures did not come from csfailures.json: ' + JSON.stringify(got && got.f));
       expect(got && got.n === (MAP.docs.current.notices || []).length, 'a seed csnotices.json replaced the notices');
-      expect(relay.parts === 3 && relay.map === 1, 'expected the map once and each part file once, saw ' + relay.map + ' and ' + relay.parts);
+      expect(relay.parts === 4 && relay.map === 1, 'expected the map once and each part file once, saw ' + relay.map + ' and ' + relay.parts);
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
     });
@@ -692,6 +692,27 @@ function scoreMap() {
       await page.waitForTimeout(300);
       await page.evaluate(() => window.__cs.hrNow()); await page.waitForTimeout(800);
       expect((relay.saves || []).length === 2, 'second save missing');
+      await page.close();
+    });
+    /* Storage (Jonna, Dec 7, 2026): one bar per system from csstorage.json, amber past 70%, red over 1 MB, a rail per system */
+    await check('Storage: a bar per system, amber past 70%, red over 1 MB, and the system’s largest files in the rail', async () => {
+      const MB = 1048576, at = new Date().toISOString();
+      const st = { docs: { current: { storageAt: at, storage: [
+        { sys: 'Alpha', repos: ['alpha-data'], files: 12, over70: 2, over100: 0, oldCopies: 1, pct: 85.2, repoMB: 3.1, top: [{ repo: 'alpha-data', path: 'data/big-1.json', bytes: Math.round(1.6 * MB), changed: '2026-10-01T00:00:00Z', old: true }, { repo: 'alpha-data', path: 'data/parts-0.json', bytes: Math.round(0.852 * MB) }] },
+        { sys: 'Beta', repos: ['beta-data'], files: 3, over70: 0, over100: 1, oldCopies: 0, pct: 120.5, repoMB: 1, building: true, top: [{ repo: 'beta-data', path: 'data/list.json', bytes: Math.round(1.205 * MB) }] },
+        { sys: 'Gamma', repos: ['gamma-data'], files: 4, over70: 0, over100: 0, oldCopies: 0, pct: 12, repoMB: 0.2, top: [{ repo: 'gamma-data', path: 'data/small.json', bytes: Math.round(0.12 * MB) }] } ] } } };
+      const { page, errs } = await open(browser, '#storage', { parts: { csstorage: st } });
+      await page.waitForTimeout(900);
+      expect(await current(page) === 'storage', '#storage opened ' + await current(page));
+      const rows = await page.$$eval('#v-store .st-row', R => R.map(r => [r.querySelector('.st-n').firstChild.textContent, r.querySelector('.st-p').textContent, r.querySelector('.st-fill').className, r.querySelector('.st-fill').style.width]));
+      expect(JSON.stringify(rows) === JSON.stringify([['Beta', '120.5%', 'st-fill bad', '100%'], ['Alpha', '85.2%', 'st-fill warn', '85.2%'], ['Gamma', '12%', 'st-fill ', '12%']]), 'rows ' + JSON.stringify(rows));
+      const figs = await page.$$eval('#v-store .cs2-fig b', B => B.map(b => b.textContent));
+      expect(figs.slice(0, 4).join() === '1,2,1,3', 'figures ' + figs.join());
+      await page.click('#v-store .st-row:nth-child(2)'); await page.waitForTimeout(400);
+      expect(await railOpen(page), 'selecting a system did not open the right rail');
+      const rail = await page.$eval('#xrail', x => x.innerText);
+      expect(/old copy, last changed/.test(rail) && /data\/parts-0\.json/.test(rail) && /Its Largest Files/i.test(rail), 'rail: ' + rail.slice(0, 300));
+      expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
     });
     /* Keyboard use (CN-244): the left menu, a scorecard item and the right rail's × work with the keyboard alone */
