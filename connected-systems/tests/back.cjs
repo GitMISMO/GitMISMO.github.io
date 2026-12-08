@@ -217,6 +217,18 @@ function scoreMap() {
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
     });
+    await check('A reminder for Jonna is an amber Reminder, not a failed job, in plain words (CN-369)', async () => {
+      const map = JSON.parse(JSON.stringify(MAP)), ago = h => new Date(Date.now() - h * 36e5).toISOString();
+      map.docs.current.failures = [{ at: ago(1), failed: ago(2), system: 'Beta Hub', repo: 'Health Check', workflow: 'Invoice Pretend for November', url: '', times: 1,
+        wf: 'Health|Beta Hub|pretend-11', outcome: 'Needs Jonna', cause: 'Jonna needs to invoice Pretend for November.', done: 'Sent to Jonna as a Needs You reminder.',
+        forJonna: '1. Open **Beta Hub**.', link: 'https://example.org/issue/9', kind: 'reminder' }];
+      const { page, errs } = await open(browser, '#today', { map }); await page.waitForTimeout(800);
+      const r = await page.evaluate(() => { const row = document.querySelector('#v-today .ny-row'); const b = document.querySelector('#v-today .hs-l[data-id="beta"]');
+        return row && { kind: row.dataset.kind, text: row.textContent, light: b ? b.className.split(' ')[1] : '' }; });
+      expect(r && r.kind === 'rem' && /Reminder/.test(r.text) && !/Failed/.test(r.text) && !/\*\*/.test(r.text) && /Since /.test(r.text), 'reminder row: ' + JSON.stringify(r));
+      expect(r.light === 'amber', 'a reminder lights its system amber, not red: ' + r.light);
+      expect(!errs.length, 'page errors: ' + errs.join(' | ')); await page.close();
+    });
     await check('System Health: a failure is amber only while it is not fixed (CN-202)', async () => {
       const ago = h => new Date(Date.now() - h * 36e5).toISOString();
       const F = (h, system, workflow, outcome, at) => ({ at: at || ago(h), failed: ago(h), system, repo: 'GitMISMO/x', workflow, url: '', times: 1, wf: 'GitMISMO/x|' + workflow + '|main', outcome, cause: 'c', done: 'd', forJonna: '', link: '' });
