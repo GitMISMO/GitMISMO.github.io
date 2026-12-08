@@ -4,6 +4,10 @@ What changed in this repository's own pages (the home page, `assets/`, `forms/`,
 tools with their own folder here (Membership Desk, Accounting Desk, Connected Systems, MMS, IM Review, AWG Review)
 keep their own changelogs.
 
+## Dec 8, 2026
+
+- Home page: Elections HQ's tile is now Leadership HQ and opens /leadership-hq/ (on the Leadership Roster), with See who leads each group and Run the elections (Election Year) as its tasks and Leadership HQ's sections in its current order (CN-385).
+
 ## Dec 7, 2026
 
 - **Member 360 reads Team HQ, Sponsorship Portal and Membership Desk copies** (CN-378, approved by Jonna Dec 7): three read-only relay keys, `team-hq-member-360` (team-hq-data), `sponsorship-member-360` (sponsorship-data) and `desk-member-360` (membership-desk-data), each reading only `data/member-360/` and writing nothing, added to `_internal/projects.json` and to Member 360's `also` in `assets/tools.json`, so everyone with Member 360 sees Industry Events, Sponsorships, Square Specials and To-Dos without the other tools. An administrator must open People & Access and press Save Access once for the keys to reach people.
