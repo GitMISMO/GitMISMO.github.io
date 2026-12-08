@@ -2,6 +2,7 @@
 
 One line per change people would notice, newest first.
 
+- 2026-12-07: Behind the scenes (CN-377): the Square specials and the desk to-dos are also kept as copies in data/member-360/, so people with Member 360 but not the Desk see them in Member 360. Nothing changes on the page.
 - 2026-12-07: Look Up. The search box now also finds any company or person Member 360 knows, by name, email or Aptify ID (Companies and People in the results). Selecting one opens a read-only card: Aptify ID, status, level, member type, status in Aptify, membership dates, the renewal, an application's stage, member benefits and every contact with title, email and roles, the person searched for highlighted. Update a Contact is one click away. A Member 360 note tagged to MISMO Membership links straight to it (#look/<company>). Help has a Look Up topic. Nothing from Member 360's notes, pipeline, forecast or owner shows here.
 - 2026-12-06: Behind the scenes (CN-313): an error on someone's screen is now noted quietly and passed to Jonna through the desk's health report, checked every 6 hours. Nothing new shows on the page; Help's Questions says what the note holds.
 - 2026-12-06: Behind the scenes (CN-270): a daily Storage Watch flags any saved file over 70% of the 1 MB save limit, and the automatic checks are proven not to depend on the date (run as if Nov 30 and Dec 31). Nothing changes on the page. The guide now says the Largest Saved File line is off the menu (since Nov 30).

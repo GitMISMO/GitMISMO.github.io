@@ -95,6 +95,7 @@ same session as any change to one. Add fields; never rename or remove one anothe
 | `todos` | Member 360, whenever someone with edit rights has it open | the desk | New members, free memberships and IIF lenders to set up; what Aptify shows done; Payment in Process items from Member 360 (`pip`) and paid marks (`invPaid`) |
 | `applications` (+ `file/data/application-pdfs/<id>.pdf`) | Member 360's Membership Application PDFs job (member-360-data), on each application | the desk | Website applications (tests left out) and their PDFs: an application Member 360 hasn't listed yet shows on the To Do as a set-up built from the application alone, and Open the Application (PDF) reads the desk's own copy first (Nov 22, 2026) |
 | `square` | MISMO Money | the desk | Square special-rate members (TMC, Broker, ACUMA) to set up, set up and waiting for payment |
+| `member-360/square.json`, `member-360/todos.json` (files) | the Member 360 Copies job in membership-desk-data, on every push that changes `data/square.json` or `data/todos.json` | Member 360, through its own read-only relay key for this repository's `data/member-360/` folder only | Exact copies of `square` and `todos`, so people with Member 360 but not the Desk see Square Specials and Desk To-Dos (CN-377). Nothing else goes in that folder |
 | `done` | the desk | the desk, Member 360 | Every set-up marked done, with who, when, order and dates. Never deleted: Undo marks one undone |
 | `setupinfo` | the desk | Member 360 | Still Needed details the team filled in on a set-up; Member 360 adds them to the company |
 | `contactupdates` | the desk | Member 360 | Contact changes sent from Contact Updates (add someone, change details or roles, someone has left), with who and when. Never deleted: Withdraw only marks one. Member 360 applies each one once (Nov 24, 2026) |
@@ -188,6 +189,13 @@ The desk sends no email of its own.
   one amber problem per different error (key `page-error-<id>`, the same key and note while it's the same error), plus a
   red problem for any file over the Storage Watch's line. The Failure Watcher reads that report; one older than 36 hours
   counts as a problem itself. Browser check 11 makes an error and checks it is saved once and not shown.
+- Member 360 copies (Dec 7, 2026, CN-377): people with Member 360 but not the Desk were refused Square Specials and Desk
+  To-Dos. `tools/member360-copy.mjs` and `.github/workflows/member360-copy.yml` in **membership-desk-data** copy exactly
+  `data/square.json` and `data/todos.json` to `data/member-360/` whenever either changes (push to main, with a Run button),
+  so MISMO Money and Member 360 write as before. A copy is rewritten only when its source changed; a source that isn't
+  valid JSON is not copied and the run fails naming it; any other file in that folder fails the run. Member 360 reads the
+  folder with a read-only relay key that reaches only it (like `cms-member-360` and `media-member-360`). Never put other
+  desk data there. `tools/member360-copy.test.mjs` checks it on made-up records. Its own built-in key; starts no other job.
 - Plain language and Title Case headings; squared-off buttons and tags, never pills; no big empty spaces.
 - Readable text (Dec 6, 2026, CN-241): the brand's muted text colour `--ink-3` #7794aa is too faint for small text (3.2:1
   on white; 4.5:1 is the minimum), so the desk's light mode uses #547086, the same navy-tinted shade, darker (4.6:1 or more on
