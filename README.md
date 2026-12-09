@@ -172,6 +172,11 @@ First ask Perry which **section** it belongs in. Then add it to:
 3. **Access**: who gets it, set in People & Access (ask Perry).
 4. **Its pages on the home page**: suggest which pages or tasks to show, and let Perry choose.
 
+**Archiving a tool (CN-414, Dec 8, 2026).** Give its row in `assets/tools.json` an `"archived"` note (when and why).
+The row stays, so People & Access keeps everyone's access to it on record, but `assets/session.js` leaves it out of
+every account menu; take it off the home page too if it has a tile there. To bring it back, delete the `"archived"`
+line. Archived now: Industry License HQ (`industry-license`; it never had a home page tile).
+
 ## The home page (5 Oct 2026)
 
 `index.html` (behind the sign-in) and `assets/home.js`: a greeting and a search box, pinned tasks

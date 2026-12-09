@@ -119,7 +119,7 @@
     { key: "so-vianteye", name: "Viant Eye LLC", path: "/contractor-hq/", group: "Contractor HQ" }
   ];
   function useToolList(list) {
-    var ok = (list || []).filter(function (t) { return t && /^[a-z0-9-]{1,40}$/.test(t.key) && t.label && t.group; });
+    var ok = (list || []).filter(function (t) { return t && /^[a-z0-9-]{1,40}$/.test(t.key) && t.label && t.group && !t.archived; });   /* an archived tool keeps its access on record but is left out of the menu (CN-414, Dec 8, 2026) */
     if (!ok.length) return;
     TOOLS = ok.map(function (t) { return { key: t.key, name: t.menu || t.label, path: t.path || '', group: t.group }; });
     renderAll();
