@@ -77,6 +77,7 @@ ICONS={
 }
 ICONS['relay']=I('<rect x="4" y="4" width="16" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="16" height="6.5" rx="1.5"/><path d="M8 7.3h.01M8 16.8h.01M12 7.3h4M12 16.8h4"/>')
 ICONS['storage']=I('<ellipse cx="12" cy="6" rx="7" ry="2.6"/><path d="M5 6v12c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6V6"/><path d="M5 12c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6"/>')
+ICONS['usage']=I('<path d="M4 20h16"/><path d="M7 16v-4M12 16V7M17 16v-6"/>')
 ICONS['map']=ICONS['overview']; ICONS['work']=ICONS['Follow the Work']
 import json
 page=r'''<!doctype html>
@@ -208,6 +209,25 @@ button.cs2-fig[aria-pressed="true"]{box-shadow:inset 0 0 0 1px var(--sky);border
 .st-files li code{word-break:break-all;font-size:12px}.st-files li small{display:block;color:var(--ink-3);font-size:11.5px;margin-top:2px}
 .st-files li b{font-variant-numeric:tabular-nums;white-space:nowrap}
 @media (max-width:700px){.st-row{grid-template-columns:minmax(0,1fr) 56px}.st-bar{grid-column:1 / -1;grid-row:2}}
+/* Claude Usage (CN-419, Dec 8, 2026) */
+.nav-n{margin-left:auto;min-width:18px;padding:0 5px;border-radius:4px;background:#e0a83c;color:#0d314c;font:700 11px/18px var(--ui);text-align:center;font-variant-numeric:tabular-nums}
+#ug-figs{grid-template-columns:repeat(4,minmax(0,1fr))}#ug-con-figs{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:700px){#ug-figs,#ug-con-figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ug-card{margin:0 0 14px}.ug-card h2{font-size:15px;margin:0 0 10px;color:var(--ink)}
+.ug-chart{position:relative;display:flex;align-items:flex-end;gap:2px;height:170px;border-bottom:1px solid var(--border);margin:22px 0 4px}
+.ug-bar{all:unset;box-sizing:border-box;flex:1 1 0;min-width:4px;height:100%;display:flex;align-items:flex-end;cursor:pointer}
+.ug-f{display:block;width:100%;background:var(--c1);border-radius:4px 4px 0 0}
+.ug-bar.over .ug-f{background:#e0a83c}.ug-bar:hover .ug-f{opacity:.8}.ug-bar:focus-visible{outline:2px solid var(--sky);outline-offset:1px}
+.ug-line{position:absolute;left:0;right:0;border-top:2px dashed var(--ink-3);pointer-events:none}
+.ug-line em{position:absolute;right:0;top:-19px;font-style:normal;font-size:11.5px;color:var(--ink-2);background:var(--surface);padding:0 4px}
+.ug-ax{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink-3);margin:0 0 10px}
+.ug-two{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media (max-width:900px){.ug-two{grid-template-columns:1fr}}
+.ug-rows{display:flex;flex-direction:column;gap:6px}
+.ug-row{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr) 92px;gap:12px;align-items:center;font-size:13.5px}
+.ug-row .ug-nm{min-width:0;font-weight:600;color:var(--ink)}.ug-row .ug-nm small{display:block;font-weight:500;color:var(--ink-3);font-size:11.5px}
+.ug-row b{font-variant-numeric:tabular-nums;text-align:right;color:var(--ink)}.ug-row b small{display:block;font-weight:500;color:var(--ink-3);font-size:11.5px}
+.ug-old{color:var(--warn);font-weight:600}
+.st-files li.ug-over{border-color:#e0a83c;box-shadow:inset 3px 0 0 #e0a83c}
 .cs2-flash{outline:2px solid var(--sky)!important;outline-offset:3px;transition:outline-color .3s}
 .cs2-seg{display:inline-flex;border:1px solid var(--border);border-radius:4px;overflow:hidden;background:var(--surface);margin:0 0 12px}
 .cs2-seg button{all:unset;cursor:pointer;font:600 13px var(--ui);color:var(--ink-2);padding:7px 14px;white-space:nowrap}
@@ -698,6 +718,7 @@ __DEFS__
     <button type="button" data-hq="safety" title="Safety">__I_safety__<span>Safety</span></button>
     <button type="button" data-hq="relay" title="Relay and AWS">__I_relay__<span>Relay and AWS</span></button>
     <button type="button" data-hq="storage" title="Storage">__I_storage__<span>Storage</span></button>
+    <button type="button" data-hq="usage" title="Claude Usage">__I_usage__<span>Claude Usage</span><b class="nav-n" id="nav-usage-n" title="Days over the alert line" hidden></b></button>
     <button type="button" data-hq="history" title="History">__I_history__<span>History</span></button>
     <button type="button" data-hq="help" class="nav-foot" title="Help" >__I_help__<span>Help</span></button>
   </nav>
@@ -718,6 +739,7 @@ __DEFS__
   <section class="view" id="v-safe" aria-label="Safety" hidden></section>
   <section class="view" id="v-relay" aria-label="Relay and AWS" hidden></section>
   <section class="view" id="v-store" aria-label="Storage" hidden></section>
+  <section class="view" id="v-usage" aria-label="Claude Usage" hidden></section>
   <section class="view" id="v-hist" aria-label="History" hidden></section>
   <section class="view" id="v-draw" hidden>
     <div class="cs2-seg" id="mapbar" role="group" aria-label="Map view" hidden>
@@ -767,6 +789,7 @@ __DEFS__
         <li><div class="hp-ct"><span class="hp-ic">__I_safety__</span><h3>Safety</h3></div><p class="hp-sum">How ready and protected each system is, and what is left to do.</p><ul class="hp-use"><li><b>Readiness Scorecard:</b> every system against ten safety items, green, amber or red.</li><li><b>What Needs Doing:</b> open items grouped by who does them (you, the Safety Worker, Perry or MBA IT).</li><li><b>What Runs on Its Own:</b> the automatic jobs and whether each one worked.</li></ul><button type="button" class="hp-go" data-go="safety">Open Safety &rarr;</button></li>
         <li><div class="hp-ct"><span class="hp-ic">__I_relay__</span><h3>Relay and AWS</h3></div><p class="hp-sum">What MBA IT runs for MISMO on AWS, and every change we have asked of them.</p><ul class="hp-use"><li><b>With MBA IT Now</b> and <b>Waiting for the Next Request</b> side by side, then what is on hold, every request sent (with its Word document) and the asks that are done.</li></ul><button type="button" class="hp-go" data-go="relay">Open Relay and AWS &rarr;</button></li>
         <li><div class="hp-ct"><span class="hp-ic">__I_storage__</span><h3>Storage</h3></div><p class="hp-sum">How full each system’s files are, measured every hour.</p><ul class="hp-use"><li>One bar per system: its largest file against the save relay’s 1 MB limit. Amber past 70% is worth watching; red means a file can’t be read back.</li><li>Select a system for its largest files and where they live.</li></ul><button type="button" class="hp-go" data-go="storage">Open Storage &rarr;</button></li>
+        <li><div class="hp-ct"><span class="hp-ic">__I_usage__</span><h3>Claude Usage</h3></div><p class="hp-sum">What Claude’s automatic work costs, in US dollars, measured every hour.</p><ul class="hp-use"><li>What runs cost today, in the last 7 days and this month, a bar for each day with the alert line, and this month by system and by kind. A day over the alert line is gold, and the menu shows how many.</li><li>The Claude Console reading: the whole account, credits left, each API key and each model, with its As Of date (gold when more than 7 days old). Select a number for what makes it up.</li></ul><button type="button" class="hp-go" data-go="usage">Open Claude Usage &rarr;</button></li>
         <li class="hp-wide"><div class="hp-ct"><span class="hp-ic">__I_history__</span><h3>History</h3></div><p class="hp-sum">Everything that happened, newest first.</p><ul class="hp-use"><li>What changed, Change Notices, failed jobs and relay requests in one timeline.</li><li>Filter by kind or system, or search; select a line for its full detail.</li></ul><button type="button" class="hp-go" data-go="history">Open History &rarr;</button></li>
       </ul>
       <h2>Common Questions</h2>
@@ -797,6 +820,7 @@ __DEFS__
         <li><b>How Work Moves</b>: step-by-step stories of how work moves between systems. Pick one and choose Play on the Map to watch it travel across the Full Map.</li>
         <li><b>Safety</b>: first the <b>Readiness Scorecard</b>, one row per MISMO system (area by area, most important first) and one column per safety item: separate sign-in roles, page safety list, publishes only after checks pass, automatic tests, guide, change log, accessibility scan, copy outside GitHub, keys valid until (the date its first key runs out) and who can step in. Green is in place, amber in progress, waiting on someone or partly in place (a key valid for 60 days or less), red missing (a key that has run out). In Progress means someone is working on it now; Waiting on You or Waiting on MBA IT means the work is done up to the point where it needs that person; Partly In Place means someone could pick it up from its guide but nobody is named to step in. It comes from To Rock Solid (an open item is missing, or amber once it is under way or the Safety Worker has started it; nothing open counts as in place), Security and Coverage. Each system’s Ready percentage counts in place as 1 and in progress as half, and the overall figure is at the top. Select a cell for what it means and what is open, in the right-hand panel. Under it, Across Every System (the safety rules every system shares), then <b>What Needs Doing</b>: every open item, grouped by who does it (Jonna, each system’s Claude, Perry, MBA IT), 10 a page (choose 5, 10, 15 or 20); items due more than 60 days out join the list when they are close. An item the Safety Worker has started (its Change Notice is still open) says In Progress (Safety Worker, CN-…). Last, <b>What Runs on Its Own</b>: every job, when it runs and whether it worked (from the Failure Watcher’s log).</li>
         <li><b>Relay and AWS</b> (its own page since Dec 6, 2026): the save relay and anything else on MBA’s AWS account is run by MBA IT, so every change goes to them as one numbered Relay Request, deployed on Mondays. The page shows the request <b>With MBA IT Now</b> and the asks <b>Waiting for the Next Request</b> side by side, then <b>On Hold</b>, <b>Every Request Sent</b> (newest first, each opening with its Word document and how to undo it) and <b>Asks Done</b>, ten a page. Needs You opens a relay or AWS ask here. Safety’s What Needs Doing lists To Rock Solid items only.</li>
+        <li><b>Claude Usage</b> (since Dec 8, 2026, CN-419): what Claude’s automatic runs cost, in US dollars by Denver day, measured every hour by Usage Watch in mismo-connections. At the top, today, the last 7 days, this month (with its number of runs) and how many days went over the alert line; select any of them for what makes it up. Under that, a bar for each day with the alert line dashed across it (a day over the line is gold, and the menu shows a gold count of those days), then this month by system and by kind (Change Notices, Failure Watcher). Last, the Claude Console reading, taken by a Team Claude session: the whole account’s total, credits left, each API key by name with its cost, and each model, with its As Of date. A reading more than 7 days old is gold and says so. No key is ever shown or kept.</li>
         <li><b>History</b>: one timeline, newest first, of What Changed, Change Notices, Failures and Relay Requests, one line each with its system and what happened. The counts at the top are the last 7 days. Filter by kind with the buttons, by system with the list, and search everything with one box. Select a line for its full detail and links in the right-hand panel; a relay request has its Word document to download there.</li>
         <li><b>Help</b> (this page): Help and Who Keeps the Systems Updated (the System-Wide Editor, Change Notices, the Failure Watcher, Perry’s and Vanessa’s Claudes and the Safety Worker). The Change Notices, Failure Watcher and System-Wide Editor boxes on the map link to it too.</li>
       </ul>
@@ -892,13 +916,13 @@ __DEFS__
      files in team-hq-data, and the copy job brings them here. After the map, each is read once per refresh and used only
      when it has its part and no "seed"; otherwise the same part in systemsmap.json stays. A part file that isn't there yet
      (404) is not asked for again for 6 hours. From Dec 20, 2026 the parts leave systemsmap.json. */
-  var PARTS = [['notices', 'data/csnotices.json'], ['failures', 'data/csfailures.json'], ['todos', 'data/cstodos.json'], ['storage', 'data/csstorage.json']], GONE = {};
-  function partLive(j, part){ var d = j && j.docs, c = d && d.current; return !!(c && Array.isArray(c[part]) && !j.seed && !d.seed && !c.seed); }
+  var PARTS = [['notices', 'data/csnotices.json'], ['failures', 'data/csfailures.json'], ['todos', 'data/cstodos.json'], ['storage', 'data/csstorage.json'], ['usage', 'data/csusage.json']], GONE = {};
+  function partLive(j, part){ var d = j && j.docs, c = d && d.current; return !!(c && (part === 'usage' ? !!c.usage && typeof c.usage === 'object' : Array.isArray(c[part])) && !j.seed && !d.seed && !c.seed); }
   function withParts(data){
     var cur = data && data.docs && data.docs.current; if (!cur) return data;
     return Promise.all(PARTS.map(function(p){
       if (GONE[p[1]] && Date.now() - GONE[p[1]] < 6 * 3600000) return null;
-      return read(p[1]).then(function(j){ if (j === null) GONE[p[1]] = Date.now(); else delete GONE[p[1]]; if (partLive(j, p[0])) { cur[p[0]] = j.docs.current[p[0]]; if (p[0] === 'storage') cur.storageAt = j.docs.current.storageAt; } }, function(){});
+      return read(p[1]).then(function(j){ if (j === null) GONE[p[1]] = Date.now(); else delete GONE[p[1]]; if (partLive(j, p[0])) { cur[p[0]] = j.docs.current[p[0]]; if (p[0] === 'storage') cur.storageAt = j.docs.current.storageAt; if (p[0] === 'usage') cur.usageAt = j.docs.current.usageAt; } }, function(){});
     })).then(function(){ return data; });
   }
   function readMap(){ lastRead = Date.now(); return read(FILE.replace('/file/', '')).then(withParts); }
@@ -965,6 +989,7 @@ __DEFS__
       var cur = data && data.docs && data.docs.current;
       if (cur && cur.asOf) { document.getElementById('rail-upd-t').textContent = longDate(cur.asOf); document.getElementById('rail-upd').hidden = false; }
       subs.forEach(function(f){ f(snap(data)); });
+      ugBadge();
       if (drawn) own();
     });
   }
@@ -1026,7 +1051,7 @@ __DEFS__
   function norm(k){
     var t = topOf(k);
     if (t === 'map') return k === 'map/focus' || k === 'map/flows' ? k : 'map';
-    if (t === 'work' || t === 'today' || t === 'safety' || t === 'relay' || t === 'storage' || t === 'history') return t;
+    if (t === 'work' || t === 'today' || t === 'safety' || t === 'relay' || t === 'storage' || t === 'usage' || t === 'history') return t;
     if (t === 'help') return k === 'help/who' ? 'help/who' : 'help';
     if (t === 'systems') { var id = k.slice(8); if (!sysBy(id)) id = (SEL && sysBy(SEL) ? SEL : '') || (sysBy(lastSys) ? lastSys : '') || ((sysList().filter(function(s){ return s.zone === 'apps'; })[0] || sysList()[0] || {}).id || ''); return id ? 'systems/' + id : 'systems'; }
     return 'map';
@@ -1049,6 +1074,7 @@ __DEFS__
     if (l === 'safety' || l === 'safety and history' || l === 'readiness scorecard') return { k: 'safety' };
     if (l === 'history') return { k: 'history' };
     if (l === 'storage' || l === 'storage watch') return { k: 'storage' };   /* Jonna, Dec 7, 2026 */
+    if (l === 'usage' || l === 'claude usage' || l === 'claude-usage') return { k: 'usage' };   /* CN-419, Dec 8, 2026 */
     if (l === 'relay' || l === 'relay and aws' || l === 'aws' || l === 'relay-and-aws') return { k: 'relay' };   /* its own page (Jonna, Dec 6, 2026) */
     if (l.indexOf('safety/') === 0) l = l.slice(7);
     var o = OLD[l] || (l === covName().toLowerCase() ? OLD.coverage : null);
@@ -1063,11 +1089,11 @@ __DEFS__
     /* CN-200: the Map's three views all sit under the hero, so the drawing shows on every Map view (only the hero on Focus) */
     var focus = k === 'map/focus' || k === 'map/flows', draw = t === 'map' || t === 'work';
     $('v-today').hidden = t !== 'today'; $('v-sys').hidden = t !== 'systems'; $('v-draw').hidden = !draw;
-    $('v-safe').hidden = t !== 'safety'; $('v-relay').hidden = t !== 'relay'; $('v-store').hidden = t !== 'storage'; $('v-hist').hidden = t !== 'history'; hd.hidden = t !== 'help'; if (t === 'help') helpPaint(k === 'help/who' ? 'who' : 'help'); else lastNonHelp = k;
+    $('v-safe').hidden = t !== 'safety'; $('v-relay').hidden = t !== 'relay'; $('v-store').hidden = t !== 'storage'; $('v-usage').hidden = t !== 'usage'; $('v-hist').hidden = t !== 'history'; hd.hidden = t !== 'help'; if (t === 'help') helpPaint(k === 'help/who' ? 'who' : 'help'); else lastNonHelp = k;
     mapbar.hidden = t !== 'map'; wrap.hidden = !draw; $('v-focus').hidden = !focus;
     [].forEach.call(mapbar.querySelectorAll('button'), function(b){ b.setAttribute('aria-pressed', String(b.dataset.mv === k)); });
     if (t === 'history' || t === 'relay') rrGo();
-    if (drawn) { if (t === 'today') paintToday(); if (t === 'systems') paintSys(); if (t === 'safety') paintSafe(); if (t === 'relay') paintRelay(); if (t === 'storage') paintStore(); if (t === 'history') paintHist();
+    if (drawn) { if (t === 'today') paintToday(); if (t === 'systems') paintSys(); if (t === 'safety') paintSafe(); if (t === 'relay') paintRelay(); if (t === 'storage') paintStore(); if (t === 'usage') paintUsage(); if (t === 'history') paintHist();
       if (draw) { apply(); requestAnimationFrame(heroFix); } if (focus) FOCUS.open(k === 'map/flows' ? 'flow' : 'map'); }
     try { history.replaceState(null, '', hashOf(k)); } catch (e) {}
     if (!keepScroll && was !== k) window.scrollTo(0, 0);
@@ -1710,6 +1736,130 @@ __DEFS__
       sec('Where It Lives', (s.repos || []).join(', ') + (s.repoMB != null ? ' (' + s.repoMB + ' MB in all, with its history)' : ''));
       var id = sysOfName(s.sys); acts(b, id ? [{ t: 'Open ' + sysName(id), go: function(){ show('systems/' + id); } }] : []); });
   }
+  /* ---------- Claude Usage (CN-418, CN-419, approved by Jonna Dec 8, 2026) ----------
+     mismo-connections' Usage Watch (hourly) writes team-hq-data data/csusage.json and Connected Systems Copy brings it
+     here: {docs:{current:{usageAt, usage:{alertUsd, automatic:{todayUsd, last7Usd, monthUsd, month, runsMonth, byDay,
+     bySystem, byKind}, overDays, console, note}}}}. US dollars, Denver days. A day in overDays is gold (and counted in a
+     gold badge on the menu); the Console reading (null until a Team Claude session takes one) is gold when over 7 days
+     old. Read only, read like data/csstorage.json; no key is ever in the file. */
+  function usd(n){ n = +n || 0; return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function ugData(){ var c = lastData && lastData.docs && lastData.docs.current; return { u: (c && c.usage) || null, at: c && c.usageAt }; }
+  function ugOver(u){ var m = {}; ((u && u.overDays) || []).forEach(function(d){ if (d && d.day) m[d.day] = +d.usd || 0; }); return m; }
+  function ugToday(){ try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Denver', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); } catch (e) { return new Date().toISOString().slice(0, 10); } }
+  function ugAge(cn){ if (!cn) return null; if (cn.daysOld != null && !isNaN(+cn.daysOld)) return +cn.daysOld; var t = fT(cn.checkedAt); return t ? Math.floor((Date.now() - t) / 864e5) : null; }
+  function ugOld(cn){ var a = ugAge(cn); return a != null && a > 7; }
+  function ugDays(u){ return (((u && u.automatic) || {}).byDay || []).filter(function(d){ return d && d.day; }).slice().sort(function(a, b){ return a.day < b.day ? -1 : a.day > b.day ? 1 : 0; }); }
+  function ugBadge(){ var b = $('nav-usage-n'); if (!b) return; var n = Object.keys(ugOver(ugData().u)).length; b.hidden = !n; b.textContent = n ? String(n) : '';
+    b.title = n + (n === 1 ? ' day' : ' days') + ' over the alert line'; }
+  function ugRows(L, total){
+    var box = el('div', 'ug-rows'), max = L.reduce(function(m, x){ return Math.max(m, +x.usd || 0); }, 0) || 1;
+    if (!L.length) { box.appendChild(el('p', 'cs2-calm', 'Nothing yet this month.')); return box; }
+    L.slice().sort(function(a, b){ return (+b.usd || 0) - (+a.usd || 0); }).forEach(function(x){
+      var r = el('div', 'ug-row'), n = el('div', 'ug-nm', x.name || 'Unnamed'); r.appendChild(n);
+      var bar = el('div', 'st-bar'), f = el('span', 'st-fill'); f.style.width = Math.round((+x.usd || 0) / max * 100) + '%'; bar.appendChild(f); r.appendChild(bar);
+      var b = el('b', null, usd(x.usd)); if (total) b.appendChild(el('small', null, Math.round((+x.usd || 0) / total * 100) + '% of the month')); r.appendChild(b);
+      box.appendChild(r); });
+    return box;
+  }
+  function ugList(b, h, L){
+    b.appendChild(el('h4', null, h)); var u = el('ul', 'st-files');
+    if (!L.length) { b.appendChild(el('p', null, 'Nothing to list yet.')); return; }
+    L.forEach(function(x){ var li = el('li', x[3] ? 'ug-over' : null), l = el('div'); l.appendChild(el('span', null, x[0])); if (x[1]) l.appendChild(el('small', null, x[1])); li.appendChild(l); li.appendChild(el('b', null, x[2])); u.appendChild(li); });
+    b.appendChild(u);
+  }
+  function paintUsage(){
+    var v = $('v-usage'), y = window.scrollY, D = ugData(), u = D.u; v.textContent = '';
+    var a = (u && u.automatic) || {}, alert = u ? +u.alertUsd || 0 : 0;
+    var hd = el('div', 'cs2-head'); hd.appendChild(el('div', 'cs2-k', 'Claude Usage')); hd.appendChild(el('h1', null, 'What Claude Costs'));
+    var ab = el('p', 'rs-def'); ab.innerHTML = 'Claude does the systems’ automatic work, such as the Change Notices job and the Failure Watcher, and every run is paid for. Amounts are in US dollars and days go by Denver time.' + (alert ? ' A day that costs more than the alert line of <b>' + usd(alert) + '</b> is gold.' : '') + ' Measured every hour by Usage Watch' + (D.at ? '; last measured ' + when(D.at) + '.' : '.');
+    hd.appendChild(ab); v.appendChild(hd);
+    if (!u) { v.appendChild(el('div', 'msg', 'The first reading is on its way. Claude usage is measured every hour.')); if (page === 'usage') window.scrollTo(0, y); return; }
+    var over = ugOver(u), nOver = Object.keys(over).length, today = ugToday();
+    var figs = el('div', 'cs2-figs'); figs.id = 'ug-figs';
+    [['today', usd(a.todayUsd), 'Automatic Runs Today', over[today] != null],
+     ['week', usd(a.last7Usd), 'Last 7 Days'],
+     ['month', usd(a.monthUsd), 'This Month' + (a.runsMonth != null ? ', ' + Number(a.runsMonth).toLocaleString('en-US') + (+a.runsMonth === 1 ? ' Run' : ' Runs') : '')],
+     ['over', String(nOver), nOver === 1 ? 'Day Over the Alert Line' : 'Days Over the Alert Line', nOver > 0]].forEach(function(x){
+      var d = el('button', 'cs2-fig' + (x[3] ? ' you' : '')); d.type = 'button'; d.dataset.k = x[0]; d.appendChild(el('b', null, x[1])); d.appendChild(el('span', null, x[2]));
+      d.addEventListener('click', function(){ openUsage(x[0]); }); figs.appendChild(d); });
+    v.appendChild(figs);
+    /* by day: one series, so no legend box beyond what gold and the dashed line mean */
+    var days = ugDays(u), card = el('section', 'cs2-card ug-card'); card.appendChild(el('h2', null, 'Each Day'));
+    if (!days.length) card.appendChild(el('p', 'cs2-calm', 'No days measured yet.'));
+    else {
+      var top = Math.max(alert * 1.25, days.reduce(function(m, d){ return Math.max(m, +d.usd || 0); }, 0)) || 1;
+      var ch = el('div', 'ug-chart'); ch.setAttribute('role', 'group'); ch.setAttribute('aria-label', 'Cost of automatic runs each day');
+      if (alert) { var ln = el('span', 'ug-line'); ln.style.bottom = (alert / top * 100) + '%'; ln.appendChild(el('em', null, usd(alert) + ' alert line')); ch.appendChild(ln); }
+      days.forEach(function(d){
+        var o = over[d.day] != null, b = el('button', 'ug-bar' + (o ? ' over' : '')); b.type = 'button'; b.dataset.day = d.day;
+        var f = el('span', 'ug-f'); f.style.height = ((+d.usd || 0) > 0 ? Math.max(1, (+d.usd || 0) / top * 100) : 0) + '%'; b.appendChild(f);
+        var say = longDate(d.day) + ': ' + usd(d.usd) + (o ? ', over the alert line' : ''); b.title = say; b.setAttribute('aria-label', say);
+        b.addEventListener('click', function(){ openUsage('day', d); }); ch.appendChild(b); });
+      card.appendChild(ch);
+      var ax = el('div', 'ug-ax'); ax.appendChild(el('span', null, longDate(days[0].day))); ax.appendChild(el('span', null, longDate(days[days.length - 1].day))); card.appendChild(ax);
+      var lg = el('div', 'st-lg'); [['', 'Under the alert line'], ['warn', 'Over the alert line'], ['line', 'Alert line' + (alert ? ', ' + usd(alert) + ' a day' : '')]].forEach(function(x){ var s = el('span'); s.appendChild(el('i', x[0])); s.append(x[1]); lg.appendChild(s); });
+      card.appendChild(lg);
+    }
+    v.appendChild(card);
+    var two = el('div', 'ug-two'), mt = +a.monthUsd || 0;
+    [['This Month by System', a.bySystem || []], ['This Month by Kind', a.byKind || []]].forEach(function(x){ var c = el('section', 'cs2-card ug-card'); c.appendChild(el('h2', null, x[0])); c.appendChild(ugRows(x[1], mt)); two.appendChild(c); });
+    v.appendChild(two);
+    /* the Claude Console reading: the whole account, taken by a Team Claude session */
+    var cn = u.console, cc = el('section', 'cs2-card ug-card'); cc.id = 'ug-console'; cc.appendChild(el('h2', null, 'Claude Console Reading'));
+    if (!cn) cc.appendChild(el('p', 'cs2-calm', 'No Console reading yet. A Team Claude session reads the Claude Console and saves it here; until then only the automatic runs above are counted.'));
+    else {
+      var age = ugAge(cn), old = ugOld(cn), cf = el('div', 'cs2-figs'); cf.id = 'ug-con-figs';
+      [['console', usd(cn.totalUsd), 'Whole Account' + (cn.period && cn.period.from ? ', ' + longDate(cn.period.from) + ' to ' + longDate(cn.period.to) : '')],
+       ['console', cn.creditsLeftUsd == null ? 'Not Shown' : usd(cn.creditsLeftUsd), 'Credits Left'],
+       ['console', cn.checkedAt ? longDate(String(cn.checkedAt).slice(0, 10)) : 'Unknown', 'As Of' + (cn.checkedBy ? ', Read by ' + cn.checkedBy : ''), old]].forEach(function(x){
+        var d = el('button', 'cs2-fig' + (x[3] ? ' you' : '')); d.type = 'button'; d.dataset.k = 'console'; d.appendChild(el('b', null, x[1])); d.appendChild(el('span', null, x[2]));
+        d.addEventListener('click', function(){ openUsage('console'); }); cf.appendChild(d); });
+      cc.appendChild(cf);
+      if (old) cc.appendChild(el('p', 'ug-old', 'This reading is ' + age + ' days old, more than 7, so it may be out of date. It is brought up to date the next time a Team Claude session reads the Console.'));
+      var c2 = el('div', 'ug-two'), k1 = el('div'), k2 = el('div');
+      k1.appendChild(el('h4', null, 'Each API Key')); k1.appendChild(ugRows((cn.keys || []).map(function(k){ return { name: k.name, usd: k.usd }; }), 0));
+      k2.appendChild(el('h4', null, 'By Model')); k2.appendChild(ugRows((cn.byModel || []).map(function(m){ return { name: m.model, usd: m.usd }; }), 0));
+      c2.appendChild(k1); c2.appendChild(k2); cc.appendChild(c2);
+      if (cn.note) cc.appendChild(el('p', 'cs2-calm', cn.note));
+    }
+    v.appendChild(cc);
+    if (u.note) v.appendChild(el('p', 'cs2-calm', u.note));
+    if (page === 'usage') window.scrollTo(0, y);
+  }
+  function openUsage(k, d){
+    var u = ugData().u; if (!u) return; var a = u.automatic || {}, alert = +u.alertUsd || 0, over = ugOver(u), days = ugDays(u), today = ugToday();
+    var dayRow = function(x){ var o = over[x.day] != null; return [longDate(x.day), o ? 'Over the alert line' + (alert ? ' of ' + usd(alert) : '') : (x.day === today ? 'Today so far' : ''), usd(x.usd), o]; };
+    var byList = function(b){ ugList(b, 'This Month by System', (a.bySystem || []).map(function(x){ return [x.name, '', usd(x.usd)]; }));
+      ugList(b, 'This Month by Kind', (a.byKind || []).map(function(x){ return [x.name, '', usd(x.usd)]; })); };
+    if (k === 'today') openRail('Claude Usage · Today', usd(a.todayUsd), function(b, sec){
+      sec('In Short', 'Automatic runs have cost ' + usd(a.todayUsd) + ' so far today (Denver time).' + (over[today] != null ? ' That is over the alert line' + (alert ? ' of ' + usd(alert) : '') + '.' : alert ? ' The alert line is ' + usd(alert) + ' a day.' : ''));
+      var t = days.filter(function(x){ return x.day === today; }); if (t.length) ugList(b, 'Today', t.map(dayRow));
+      byList(b); });
+    else if (k === 'week') openRail('Claude Usage · Last 7 Days', usd(a.last7Usd), function(b, sec){
+      var L = days.slice(-7).reverse();
+      sec('In Short', 'Automatic runs cost ' + usd(a.last7Usd) + ' over the last 7 days.' + (L.filter(function(x){ return over[x.day] != null; }).length ? ' Days over the alert line are marked gold.' : ''));
+      ugList(b, 'Each Day', L.map(dayRow)); });
+    else if (k === 'month') openRail('Claude Usage · This Month', usd(a.monthUsd), function(b, sec){
+      var runs = +a.runsMonth || 0;
+      sec('In Short', 'Automatic runs cost ' + usd(a.monthUsd) + (a.month ? ' in ' + a.month : ' this month') + (runs ? ', over ' + runs.toLocaleString('en-US') + (runs === 1 ? ' run' : ' runs') + ', about ' + usd((+a.monthUsd || 0) / runs) + ' a run.' : '.'));
+      byList(b);
+      var mm = a.month ? days.filter(function(x){ return x.day.slice(0, 7) === String(a.month).slice(0, 7); }) : []; if (mm.length) ugList(b, 'Each Day', mm.slice().reverse().map(dayRow)); });
+    else if (k === 'over') openRail('Claude Usage · Over the Alert Line', Object.keys(over).length + (Object.keys(over).length === 1 ? ' Day' : ' Days'), function(b, sec){
+      sec('In Short', Object.keys(over).length ? 'These days cost more than the alert line' + (alert ? ' of ' + usd(alert) + ' a day' : '') + '.' : 'No day has gone over the alert line' + (alert ? ' of ' + usd(alert) + ' a day' : '') + '.');
+      ugList(b, 'Each Day', (u.overDays || []).slice().sort(function(x, y){ return x.day < y.day ? 1 : -1; }).map(function(x){ return [longDate(x.day), alert ? usd((+x.usd || 0) - alert) + ' over the line' : '', usd(x.usd), true]; })); });
+    else if (k === 'day' && d) openRail('Claude Usage · ' + longDate(d.day), usd(d.usd), function(b, sec){
+      var o = over[d.day] != null;
+      sec('In Short', 'Automatic runs cost ' + usd(d.usd) + ' on ' + longDate(d.day) + (d.day === today ? ' so far' : '') + '.' + (o ? ' That is over the alert line' + (alert ? ' of ' + usd(alert) : '') + '.' : alert ? ' The alert line is ' + usd(alert) + ' a day.' : ''));
+      sec('Where It Comes From', 'Usage Watch adds up every automatic Claude run that day (Denver time). Each system’s share is counted for the month, under This Month by System.'); });
+    else if (k === 'console' && u.console) { var cn = u.console, age = ugAge(cn);
+      openRail('Claude Usage · Claude Console', usd(cn.totalUsd), function(b, sec){
+        sec('In Short', 'The whole Claude account cost ' + usd(cn.totalUsd) + (cn.period && cn.period.from ? ' from ' + longDate(cn.period.from) + ' to ' + longDate(cn.period.to) : '') + (cn.creditsLeftUsd != null ? ', with ' + usd(cn.creditsLeftUsd) + ' in credits left' : '') + '. This counts everything on the account, people’s own work as well as the automatic runs.');
+        var asOf = el('p', ugOld(cn) ? 'ug-old' : null, (cn.checkedAt ? when(cn.checkedAt) : 'Unknown') + (cn.checkedBy ? ', read by ' + cn.checkedBy : '') + (age != null ? ' (' + (age === 0 ? 'today' : age + (age === 1 ? ' day' : ' days') + ' old') + (ugOld(cn) ? ', more than 7 days, so it may be out of date' : '') + ')' : '') + '.');
+        sec('As Of', asOf);
+        ugList(b, 'Each API Key', (cn.keys || []).slice().sort(function(x, y){ return (+y.usd || 0) - (+x.usd || 0); }).map(function(x){ return [x.name || 'Unnamed key', [x.workspace ? 'Workspace ' + x.workspace : '', x.lastUsed ? 'last used ' + longDate(String(x.lastUsed).slice(0, 10)) : ''].filter(Boolean).join(' · '), usd(x.usd)]; }));
+        ugList(b, 'By Model', (cn.byModel || []).slice().sort(function(x, y){ return (+y.usd || 0) - (+x.usd || 0); }).map(function(x){ return [x.model, '', usd(x.usd)]; }));
+        if (cn.note) sec('Note', cn.note); }); }
+  }
   function paintHist(){
     var v = $('v-hist'), y = window.scrollY, E = histAll(); v.textContent = '';
     var hd = el('div', 'cs2-head'); hd.appendChild(el('div', 'cs2-k', 'History')); hd.appendChild(el('h1', null, 'Everything That Happened, Newest First')); v.appendChild(hd);
@@ -1768,7 +1918,7 @@ __DEFS__
     (cur.journeys || []).forEach(function(j){ var hay = (j.title || j.name || '').toLowerCase(); if (!hay || hay.indexOf(t) < 0) return;
       push('Stories', j.title || j.name, 'How Work Moves', function(){ show('work'); }); });
     [['Map', 'map'], ['Full Map', 'map'], ['At a Glance', 'today'], ['Today', 'today', null, 'At a Glance'], ['Focus Map', 'map/focus'], ['Where Work Flows', 'map/flows'], ['Systems', 'systems'], ['How Work Moves', 'work'], ['Follow the Work', 'work'],
-      ['Safety', 'safety'], ['Readiness Scorecard', 'safety'], ['What Needs Doing', 'safety', 'todo'], ['What Runs on Its Own', 'safety', 'auto'], ['Relay and AWS', 'relay'], ['AWS Requests', 'relay'], ['Storage', 'storage'], ['File Sizes', 'storage'], ['History', 'history']]
+      ['Safety', 'safety'], ['Readiness Scorecard', 'safety'], ['What Needs Doing', 'safety', 'todo'], ['What Runs on Its Own', 'safety', 'auto'], ['Relay and AWS', 'relay'], ['AWS Requests', 'relay'], ['Storage', 'storage'], ['File Sizes', 'storage'], ['Claude Usage', 'usage'], ['Claude Cost', 'usage'], ['Claude Console', 'usage'], ['History', 'history']]
       .concat(SAFE.map(function(x){ var o = OLD[x.toLowerCase()]; return [x, o[0], o[1]]; }))
       .filter(function(x){ return x[0].toLowerCase().indexOf(t) >= 0; }).filter(function(x, i, A){ return !x[3] || !A.some(function(y){ return y[0] === x[3]; }); })
       .forEach(function(x){ push('Sections', x[3] || x[0], x[1] === 'history' && x[2] ? 'History' : x[1] === 'safety' && x[0] !== 'Safety' ? 'Safety' : '', function(){ if (x[2]) goAt(x[1], x[2]); else show(x[1]); }); });
@@ -2294,7 +2444,7 @@ __DEFS__
   [].forEach.call(hd.querySelectorAll('.hp-go[data-go]'), function(b){ b.addEventListener('click', function(){ var k = b.dataset.go; if (k === 'map') SEL = null; show(k); }); });
   window.__csHelp = { open: openHelp, close: closeHelp };
 
-  function own(){ var t = topOf(page); if (t === 'today') paintToday(); else if (t === 'systems') paintSys(); else if (t === 'safety') paintSafe(); else if (t === 'relay') paintRelay(); else if (t === 'storage') paintStore(); else if (t === 'history') paintHist(); else if (FOCUS.isOpen()) FOCUS.refresh(); }
+  function own(){ var t = topOf(page); if (t === 'today') paintToday(); else if (t === 'systems') paintSys(); else if (t === 'safety') paintSafe(); else if (t === 'relay') paintRelay(); else if (t === 'storage') paintStore(); else if (t === 'usage') paintUsage(); else if (t === 'history') paintHist(); else if (FOCUS.isOpen()) FOCUS.refresh(); }
 
   function boot(){
     var rs = window.ResourcesSession;

@@ -72,8 +72,8 @@ async function open(browser, hash, opts) {
       if (relay.calls <= (opts.limit || 0)) return r.fulfill({ status: 429, contentType: 'application/json',
         body: JSON.stringify({ error: 'RATE_LIMITED', message: 'API rate limit exceeded', resetAt: new Date(relay.t0 + (opts.resetMs || 4000)).toISOString() }) });
       if (u.includes('relay-requests') && /\.docx/.test(u)) return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: fs.readFileSync(process.env.CS_DOCX || path.join(__dirname, 'fixtures', 'made-up-request.docx')).toString('base64') }) });
-      /* CN-326: the part files (csnotices, csfailures, cstodos, and csstorage since Dec 7, 2026); not there (404) unless a test gives them in opts.parts */
-      const pm = u.match(/data\/(csnotices|csfailures|cstodos|csstorage)\.json/);
+      /* CN-326: the part files (csnotices, csfailures, cstodos, csstorage since Dec 7, 2026, and csusage since Dec 8, 2026); not there (404) unless a test gives them in opts.parts */
+      const pm = u.match(/data\/(csnotices|csfailures|cstodos|csstorage|csusage)\.json/);
       if (pm) { relay.parts = (relay.parts || 0) + 1; const pj = (opts.parts || {})[pm[1]]; return pj ? r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: Buffer.from(JSON.stringify(pj)).toString('base64') }) }) : r.fulfill({ status: 404, contentType: 'application/json', body: '{"error":"NOT_FOUND"}' }); }
       if (u.includes('relay-requests')) { relay.rr = (relay.rr || 0) + 1; return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: Buffer.from(JSON.stringify({ requests: opts.rr || [] })).toString('base64') }) }); }
       relay.map = (relay.map || 0) + 1;
@@ -90,6 +90,16 @@ async function open(browser, hash, opts) {
 }
 /* CN-194, CN-200: a page is a key (map, map/focus, map/flows, today, systems/<id>, work, safety, history) */
 const current = page => page.evaluate(() => window.__cs.page());
+/* CN-419: a made-up csusage.json (Denver days around today; one day over the alert line; a Console reading 9 days old) */
+const ugSample = () => { const d = n => new Date(Date.now() - n * 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Denver' });
+  const byDay = [6, 5, 4, 3, 2, 1, 0].map((n, i) => ({ day: d(n), usd: [1.2, 0.8, 7.5, 2, 1.1, 0.4, 0.9][i] }));
+  return { docs: { current: { usageAt: new Date().toISOString(), usage: { alertUsd: 5, automatic: { todayUsd: 0.9, last7Usd: 13.9, monthUsd: 41.25, month: d(0).slice(0, 7), runsMonth: 120, byDay,
+    bySystem: [{ name: 'Alpha Desk', usd: 30 }, { name: 'Beta HQ', usd: 11.25 }], byKind: [{ name: 'Change Notices', usd: 35 }, { name: 'Failure Watcher', usd: 6.25 }] },
+    overDays: [{ day: d(4), usd: 7.5 }],
+    console: { checkedAt: new Date(Date.now() - 9 * 864e5).toISOString(), checkedBy: 'Team Claude', period: { from: d(30), to: d(9) }, totalUsd: 210.5, creditsLeftUsd: 89.5,
+      keys: [{ name: 'Pretend Automation Key', workspace: 'Default', usd: 150, lastUsed: d(9) }, { name: 'Pretend Desk Key', workspace: 'Default', usd: 60.5, lastUsed: d(10) }],
+      byModel: [{ model: 'claude-pretend-1', usd: 200 }, { model: 'claude-pretend-2', usd: 10.5 }], note: 'Made up for the test.', daysOld: 9 }, note: '' } }, savedBy: 'Usage Watch', savedAt: new Date().toISOString() } };
+};
 const panelOpen = page => page.evaluate(() => { const p = document.querySelector('#csw .cs-panel'); return !!p && !p.classList.contains('is-intro') && !p.parentNode.classList.contains('solo'); });
 const helpOpen = page => page.evaluate(() => !document.getElementById('hdrawer').hidden);
 const go = async (page, k) => { await page.click('#nav button[data-hq="' + k + '"]'); await page.waitForTimeout(400); };
@@ -139,7 +149,7 @@ function scoreMap() {
       await go(page, 'today'); await go(page, 'map'); await view(page, 'map/focus'); await go(page, 'safety'); await go(page, 'history');
       /* Help is its own page (Jonna, Dec 5, 2026) */
       await go(page, 'help'); expect(await helpOpen(page) && await current(page) === 'help', 'Help did not open as its own page: ' + await current(page));
-      expect(await page.evaluate(() => document.querySelectorAll('#hdrawer .hp-secs > li .hp-go').length) === 8, 'Help does not have a card with an Open button for each of the eight sections');
+      expect(await page.evaluate(() => document.querySelectorAll('#hdrawer .hp-secs > li .hp-go').length) === 9, 'Help does not have a card with an Open button for each of the nine sections');
       expect(await page.evaluate(() => getComputedStyle(document.getElementById('hdrawer')).position) === 'static', 'Help is still a panel over the page');
       await back(page); expect(!(await helpOpen(page)), 'Back did not leave Help'); expect(await current(page) === 'history', 'Back from Help went to ' + await current(page));
       await back(page); expect(await current(page) === 'safety', 'Back from History went to ' + await current(page));
@@ -586,7 +596,7 @@ function scoreMap() {
       const { page, errs, relay } = await open(browser);
       await page.evaluate(() => { window.dispatchEvent(new Event('focus')); document.dispatchEvent(new Event('visibilitychange')); });
       await page.waitForTimeout(1500);
-      expect(relay.map === 1 && (relay.parts || 0) <= 4, 'it read the map ' + relay.map + ' times and the part files ' + relay.parts + ' times');
+      expect(relay.map === 1 && (relay.parts || 0) <= 5, 'it read the map ' + relay.map + ' times and the part files ' + relay.parts + ' times');
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
     });
@@ -597,7 +607,7 @@ function scoreMap() {
       const got = await page.evaluate(() => { const c = window.__cs && window.__cs.data ? window.__cs.data() : null; return c ? { f: (c.failures || []).map(x => x.workflow), n: (c.notices || []).length } : null; });
       expect(got && got.f.length === 1 && got.f[0] === 'From Its Own File', 'failures did not come from csfailures.json: ' + JSON.stringify(got && got.f));
       expect(got && got.n === (MAP.docs.current.notices || []).length, 'a seed csnotices.json replaced the notices');
-      expect(relay.parts === 4 && relay.map === 1, 'expected the map once and each part file once, saw ' + relay.map + ' and ' + relay.parts);
+      expect(relay.parts === 5 && relay.map === 1, 'expected the map once and each part file once, saw ' + relay.map + ' and ' + relay.parts);
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
     });
@@ -643,11 +653,11 @@ function scoreMap() {
     };
     if (AXE) for (const theme of ['light', 'dark']) {
       await check('Accessibility scan (' + theme + '): every section, Help and the right rail pass WCAG 2.1 A and AA (CN-244)', async () => {
-        const { page, errs } = await open(browser, '', { map: scoreMap() });
+        const { page, errs } = await open(browser, '', { map: scoreMap(), parts: { csusage: ugSample() } });
         await page.evaluate(t => document.documentElement.setAttribute('data-theme', t), theme);
         await page.evaluate(AXE);
         const found = [];
-        for (const k of ['map', 'map/focus', 'map/flows', 'today', 'systems/alpha', 'work', 'safety', 'history']) {
+        for (const k of ['map', 'map/focus', 'map/flows', 'today', 'systems/alpha', 'work', 'safety', 'usage', 'history']) {
           await page.evaluate(k => window.__cs.show(k), k); await page.waitForTimeout(500);
           found.push(...await axeScan(page, k));
         }
@@ -713,6 +723,38 @@ function scoreMap() {
       expect(await railOpen(page), 'selecting a system did not open the right rail');
       const rail = await page.$eval('#xrail', x => x.innerText);
       expect(/old copy, last changed/.test(rail) && /data\/parts-0\.json/.test(rail) && /Its Largest Files/i.test(rail), 'rail: ' + rail.slice(0, 300));
+      expect(!errs.length, 'page errors: ' + errs.join(' | '));
+      await page.close();
+    });
+    /* Claude Usage (CN-419, Dec 8, 2026): from csusage.json; gold days and a gold count on the menu; the Console reading gold past 7 days */
+    await check('Claude Usage: today, 7 days and month, a bar per day with gold over the alert line, a gold count on the menu, by system and kind, and the Console reading gold past 7 days', async () => {
+      const { page, errs } = await open(browser, '#claude-usage', { parts: { csusage: ugSample() } });
+      await page.waitForTimeout(900);
+      expect(await current(page) === 'usage', '#claude-usage opened ' + await current(page));
+      const figs = await page.$$eval('#ug-figs .cs2-fig', B => B.map(b => b.querySelector('b').textContent + '|' + b.className));
+      expect(figs[0].startsWith('$0.90|') && figs[1].startsWith('$13.90|') && figs[2].startsWith('$41.25|') && figs[3] === '1|cs2-fig you', 'figures ' + figs.join(', '));
+      const bars = await page.$$eval('#v-usage .ug-bar', B => B.map(b => b.className));
+      expect(bars.length === 7 && bars.filter(c => /over/.test(c)).length === 1 && /over/.test(bars[2]), 'bars ' + bars.join(','));
+      expect(await page.$eval('#v-usage .ug-line', e => !!e), 'no alert line');
+      const badge = await page.$eval('#nav-usage-n', b => [b.hidden, b.textContent]);
+      expect(!badge[0] && badge[1] === '1', 'menu badge ' + JSON.stringify(badge));
+      const txt = await page.$eval('#v-usage', v => v.innerText);
+      expect(/Alpha Desk/.test(txt) && /Change Notices/.test(txt) && /Failure Watcher/.test(txt) && /Pretend Automation Key/.test(txt) && /claude-pretend-1/.test(txt) && /\$210\.50/.test(txt) && /\$89\.50/.test(txt), 'page text: ' + txt.slice(0, 400));
+      expect(await page.$eval('#ug-console .ug-old', e => /9 days old, more than 7/.test(e.textContent)) && await page.$eval('#ug-con-figs .cs2-fig:nth-child(3)', e => /you/.test(e.className)), 'the 9-day-old Console reading is not gold');
+      await page.click('#ug-figs .cs2-fig[data-k="week"]'); await page.waitForTimeout(400);
+      expect(await railOpen(page), 'Last 7 Days did not open the right rail');
+      const rail = await page.$eval('#xrail', x => x.innerText);
+      expect(/Each Day/i.test(rail) && /\$7\.50/.test(rail) && /Over the alert line/.test(rail) && await page.$$eval('#xrail li.ug-over', L => L.length) === 1, 'rail: ' + rail.slice(0, 300));
+      await back(page);
+      await page.click('#v-usage .ug-bar.over'); await page.waitForTimeout(400);
+      expect(/over the alert line/.test(await page.$eval('#xrail', x => x.innerText)), 'a gold bar did not open its day');
+      expect(!errs.length, 'page errors: ' + errs.join(' | '));
+      await page.close();
+    });
+    await check('Claude Usage: before the first reading it says so, and the menu shows no count', async () => {
+      const { page, errs } = await open(browser, '#usage');
+      await page.waitForTimeout(600);
+      expect(/first reading is on its way/.test(await page.$eval('#v-usage', v => v.innerText)) && await page.$eval('#nav-usage-n', b => b.hidden), 'no waiting line, or a badge without data');
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
     });

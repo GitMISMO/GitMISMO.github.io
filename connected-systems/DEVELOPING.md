@@ -40,6 +40,19 @@ Vanessa (and any Team HQ admin) see **Edit in Team HQ**, which opens
   (`tools/storage-watch.mjs`) into team-hq-data and copied here like the other part files: `{docs:{current:{storageAt,
   storage:[{sys, repos, files, over70, over100, oldCopies, pct, repoMB, building, top:[{repo, path, bytes, changed, old}]}]}}}`.
   The Storage page (`paintStore`) draws one bar per system from it; a test in `tests/back.cjs` covers it.
+- **Claude Usage (CN-418, CN-419, approved by Jonna Dec 8, 2026):** `data/csusage.json`, written hourly by Usage Watch in
+  mismo-connections into team-hq-data and copied here by Connected Systems Copy: `{docs:{current:{usageAt, usage:{alertUsd,
+  automatic:{todayUsd, last7Usd, monthUsd, month, runsMonth, byDay[{day, usd}], bySystem[{name, usd}], byKind[{name, usd}]},
+  overDays[{day, usd}], console, note}}}}` (US dollars, Denver days; `console` is null until a Team Claude session reads
+  the Claude Console: `{checkedAt, checkedBy, period{from, to}, totalUsd, creditsLeftUsd, keys[{name, workspace, usd,
+  lastUsed}], byModel[{model, usd}], note, daysOld}`). No key is ever in the file. It is the fifth part file in `PARTS`
+  (`partLive` takes `usage` as an object, the others as arrays). The **Claude Usage** page (`paintUsage`, key `usage`,
+  address `#usage` or `#claude-usage`, in the menu after Storage) shows today, the last 7 days, this month (with runs) and
+  the days over the alert line as figures that open the right rail (`openUsage`) with what makes them up; a bar per day
+  with the dashed alert line (a day in `overDays` is gold, and `ugBadge()` puts a gold count on the menu item after every
+  read); this month by system and by kind; and the Console reading (whole account, credits left, each key, each model,
+  As Of), gold with a plain sentence when more than 7 days old (`ugOld`). Read only; no pills. Tests in `tests/back.cjs`
+  (a made-up `ugSample()`, also in the accessibility scan) and a line in `check.mjs`.
 - **The part files (CN-326, Dec 6, 2026):** notices, failures and todos each also have their own file, `data/csnotices.json`,
   `data/csfailures.json` and `data/cstodos.json` (see One Writer per Shared File below).
 - **The copy:** GitMISMO/mismo-connections `.github/workflows/connected-systems-copy.yml` (Connected Systems Copy),
