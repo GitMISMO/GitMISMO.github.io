@@ -53,6 +53,11 @@ Vanessa (and any Team HQ admin) see **Edit in Team HQ**, which opens
   read); this month by system and by kind; and the Console reading (whole account, credits left, each key, each model,
   As Of), gold with a plain sentence when more than 7 days old (`ugOld`). Read only; no pills. Tests in `tests/back.cjs`
   (a made-up `ugSample()`, also in the accessibility scan) and a line in `check.mjs`.
+  Since Dec 8, 2026 (CN-420) `usage.capUsd` (the daily ceiling) is the chart's line when set, and `usage.held`
+  [{system, notices}] with `heldNote` fills a **Waiting for Tomorrow** box at the top (`ugHeld`, `ugIsHeld`); `nWord` says
+  Waits for Tomorrow (Daily Ceiling) for a held notice and `ugBadge` adds held notices to the menu count. Storage rows
+  (CN-421) show `store.mb` (the largest data repository with its history) under the bar, turn gold with `store.note` in
+  the panel when `store.flag` is 'gold' (750 MB), and a top file with `closed` says it is a finished log. Tests in `tests/back.cjs`.
 - **The part files (CN-326, Dec 6, 2026):** notices, failures and todos each also have their own file, `data/csnotices.json`,
   `data/csfailures.json` and `data/cstodos.json` (see One Writer per Shared File below).
 - **The copy:** GitMISMO/mismo-connections `.github/workflows/connected-systems-copy.yml` (Connected Systems Copy),
