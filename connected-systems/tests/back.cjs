@@ -765,6 +765,17 @@ function scoreMap() {
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
     });
+    /* Dec 9, 2026: the balance kept up to date every hour between Console readings */
+    await check('Claude Usage: Kept Up to Date Every Hour shows the estimated month, credits left and top-ups, and a 9-day-old reading with an estimate is not gold', async () => {
+      const u = ugSample(); u.docs.current.usage.console.estimate = { at: new Date().toISOString(), creditsLeftUsd: 63.01, spentSinceUsd: 2.31, topUps: 1, monthUsd: 417.46, note: 'Estimated from the automatic runs since the last Console reading. The next Console reading resets it.' };
+      const { page, errs } = await open(browser, '#claude-usage', { parts: { csusage: u } });
+      await page.waitForTimeout(900);
+      const f = await page.$$eval('#ug-est-figs .cs2-fig b', B => B.map(b => b.textContent));
+      expect(f.join() === '$417.46,$63.01,1', 'estimate figures ' + f.join());
+      expect(!(await page.$('#ug-console .ug-old')) && !(await page.$eval('#ug-con-figs .cs2-fig:nth-child(3)', e => /you/.test(e.className))), 'a 9-day-old reading with an estimate is gold');
+      expect(!errs.length, 'page errors: ' + errs.join(' | '));
+      await page.close();
+    });
     /* CN-421 (Dec 8, 2026): each system's data with its history, gold at 750 MB; a finished log says so */
     await check('Storage: each system shows its data with history, gold with a fresh-start note at 750 MB, and a finished log says it won’t grow', async () => {
       const MB = 1048576, at = new Date().toISOString();
