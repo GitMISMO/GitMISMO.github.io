@@ -751,6 +751,37 @@ function scoreMap() {
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
     });
+    /* CN-420 (Dec 8, 2026): what the daily ceiling holds shows at the top of Claude Usage and adds to the menu count */
+    await check('Claude Usage: notices held by the daily ceiling show in Waiting for Tomorrow, with the ceiling as the line and in the menu count', async () => {
+      const u = ugSample(); u.docs.current.usage.capUsd = 6; u.docs.current.usage.held = [{ system: 'Alpha Desk', notices: ['CN-901', 'CN-902'] }];
+      u.docs.current.usage.heldNote = 'Held because today reached the daily ceiling; done by the next run with room, at the latest the 4:17 AM Denver sweep.';
+      const { page, errs } = await open(browser, '#claude-usage', { parts: { csusage: u } });
+      await page.waitForTimeout(900);
+      const box = await page.$eval('#ug-held', b => b.innerText);
+      expect(/Waiting for Tomorrow/.test(box) && /CN-901 · For Alpha Desk/.test(box) && /CN-902/.test(box) && /4:17 AM/.test(box), 'held box: ' + box);
+      const badge = await page.$eval('#nav-usage-n', b => [b.hidden, b.textContent, b.title]);
+      expect(!badge[0] && badge[1] === '3' && /2 notices wait for tomorrow/.test(badge[2]), 'menu badge ' + JSON.stringify(badge));
+      expect(/\$6\.00/.test(await page.$eval('#v-usage .ug-line', e => e.textContent)), 'the line is not at the ceiling');
+      expect(!errs.length, 'page errors: ' + errs.join(' | '));
+      await page.close();
+    });
+    /* CN-421 (Dec 8, 2026): each system's data with its history, gold at 750 MB; a finished log says so */
+    await check('Storage: each system shows its data with history, gold with a fresh-start note at 750 MB, and a finished log says it won’t grow', async () => {
+      const MB = 1048576, at = new Date().toISOString();
+      const st = { docs: { current: { storageAt: at, storage: [
+        { sys: 'Alpha', repos: ['alpha-data'], files: 5, over70: 0, over100: 0, oldCopies: 0, pct: 90, flagPct: 40, repoMB: 800, store: { repo: 'alpha-data', mb: 800, goldAtMB: 750, flag: 'gold', note: 'alpha-data holds 800 MB with its history. Time for a fresh start.' },
+          top: [{ repo: 'alpha-data', path: 'data/log-2026-11.json', bytes: Math.round(0.9 * MB), closed: true }, { repo: 'alpha-data', path: 'data/list.json', bytes: Math.round(0.4 * MB) }] },
+        { sys: 'Gamma', repos: ['gamma-data'], files: 4, over70: 0, over100: 0, oldCopies: 0, pct: 12, repoMB: 2, store: { repo: 'gamma-data', mb: 2, goldAtMB: 750, flag: '', note: '' }, top: [{ repo: 'gamma-data', path: 'data/small.json', bytes: Math.round(0.12 * MB) }] } ] } } };
+      const { page, errs } = await open(browser, '#storage', { parts: { csstorage: st } });
+      await page.waitForTimeout(900);
+      const rows = await page.$$eval('#v-store .st-row', R => R.map(r => [r.className, r.querySelector('.st-n').innerText]));
+      expect(/gold/.test(rows[0][0]) && /800 MB of history · time for a fresh start/.test(rows[0][1]) && /a finished log, won’t grow/.test(rows[0][1]) && !/gold/.test(rows[1][0]) && /2 MB of history/.test(rows[1][1]), 'rows ' + JSON.stringify(rows));
+      await page.click('#v-store .st-row:nth-child(1)'); await page.waitForTimeout(400);
+      const rail = await page.$eval('#xrail', x => x.innerText);
+      expect(/Time for a Fresh Start/i.test(rail) && /a finished log, won’t grow/.test(rail), 'rail: ' + rail.slice(0, 300));
+      expect(!errs.length, 'page errors: ' + errs.join(' | '));
+      await page.close();
+    });
     await check('Claude Usage: before the first reading it says so, and the menu shows no count', async () => {
       const { page, errs } = await open(browser, '#usage');
       await page.waitForTimeout(600);
