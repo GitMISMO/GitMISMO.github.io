@@ -56,6 +56,8 @@ PAGES = {
     'certified/progress/index.html': {'connect': [FLOW]},
     'portal/ai-governance/index.html': {'connect': []},
     'portal/ai-governance-v2/index.html': {'connect': []},
+    # FRAME 2.0 prototype for review (Dec 9, 2026): static, no saving or sending
+    'frame/index.html': {'connect': []},
     'submit-an-idea/index.html': {'connect': [RELAY, TURNSTILE], 'script': [TURNSTILE], 'frame': [TURNSTILE]},
     'index.html': {'connect': [RELAY]},
     'help.html': {'connect': [RELAY]},

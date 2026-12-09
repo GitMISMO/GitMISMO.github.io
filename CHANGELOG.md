@@ -4,6 +4,10 @@ What changed in this repository's own pages (the home page, `assets/`, `forms/`,
 tools with their own folder here (Membership Desk, Accounting Desk, Connected Systems, MMS, IM Review, AWG Review)
 keep their own changelogs.
 
+## Dec 9, 2026
+
+- New `frame/`: the FRAME 2.0 prototype for review (resources.mismo.org/frame/), built from the interactive mockup and the Industry Framework Crosswalk. The Requirement Explorer and the NIST alignment let a reader tick the requirements, functions and artifacts to compare, sort every column, search, choose how many rows to see, and download the selected crosswalk rows. Templates, worked examples and videos say Coming soon. Static: nothing saves or sends.
+
 ## Dec 8, 2026
 
 - **Feed updates go live faster** (approved by Jonna Dec 8): Publish the Site skips the browser and form checks when everything changed since the live version (and since the last checked version) is feed data in `summit-agenda/`, `sponsors/`, `webinars/` or `podcast/` (`.json`, `.pdf` and images only). A Summit HQ save now shows on the agenda page in about 2 to 3 minutes instead of 5 to 8. Pages and code still get the full checks; the hold-back is unchanged. README, "Publishing the Site".
