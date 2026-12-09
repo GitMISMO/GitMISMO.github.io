@@ -4,7 +4,7 @@
 // Summit HQ only lists a summit once "Show on the Website Agenda" is on for it.
 // The Summit Agenda page reads agenda.json (Nav Behavior module __mmGS): the General Sessions day and the
 // Workshop are drawn from it; with no entry the page keeps what is typed on it.
-// Published per session: start, end, kind, title, description, sponsor, break flag, and per speaker: name,
+// Published per session: start, end, kind, title, description, sponsor, sponsors (every name, CN-429), break flag, and per speaker: name,
 // title, company, role, bio and headshot. Nothing else from Summit HQ (no emails, notes or contacts).
 // Nov 25, 2026 (CN-036, for MyMISMO's View Bio button): each speaker also carries "bio", plain text with paragraphs
 // separated by a blank line, up to 5,000 characters ("" when Summit HQ has none). Speakers send it through Summit
@@ -84,7 +84,11 @@ async function block(b) {
       people.push({ name: str(p.name, 120), title: str(p.title, 160), company: str(p.company, 160), role: str(p.role, 60), bio: str(p.bio, 5000), photo: await headshot(p) });
     }
     const menu = str(s.menu);
-    sessions.push({ start: str(s.start, 20), end: str(s.end, 20), kind: str(s.kind, 60), title: str(s.title, 300), desc: str(s.desc), sponsor: str(s.sponsor, 160), brk: !!s.brk, ...(menu ? { menu } : {}), people });
+    // CN-429 (Amy, Dec 9, 2026; approved by Jonna): a segment can have more than one sponsor. sponsors = every name, in
+    // order (each up to 160 characters); sponsor stays the first, so older readers keep working.
+    const sponsors = (Array.isArray(s.sponsors) ? s.sponsors.map(x => str(x, 160)).filter(Boolean) : []);
+    if (!sponsors.length && str(s.sponsor)) sponsors.push(str(s.sponsor, 160));
+    sessions.push({ start: str(s.start, 20), end: str(s.end, 20), kind: str(s.kind, 60), title: str(s.title, 300), desc: str(s.desc), sponsor: str(s.sponsor, 160) || sponsors[0] || '', sponsors, brk: !!s.brk, ...(menu ? { menu } : {}), people });
   }
   if (!sessions.length) return null;
   return { label: str(b.label, 80), day: str(b.day, 20), date: str(b.date, 40), room: str(b.room, 120), sessions };
