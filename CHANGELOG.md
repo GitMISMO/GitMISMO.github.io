@@ -6,6 +6,7 @@ keep their own changelogs.
 
 ## Dec 9, 2026
 
+- FRAME 2.0 prototype, second round: each FRAME Reference is a link to the section it names and opens a preview panel (the pictures of each section come with the draft documents), rows can be ticked and exported, and the NIST mappings follow the FRAME Overview.
 - New `frame/`: the FRAME 2.0 prototype for review (resources.mismo.org/frame/), built from the interactive mockup and the Industry Framework Crosswalk. The Requirement Explorer and the NIST alignment let a reader tick the requirements, functions and artifacts to compare, sort every column, search, choose how many rows to see, and download the selected crosswalk rows. Templates, worked examples and videos say Coming soon. Static: nothing saves or sends.
 
 ## Dec 8, 2026
