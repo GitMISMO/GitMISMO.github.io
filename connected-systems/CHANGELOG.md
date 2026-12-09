@@ -1,5 +1,6 @@
 # Connected Systems: Changes
 
+- **Dec 9, 2026** — Claude API Usage no longer shows a count in the menu; days over the daily ceiling and notices waiting for tomorrow still show on the page.
 - **Dec 9, 2026** — Claude API Usage (the page was Claude Usage): its title says Claude API Usage in the menu and on the page, and the Each Day chart now runs newest day first, on the left. Help says so.
 - **Dec 9, 2026** — Claude Usage: under the Console reading, Kept Up to Date Every Hour shows the whole account this month, credits left and card top-ups, worked out by Usage Watch from the automatic runs since the reading, so the balance no longer waits for someone to read the Console. With that, a reading goes gold only after 31 days. Help says so.
 - **Dec 8, 2026** — Claude Usage: when the daily ceiling ($40) holds Change Notices until the next run with room, a Waiting for Tomorrow box at the top lists them, each opening its notice, and they add to the gold count on the menu; wherever such a notice shows it says Waits for Tomorrow (Daily Ceiling). The chart's line is the ceiling (CN-420). Help says so.

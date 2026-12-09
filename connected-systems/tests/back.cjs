@@ -726,7 +726,7 @@ function scoreMap() {
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
     });
-    /* Claude API Usage (CN-419, Dec 8, 2026): from csusage.json; gold days and a gold count on the menu; the Console reading gold past 7 days */
+    /* Claude API Usage (CN-419, Dec 8, 2026): from csusage.json; gold days; the Console reading gold past 7 days */
     await check('Claude API Usage: today, 7 days and month, a bar per day with gold over the alert line, a gold count on the menu, by system and kind, and the Console reading gold past 7 days', async () => {
       const { page, errs } = await open(browser, '#claude-usage', { parts: { csusage: ugSample() } });
       await page.waitForTimeout(900);
@@ -739,8 +739,7 @@ function scoreMap() {
       expect(bd.every((d, i) => !i || d < bd[i - 1]), 'bars must run newest day first: ' + bd.join(','));
       expect(await page.$eval('#v-usage h1', h => h.textContent) === 'What the Claude API Costs, Newest Day First' && await page.$eval('[data-hq="usage"] span', s => s.textContent) === 'Claude API Usage', 'page and menu must say Claude API Usage');
       expect(await page.$eval('#v-usage .ug-line', e => !!e), 'no alert line');
-      const badge = await page.$eval('#nav-usage-n', b => [b.hidden, b.textContent]);
-      expect(!badge[0] && badge[1] === '1', 'menu badge ' + JSON.stringify(badge));
+      expect(!(await page.$('#nav-usage-n')) && !(await page.$eval('[data-hq="usage"]', b => b.querySelector('.nav-n'))), 'Claude API Usage must have no count in the menu (Jonna, Dec 9, 2026)');
       const txt = await page.$eval('#v-usage', v => v.innerText);
       expect(/Alpha Desk/.test(txt) && /Change Notices/.test(txt) && /Failure Watcher/.test(txt) && /Pretend Automation Key/.test(txt) && /claude-pretend-1/.test(txt) && /\$210\.50/.test(txt) && /\$89\.50/.test(txt), 'page text: ' + txt.slice(0, 400));
       expect(await page.$eval('#ug-console .ug-old', e => /9 days old, more than 7/.test(e.textContent)) && await page.$eval('#ug-con-figs .cs2-fig:nth-child(3)', e => /you/.test(e.className)), 'the 9-day-old Console reading is not gold');
@@ -755,15 +754,13 @@ function scoreMap() {
       await page.close();
     });
     /* CN-420 (Dec 8, 2026): what the daily ceiling holds shows at the top of Claude API Usage and adds to the menu count */
-    await check('Claude API Usage: notices held by the daily ceiling show in Waiting for Tomorrow, with the ceiling as the line and in the menu count', async () => {
+    await check('Claude API Usage: notices held by the daily ceiling show in Waiting for Tomorrow, with the ceiling as the line', async () => {
       const u = ugSample(); u.docs.current.usage.capUsd = 6; u.docs.current.usage.held = [{ system: 'Alpha Desk', notices: ['CN-901', 'CN-902'] }];
       u.docs.current.usage.heldNote = 'Held because today reached the daily ceiling; done by the next run with room, at the latest the 4:17 AM Denver sweep.';
       const { page, errs } = await open(browser, '#claude-usage', { parts: { csusage: u } });
       await page.waitForTimeout(900);
       const box = await page.$eval('#ug-held', b => b.innerText);
       expect(/Waiting for Tomorrow/.test(box) && /CN-901 · For Alpha Desk/.test(box) && /CN-902/.test(box) && /4:17 AM/.test(box), 'held box: ' + box);
-      const badge = await page.$eval('#nav-usage-n', b => [b.hidden, b.textContent, b.title]);
-      expect(!badge[0] && badge[1] === '3' && /2 notices wait for tomorrow/.test(badge[2]), 'menu badge ' + JSON.stringify(badge));
       expect(/\$6\.00/.test(await page.$eval('#v-usage .ug-line', e => e.textContent)), 'the line is not at the ceiling');
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
@@ -799,7 +796,7 @@ function scoreMap() {
     await check('Claude API Usage: before the first reading it says so, and the menu shows no count', async () => {
       const { page, errs } = await open(browser, '#usage');
       await page.waitForTimeout(600);
-      expect(/first reading is on its way/.test(await page.$eval('#v-usage', v => v.innerText)) && await page.$eval('#nav-usage-n', b => b.hidden), 'no waiting line, or a badge without data');
+      expect(/first reading is on its way/.test(await page.$eval('#v-usage', v => v.innerText)) && !(await page.$('#nav-usage-n')), 'no waiting line, or a menu count');
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
     });
