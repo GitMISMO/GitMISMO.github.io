@@ -18,6 +18,9 @@
 # It starts on every change to main, after each job here that saves to main with GitHub's own key (GitHub doesn't
 # start other jobs for those saves), every 3 hours as a backstop (skipped when nothing changed), and by hand
 # (Actions > Publish the Site > Run workflow). To roll back, revert the commit on main; this publishes the result.
+# Feed data only (Dec 8, 2026): when the only changes since the live version are data the feed jobs save in their own
+# folders (summit-agenda/, sponsors/, webinars/, podcast/: .json, .pdf and images, no .html, .js, .mjs, .css or .svg),
+# step 1 is skipped and the run goes straight to step 2, so a Summit HQ save is live in about 2 to 3 minutes.
 # Details: README.md, "Publishing the Site".
 name: Publish the Site
 on:
@@ -65,6 +68,7 @@ jobs:
       sha: ${{ steps.what.outputs.sha }}
       skip: ${{ steps.what.outputs.skip }}
       mode: ${{ steps.what.outputs.mode }}
+      fast: ${{ steps.what.outputs.fast }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -83,37 +87,51 @@ jobs:
           live=$(git rev-parse -q --verify 'refs/tags/site-published^{commit}' || true)
           if [ "${{ github.event_name }}" = "schedule" ] && { [ "$live" = "$sha" ] || [ "$mode" != "workflow" ]; }; then
             echo "Nothing to publish ($sha)."; echo "skip=yes" >> "$GITHUB_OUTPUT"
-          else echo "skip=no" >> "$GITHUB_OUTPUT"; fi
+          else
+            echo "skip=no" >> "$GITHUB_OUTPUT"
+            # Feed data only (Dec 8, 2026, approved by Jonna): when everything that changed since the live version (tag
+            # site-published) and since the last version whose checks passed (tag site-checks-passed) is data the feed jobs
+            # save in their own folders, no page or code changed, so the browser and form checks are skipped and the run goes
+            # straight to build and publish. Any other file (a page, a script, a style, an .svg) gets the full checks.
+            good=$(git rev-parse -q --verify 'refs/tags/site-checks-passed^{commit}' || true)
+            fast=no
+            if [ -n "$live" ] && [ -n "$good" ]; then
+              changed=$( { git diff --name-only "$live" "$sha"; git diff --name-only "$good" "$sha"; } | sort -u )
+              echo "Changed since the live version and the last checked version:"; printf '%s\n' "$changed" | head -40
+              if [ -n "$changed" ] && ! printf '%s\n' "$changed" | grep -Eiv '^(summit-agenda|sponsors|webinars|podcast)/[^[:space:]]+\.(json|pdf|png|jpe?g|gif|webp|avif)$' | grep -q .; then fast=yes; fi
+            fi
+            echo "fast=$fast" >> "$GITHUB_OUTPUT"; echo "Feed data only, so the browser and form checks are skipped: $fast"
+          fi
       - uses: actions/setup-python@v5
-        if: steps.what.outputs.skip != 'yes'
+        if: steps.what.outputs.skip != 'yes' && steps.what.outputs.fast != 'yes'
         with:
           python-version: "3.12"
       - uses: actions/setup-node@v4
-        if: steps.what.outputs.skip != 'yes'
+        if: steps.what.outputs.skip != 'yes' && steps.what.outputs.fast != 'yes'
         with:
           node-version: "20"
       - name: Page safety lists are there and up to date
-        if: steps.what.outputs.skip != 'yes'
+        if: steps.what.outputs.skip != 'yes' && steps.what.outputs.fast != 'yes'
         run: python3 _internal/page-safety.py check
       - name: Every script is valid, no keys or tokens
-        if: steps.what.outputs.skip != 'yes'
+        if: steps.what.outputs.skip != 'yes' && steps.what.outputs.fast != 'yes'
         run: python3 _internal/check-scripts.py
       - name: Get the browser
-        if: steps.what.outputs.skip != 'yes'
+        if: steps.what.outputs.skip != 'yes' && steps.what.outputs.fast != 'yes'
         run: |
           pip install --quiet playwright
           python3 -m playwright install --with-deps chromium
       - name: Every page opens with its safety list on, nothing blocked
-        if: steps.what.outputs.skip != 'yes'
+        if: steps.what.outputs.skip != 'yes' && steps.what.outputs.fast != 'yes'
         run: python3 _internal/check-page-safety.py || { echo "Trying once more (a font or image host may have been slow)"; python3 _internal/check-page-safety.py; }
       - name: MISMO Matters sign-up forms
-        if: steps.what.outputs.skip != 'yes'
+        if: steps.what.outputs.skip != 'yes' && steps.what.outputs.fast != 'yes'
         run: python3 _internal/check-signup-forms.py
       - name: Certification forms
-        if: steps.what.outputs.skip != 'yes'
+        if: steps.what.outputs.skip != 'yes' && steps.what.outputs.fast != 'yes'
         run: python3 _internal/check-cert-forms.py
       - name: Form passes (CN-173)
-        if: steps.what.outputs.skip != 'yes'
+        if: steps.what.outputs.skip != 'yes' && steps.what.outputs.fast != 'yes'
         run: python3 _internal/check-form-passes.py
       - name: Remember this version passed
         if: steps.what.outputs.skip != 'yes'
