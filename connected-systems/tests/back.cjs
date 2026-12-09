@@ -726,15 +726,18 @@ function scoreMap() {
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
     });
-    /* Claude Usage (CN-419, Dec 8, 2026): from csusage.json; gold days and a gold count on the menu; the Console reading gold past 7 days */
-    await check('Claude Usage: today, 7 days and month, a bar per day with gold over the alert line, a gold count on the menu, by system and kind, and the Console reading gold past 7 days', async () => {
+    /* Claude API Usage (CN-419, Dec 8, 2026): from csusage.json; gold days and a gold count on the menu; the Console reading gold past 7 days */
+    await check('Claude API Usage: today, 7 days and month, a bar per day with gold over the alert line, a gold count on the menu, by system and kind, and the Console reading gold past 7 days', async () => {
       const { page, errs } = await open(browser, '#claude-usage', { parts: { csusage: ugSample() } });
       await page.waitForTimeout(900);
       expect(await current(page) === 'usage', '#claude-usage opened ' + await current(page));
       const figs = await page.$$eval('#ug-figs .cs2-fig', B => B.map(b => b.querySelector('b').textContent + '|' + b.className));
       expect(figs[0].startsWith('$0.90|') && figs[1].startsWith('$13.90|') && figs[2].startsWith('$41.25|') && figs[3] === '1|cs2-fig you', 'figures ' + figs.join(', '));
       const bars = await page.$$eval('#v-usage .ug-bar', B => B.map(b => b.className));
-      expect(bars.length === 7 && bars.filter(c => /over/.test(c)).length === 1 && /over/.test(bars[2]), 'bars ' + bars.join(','));
+      expect(bars.length === 7 && bars.filter(c => /over/.test(c)).length === 1 && /over/.test(bars[4]), 'bars ' + bars.join(','));
+      const bd = await page.$$eval('#v-usage .ug-bar', B => B.map(b => b.dataset.day));
+      expect(bd.every((d, i) => !i || d < bd[i - 1]), 'bars must run newest day first: ' + bd.join(','));
+      expect(await page.$eval('#v-usage h1', h => h.textContent) === 'What the Claude API Costs, Newest Day First' && await page.$eval('[data-hq="usage"] span', s => s.textContent) === 'Claude API Usage', 'page and menu must say Claude API Usage');
       expect(await page.$eval('#v-usage .ug-line', e => !!e), 'no alert line');
       const badge = await page.$eval('#nav-usage-n', b => [b.hidden, b.textContent]);
       expect(!badge[0] && badge[1] === '1', 'menu badge ' + JSON.stringify(badge));
@@ -751,8 +754,8 @@ function scoreMap() {
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
     });
-    /* CN-420 (Dec 8, 2026): what the daily ceiling holds shows at the top of Claude Usage and adds to the menu count */
-    await check('Claude Usage: notices held by the daily ceiling show in Waiting for Tomorrow, with the ceiling as the line and in the menu count', async () => {
+    /* CN-420 (Dec 8, 2026): what the daily ceiling holds shows at the top of Claude API Usage and adds to the menu count */
+    await check('Claude API Usage: notices held by the daily ceiling show in Waiting for Tomorrow, with the ceiling as the line and in the menu count', async () => {
       const u = ugSample(); u.docs.current.usage.capUsd = 6; u.docs.current.usage.held = [{ system: 'Alpha Desk', notices: ['CN-901', 'CN-902'] }];
       u.docs.current.usage.heldNote = 'Held because today reached the daily ceiling; done by the next run with room, at the latest the 4:17 AM Denver sweep.';
       const { page, errs } = await open(browser, '#claude-usage', { parts: { csusage: u } });
@@ -766,7 +769,7 @@ function scoreMap() {
       await page.close();
     });
     /* Dec 9, 2026: the balance kept up to date every hour between Console readings */
-    await check('Claude Usage: Kept Up to Date Every Hour shows the estimated month, credits left and top-ups, and a 9-day-old reading with an estimate is not gold', async () => {
+    await check('Claude API Usage: Kept Up to Date Every Hour shows the estimated month, credits left and top-ups, and a 9-day-old reading with an estimate is not gold', async () => {
       const u = ugSample(); u.docs.current.usage.console.estimate = { at: new Date().toISOString(), creditsLeftUsd: 63.01, spentSinceUsd: 2.31, topUps: 1, monthUsd: 417.46, note: 'Estimated from the automatic runs since the last Console reading. The next Console reading resets it.' };
       const { page, errs } = await open(browser, '#claude-usage', { parts: { csusage: u } });
       await page.waitForTimeout(900);
@@ -793,7 +796,7 @@ function scoreMap() {
       expect(!errs.length, 'page errors: ' + errs.join(' | '));
       await page.close();
     });
-    await check('Claude Usage: before the first reading it says so, and the menu shows no count', async () => {
+    await check('Claude API Usage: before the first reading it says so, and the menu shows no count', async () => {
       const { page, errs } = await open(browser, '#usage');
       await page.waitForTimeout(600);
       expect(/first reading is on its way/.test(await page.$eval('#v-usage', v => v.innerText)) && await page.$eval('#nav-usage-n', b => b.hidden), 'no waiting line, or a badge without data');
