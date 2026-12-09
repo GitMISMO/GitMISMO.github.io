@@ -108,6 +108,14 @@ repository.
    `site-checks-passed`) before building, so their change doesn't go live; every other tool's change here, and data
    files such as `certified/individuals.json`, still do. The run then ends as failed.
 
+**Feed data only** (Dec 8, 2026, approved by Jonna): when everything that changed since the live version (tag
+`site-published`) and since the last version whose checks passed (tag `site-checks-passed`) is data the feed jobs save
+in their own folders (`summit-agenda/`, `sponsors/`, `webinars/`, `podcast/`; only `.json`, `.pdf` and image files, never
+`.html`, `.js`, `.mjs`, `.css` or `.svg`), step 1 is skipped (no browser, no form checks) and the run goes straight to
+step 2, so a Summit HQ save shows on www.mismo.org/events/agenda in about 2 to 3 minutes instead of 5 to 8. Any page or
+code change still gets the full checks, and the hold-back above works as before. The run's "What is being published" step
+lists the changed files and says whether it took this path.
+
 It starts on every change to main, after each job here that saves to main with GitHub's own key (GitHub starts no other
 job for those saves, so they are listed under `workflow_run`; **a new job here that saves to main goes on that list**),
 every 3 hours as a backstop (skipped when nothing changed; tag `site-published` is what is live), and by hand. To roll
