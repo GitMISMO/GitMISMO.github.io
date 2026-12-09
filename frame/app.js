@@ -63,7 +63,7 @@ function tableHTML(id, rows, st, cols){
   var per = st.per === "all" ? rows.length || 1 : +st.per, pages = Math.max(1, Math.ceil(rows.length / per));
   if (st.page > pages) st.page = pages;
   var from = (st.page - 1) * per, slice = sortRows(rows, st, cols).slice(from, from + per);
-  var head = "<tr>" + cols.map(function(c){ var on = st.sort === c.k; return "<th" + (on ? ' aria-sort="' + (st.dir === "desc" ? "descending" : "ascending") + '"' : "") + ' scope="col"><button type="button" data-sort="' + id + "|" + c.k + '">' + esc(c.label) + '<span class="s" aria-hidden="true">' + (on ? (st.dir === "desc" ? "&#9660;" : "&#9650;") : "&#8645;") + "</span></button></th>"; }).join("") + "</tr>";
+  var head = "<tr>" + cols.map(function(c){ if (c.nosort) return '<th scope="col" class="nosort">' + c.th(slice) + "</th>"; var on = st.sort === c.k; return "<th" + (on ? ' aria-sort="' + (st.dir === "desc" ? "descending" : "ascending") + '"' : "") + ' scope="col"><button type="button" data-sort="' + id + "|" + c.k + '">' + esc(c.label) + '<span class="s" aria-hidden="true">' + (on ? (st.dir === "desc" ? "&#9660;" : "&#9650;") : "&#8645;") + "</span></button></th>"; }).join("") + "</tr>";
   var body = slice.map(function(r){ return "<tr>" + cols.map(function(c){ return "<td" + (c.cls ? ' class="' + c.cls + '"' : "") + ">" + c.h(r) + "</td>"; }).join("") + "</tr>"; }).join("");
   var pg = "";
   if (pages > 1){
@@ -85,14 +85,29 @@ function ck(attr, val, label, on, count, cls, extra){
 }
 
 /* ---------- Requirement explorer ---------- */
+D.crosswalk.forEach(function(r, i){ r.i = i; });
 var ALLSRC = D.crosswalk.map(function(r){ return r.src; }).filter(uniq);
 var FILTER_ARTS = D.arts.filter(function(a){ return D.crosswalk.some(function(r){ return r.arts.indexOf(a.id) >= 0; }); });
-var RX = { src: ALLSRC.slice(), arts: FILTER_ARTS.map(function(a){ return a.id; }), cov: ["Strong", "Partial"], q: "", sort: null, dir: "asc", per: "25", page: 1 };
+var RX = { src: ALLSRC.slice(), arts: FILTER_ARTS.map(function(a){ return a.id; }), cov: ["Strong", "Partial"], q: "", sort: null, dir: "asc", per: "25", page: 1, sel: {} };
+/* FRAME References are links to the section they name (Erin Bittenbender's Dec 9 update): each opens a preview panel */
+function refLink(r, key, text){ return '<button type="button" class="reflink" data-ref="' + r.i + "|" + esc(key) + '"><span aria-hidden="true" class="doc"></span>' + esc(text) + "</button>"; }
+function whereHTML(r){
+  if (!r.parts || !r.parts.length) return esc(r.where);
+  return r.parts.map(function(p){
+    var h = "";
+    if (p.secs && p.secs.length) p.secs.forEach(function(x, j){ h += refLink(r, x.key, j === 0 ? p.name + " " + x.label : x.label) + esc(x.suf || "") + esc(x.sep || ""); });
+    else h += refLink(r, p.key, p.name);
+    return h + esc(p.note || "") + esc(p.sep || "");
+  }).join("");
+}
 var RXCOLS = [
+  { k: "_sel", nosort: true, cls: "sel", v: function(){ return ""; },
+    th: function(slice){ var on = slice.length && slice.every(function(r){ return RX.sel[r.i]; }); return '<input type="checkbox" data-selpage="1"' + (on ? " checked" : "") + ' aria-label="Select every row on this page">'; },
+    h: function(r){ return '<input type="checkbox" data-sel="' + r.i + '"' + (RX.sel[r.i] ? " checked" : "") + ' aria-label="Select ' + esc(r.src + " " + r.ref) + '">'; } },
   { k: "src", label: "Requirement", cls: "src", v: function(r){ return r.src; }, h: function(r){ return esc(r.src) + (r.url ? '<br><a href="' + esc(r.url) + '" target="_blank" rel="noopener">Source</a>' : ""); } },
   { k: "ref", label: "Reference", cls: "ref", v: function(r){ return r.ref; }, h: function(r){ return esc(r.ref); } },
   { k: "exp", label: "What it expects", v: function(r){ return r.exp; }, h: function(r){ return esc(r.exp); } },
-  { k: "where", label: "Where FRAME answers it", v: function(r){ return r.where; }, h: function(r){ return esc(r.where) + '<span class="artl">' + r.arts.map(function(a){ return "<span>" + esc((ART[a] || {}).name || a) + "</span>"; }).join("") + "</span>"; } },
+  { k: "where", label: "FRAME Reference", v: function(r){ return r.where; }, h: function(r){ return '<span class="where">' + whereHTML(r) + "</span>"; } },
   { k: "cov", label: "Coverage", v: function(r){ return r.cov; }, h: function(r){ return '<span class="cv ' + esc(r.cov) + '">' + esc(r.cov) + "</span>" + (r.note ? '<span class="gap">' + esc(r.note) + "</span>" : ""); } }
 ];
 function rxRows(){
@@ -115,13 +130,14 @@ function paintRX(keepFocus){
     }).join("");
   var artHTML = ck("data-rxall", "arts", "All artifacts", allArt, null, "all", !allArt && RX.arts.length ? ' data-mixed="1"' : "") +
     FILTER_ARTS.map(function(a){ return ck("data-rxart", a.id, esc(a.name), RX.arts.indexOf(a.id) >= 0, count(D.crosswalk, function(r){ return r.arts.indexOf(a.id) >= 0; })); }).join("");
-  var rows = rxRows(), t = tableHTML("rx", rows, RX, RXCOLS);
+  var rows = rxRows(), t = tableHTML("rx", rows, RX, RXCOLS), nSel = Object.keys(RX.sel).length;
   $("rx").innerHTML = '<div class="qs"><div class="q"><h3>1. Which requirements do you want to compare?</h3><p class="hint">Tick as many as you like.</p><div class="checks">' + srcHTML + "</div></div>" +
     '<div class="q"><h3>2. Which FRAME artifacts?</h3><p class="hint">Shows requirements that any ticked artifact answers.</p><div class="checks">' + artHTML + "</div>" +
     '<h3 style="margin-top:16px">3. How well FRAME covers it</h3><p class="hint">Strong: answered directly. Partial: in part, or it depends on your own organization\u2019s work.</p><div class="checks">' +
     ["Strong", "Partial"].map(function(c){ return ck("data-rxcov", c, c, RX.cov.indexOf(c) >= 0, count(D.crosswalk, function(r){ return r.cov === c; })); }).join("") + "</div></div></div>" +
     '<div class="bar"><div class="search"><input type="search" id="rxq" placeholder="Search the requirements, e.g. vendor, incident, fairness" aria-label="Search the requirements" value="' + esc(RX.q) + '"></div>' + perSelect("rx", RX) +
-    '<button type="button" class="btn ghost sm" id="rxcsv"' + (rows.length ? "" : " disabled") + ">Download these rows (.csv)</button></div>" +
+    '<span class="selbtns"><button type="button" class="btn sm" id="rxsel"' + (nSel ? "" : " disabled") + ">Export selected (" + nSel + ")</button>" +
+    '<button type="button" class="btn ghost sm" id="rxcsv"' + (rows.length ? "" : " disabled") + ">Export all " + rows.length + "</button></span></div>" +
     t.table + t.pager;
   Array.prototype.forEach.call($("rx").querySelectorAll("[data-mixed]"), function(i){ i.indeterminate = true; });
   if (keepFocus){ var q = $("rxq"); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
@@ -136,12 +152,16 @@ $("rx").addEventListener("change", function(e){
   else if (d.rxart) toggle(RX.arts, d.rxart, t.checked);
   else if (d.rxcov) toggle(RX.cov, d.rxcov, t.checked);
   else if (d.per === "rx") RX.per = t.value;
+  else if (d.sel != null){ if (t.checked) RX.sel[d.sel] = 1; else delete RX.sel[d.sel]; paintRX(); return; }
+  else if (d.selpage){ Array.prototype.forEach.call($("rx").querySelectorAll("[data-sel]"), function(b){ if (t.checked) RX.sel[b.getAttribute("data-sel")] = 1; else delete RX.sel[b.getAttribute("data-sel")]; }); paintRX(); return; }
   else return;
   RX.page = 1; paintRX();
 });
 $("rx").addEventListener("input", function(e){ if (e.target.id === "rxq"){ RX.q = e.target.value; RX.page = 1; paintRX(true); } });
 $("rx").addEventListener("click", function(e){
   if (e.target.id === "rxcsv"){ csv(rxRows()); return; }
+  if (e.target.id === "rxsel"){ csv(D.crosswalk.filter(function(r){ return RX.sel[r.i]; })); return; }
+  var rl = e.target.closest("[data-ref]"); if (rl){ preview(rl); return; }
   tableClick(e, "rx", RX, paintRX);
 });
 function tableClick(e, id, st, paint){
@@ -150,11 +170,27 @@ function tableClick(e, id, st, paint){
     var nb = document.querySelector('[data-sort="' + id + "|" + k + '"]'); if (nb) nb.focus(); return; }
   if (p && !p.disabled){ st.page = +p.getAttribute("data-page").split("|")[1]; paint(); var host = $(id); if (host.getBoundingClientRect().top < 0) host.scrollIntoView({ block: "start" }); }
 }
+var PV = null;
+function preview(btn){
+  var p = btn.getAttribute("data-ref").split("|"), r = D.crosswalk[+p[0]], key = p.slice(1).join("|"), m = (D.sections || {})[key] || {};
+  var box = $("refpanel");
+  if (!box){ box = document.createElement("aside"); box.id = "refpanel"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "false"); box.setAttribute("aria-labelledby", "rp-t"); document.body.appendChild(box); }
+  var fmt = m.fmt === "WORD" ? "Word" : m.fmt === "EXCEL" ? "Excel" : (m.fmt || "");
+  box.innerHTML = '<div class="rp-h"><div><div class="rp-k">' + esc([m.art, fmt].filter(Boolean).join(" \u00b7 ")) + '</div><h3 id="rp-t">' + esc(m.crumb && m.title ? m.crumb + ": " + m.title : m.title || m.art || key) + '</h3></div><button type="button" class="rp-x" data-rpclose="1" aria-label="Close the preview">&times;</button></div>' +
+    '<div class="rp-b"><div class="rp-snip"><b>Preview of this section</b><span>The picture of this section shows here once the FRAME 2.0 draft documents are added.</span></div>' +
+    '<div class="rp-why"><div class="colh">Answers</div><b>' + esc(r.src) + " \u00b7 " + esc(r.ref) + "</b><p>" + esc(r.exp) + "</p></div></div>" +
+    '<div class="rp-f"><button type="button" class="btn soon sm" disabled>Open in full document: coming soon</button></div>';
+  box.hidden = false; PV = btn; box.querySelector(".rp-x").focus();
+  Array.prototype.forEach.call(document.querySelectorAll(".reflink.on"), function(b){ b.classList.remove("on"); }); btn.classList.add("on");
+}
+function closePreview(){ var b = $("refpanel"); if (!b || b.hidden) return; b.hidden = true; if (PV && document.body.contains(PV)) PV.focus(); Array.prototype.forEach.call(document.querySelectorAll(".reflink.on"), function(x){ x.classList.remove("on"); }); }
+document.addEventListener("click", function(e){ if (e.target.closest && e.target.closest("[data-rpclose]")) closePreview(); });
+document.addEventListener("keydown", function(e){ if (e.key === "Escape") closePreview(); });
 function csv(rows){
   var head = ["Requirement", "Reference", "What it expects", "Where FRAME answers it", "FRAME artifacts", "Coverage", "Notes / Gap", "Source"];
   var lines = [head].concat(sortRows(rows, RX, RXCOLS).map(function(r){ return [r.src, r.ref, r.exp, r.where, r.arts.map(function(a){ return (ART[a] || {}).name || a; }).join("; "), r.cov, r.note, r.url]; }));
   var text = "﻿" + lines.map(function(l){ return l.map(function(v){ v = String(v == null ? "" : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(","); }).join("\r\n");
-  var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" })); a.download = "FRAME requirement crosswalk (selected).csv";
+  var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" })); a.download = "FRAME requirement crosswalk (" + rows.length + (rows.length === 1 ? " row" : " rows") + ").csv";
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); }, 30000);
 }
 paintRX();
