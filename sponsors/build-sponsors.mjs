@@ -74,10 +74,17 @@ function logoFor(name) {
   return '';
 }
 
+// Email domain -> the company's real website, when they differ (CN-426).
+const SITE_FOR_DOMAIN = {
+  'sagentlending.com': 'https://www.sagent.com',
+};
+
 function urlFor(name, email) {
   if (KNOWN[name]) return KNOWN[name][0];
   const dom = String(email || '').split('@')[1] || '';
   if (!dom || FREE_MAIL.test(dom)) return '';
+  // A company whose email domain isn't its website (Dec 9, 2026, CN-426: sagentlending.com doesn't exist; Sagent is www.sagent.com).
+  if (SITE_FOR_DOMAIN[dom.toLowerCase()]) return SITE_FOR_DOMAIN[dom.toLowerCase()];
   return 'https://' + (dom.split('.').length === 2 ? 'www.' + dom : dom);
 }
 
