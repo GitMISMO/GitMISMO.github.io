@@ -46,7 +46,7 @@ Vanessa (and any Team HQ admin) see **Edit in Team HQ**, which opens
   overDays[{day, usd}], console, note}}}}` (US dollars, Denver days; `console` is null until a Team Claude session reads
   the Claude Console: `{checkedAt, checkedBy, period{from, to}, totalUsd, creditsLeftUsd, keys[{name, workspace, usd,
   lastUsed}], byModel[{model, usd}], note, daysOld}`). No key is ever in the file. It is the fifth part file in `PARTS`
-  (`partLive` takes `usage` as an object, the others as arrays). The **Claude Usage** page (`paintUsage`, key `usage`,
+  (`partLive` takes `usage` as an object, the others as arrays). The **Claude API Usage** page (renamed from Claude Usage Dec 9, 2026; Each Day bars newest first) (`paintUsage`, key `usage`,
   address `#usage` or `#claude-usage`, in the menu after Storage) shows today, the last 7 days, this month (with runs) and
   the days over the alert line as figures that open the right rail (`openUsage`) with what makes them up; a bar per day
   with the dashed alert line (a day in `overDays` is gold, and `ugBadge()` puts a gold count on the menu item after every

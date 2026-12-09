@@ -241,7 +241,7 @@ button.cs2-fig[aria-pressed="true"]{box-shadow:inset 0 0 0 1px var(--sky);border
 .st-files li code{word-break:break-all;font-size:12px}.st-files li small{display:block;color:var(--ink-3);font-size:11.5px;margin-top:2px}
 .st-files li b{font-variant-numeric:tabular-nums;white-space:nowrap}
 @media (max-width:700px){.st-row{grid-template-columns:minmax(0,1fr) 56px}.st-bar{grid-column:1 / -1;grid-row:2}}
-/* Claude Usage (CN-419, Dec 8, 2026) */
+/* Claude API Usage (CN-419, Dec 8, 2026) */
 .nav-n{margin-left:auto;min-width:18px;padding:0 5px;border-radius:4px;background:#e0a83c;color:#0d314c;font:700 11px/18px var(--ui);text-align:center;font-variant-numeric:tabular-nums}
 #ug-figs{grid-template-columns:repeat(4,minmax(0,1fr))}#ug-con-figs,#ug-est-figs{grid-template-columns:repeat(3,minmax(0,1fr))}#ug-est-figs{margin-top:8px}
 @media (max-width:700px){#ug-figs,#ug-con-figs,#ug-est-figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -780,7 +780,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
     <button type="button" data-hq="safety" title="Safety"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 2.6V11c0 4.2-3 7.5-7 8.6-4-1.1-7-4.4-7-8.6V5.6z"/><path d="M9 12l2 2 4-4"/></svg><span>Safety</span></button>
     <button type="button" data-hq="relay" title="Relay and AWS"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="16" height="6.5" rx="1.5"/><path d="M8 7.3h.01M8 16.8h.01M12 7.3h4M12 16.8h4"/></svg><span>Relay and AWS</span></button>
     <button type="button" data-hq="storage" title="Storage"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="2.6"/><path d="M5 6v12c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6V6"/><path d="M5 12c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6"/></svg><span>Storage</span></button>
-    <button type="button" data-hq="usage" title="Claude Usage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16v-4M12 16V7M17 16v-6"/></svg><span>Claude Usage</span><b class="nav-n" id="nav-usage-n" title="Days over the alert line" hidden></b></button>
+    <button type="button" data-hq="usage" title="Claude API Usage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16v-4M12 16V7M17 16v-6"/></svg><span>Claude API Usage</span><b class="nav-n" id="nav-usage-n" title="Days over the alert line" hidden></b></button>
     <button type="button" data-hq="history" title="History"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 108.5-8.5A8.6 8.6 0 005.6 6.4"/><path d="M3.5 3.5v3.5H7"/><path d="M12 7.5V12l3 2"/></svg><span>History</span></button>
     <button type="button" data-hq="help" class="nav-foot" title="Help" ><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 014.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 17.2v.1"/></svg><span>Help</span></button>
   </nav>
@@ -801,7 +801,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
   <section class="view" id="v-safe" aria-label="Safety" hidden></section>
   <section class="view" id="v-relay" aria-label="Relay and AWS" hidden></section>
   <section class="view" id="v-store" aria-label="Storage" hidden></section>
-  <section class="view" id="v-usage" aria-label="Claude Usage" hidden></section>
+  <section class="view" id="v-usage" aria-label="Claude API Usage" hidden></section>
   <section class="view" id="v-hist" aria-label="History" hidden></section>
   <section class="view" id="v-draw" hidden>
     <div class="cs2-seg" id="mapbar" role="group" aria-label="Map view" hidden>
@@ -851,7 +851,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
         <li><div class="hp-ct"><span class="hp-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 2.6V11c0 4.2-3 7.5-7 8.6-4-1.1-7-4.4-7-8.6V5.6z"/><path d="M9 12l2 2 4-4"/></svg></span><h3>Safety</h3></div><p class="hp-sum">How ready and protected each system is, and what is left to do.</p><ul class="hp-use"><li><b>Readiness Scorecard:</b> every system against ten safety items, green, amber or red.</li><li><b>What Needs Doing:</b> open items grouped by who does them (you, the Safety Worker, Perry or MBA IT).</li><li><b>What Runs on Its Own:</b> the automatic jobs and whether each one worked.</li></ul><button type="button" class="hp-go" data-go="safety">Open Safety &rarr;</button></li>
         <li><div class="hp-ct"><span class="hp-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="16" height="6.5" rx="1.5"/><path d="M8 7.3h.01M8 16.8h.01M12 7.3h4M12 16.8h4"/></svg></span><h3>Relay and AWS</h3></div><p class="hp-sum">What MBA IT runs for MISMO on AWS, and every change we have asked of them.</p><ul class="hp-use"><li><b>With MBA IT Now</b> and <b>Waiting for the Next Request</b> side by side, then what is on hold, every request sent (with its Word document) and the asks that are done.</li></ul><button type="button" class="hp-go" data-go="relay">Open Relay and AWS &rarr;</button></li>
         <li><div class="hp-ct"><span class="hp-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="2.6"/><path d="M5 6v12c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6V6"/><path d="M5 12c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6"/></svg></span><h3>Storage</h3></div><p class="hp-sum">How full each system’s files are, measured every hour.</p><ul class="hp-use"><li>One bar per system: its largest file against the save relay’s 1 MB limit. Amber past 70% is worth watching; red means a file can’t be read back. A finished log (a month, week or day that has ended) stays blue: nothing adds to it.</li><li>Under each bar, how much the system’s data takes up with its history. At 750 MB the row turns gold: time for a fresh start, well before GitHub’s 1 GB guidance.</li><li>Select a system for its largest files and where they live.</li></ul><button type="button" class="hp-go" data-go="storage">Open Storage &rarr;</button></li>
-        <li><div class="hp-ct"><span class="hp-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16v-4M12 16V7M17 16v-6"/></svg></span><h3>Claude Usage</h3></div><p class="hp-sum">What Claude’s automatic work costs, in US dollars, measured every hour.</p><ul class="hp-use"><li>What runs cost today, in the last 7 days and this month, a bar for each day with the alert line, and this month by system and by kind. A day over the daily ceiling is gold, and the menu shows how many.</li><li>Waiting for Tomorrow, at the top: Change Notices held because today reached the daily ceiling. Each is done by the next run with room, at the latest the 4:17 AM Denver sweep, and says Waits for Tomorrow (Daily Ceiling) wherever it shows. They add to the menu count.</li><li>The Claude Console reading: the whole account, credits left, each API key and each model, with its As Of date, and under it the balance kept up to date every hour from the automatic runs since (gold only after a month). Select a number for what makes it up.</li></ul><button type="button" class="hp-go" data-go="usage">Open Claude Usage &rarr;</button></li>
+        <li><div class="hp-ct"><span class="hp-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16v-4M12 16V7M17 16v-6"/></svg></span><h3>Claude API Usage</h3></div><p class="hp-sum">What Claude’s automatic work costs, in US dollars, measured every hour.</p><ul class="hp-use"><li>What runs cost today, in the last 7 days and this month, a bar for each day (newest day first, on the left) with the alert line, and this month by system and by kind. A day over the daily ceiling is gold, and the menu shows how many.</li><li>Waiting for Tomorrow, at the top: Change Notices held because today reached the daily ceiling. Each is done by the next run with room, at the latest the 4:17 AM Denver sweep, and says Waits for Tomorrow (Daily Ceiling) wherever it shows. They add to the menu count.</li><li>The Claude Console reading: the whole account, credits left, each API key and each model, with its As Of date, and under it the balance kept up to date every hour from the automatic runs since (gold only after a month). Select a number for what makes it up.</li></ul><button type="button" class="hp-go" data-go="usage">Open Claude API Usage &rarr;</button></li>
         <li class="hp-wide"><div class="hp-ct"><span class="hp-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 108.5-8.5A8.6 8.6 0 005.6 6.4"/><path d="M3.5 3.5v3.5H7"/><path d="M12 7.5V12l3 2"/></svg></span><h3>History</h3></div><p class="hp-sum">Everything that happened, newest first.</p><ul class="hp-use"><li>What changed, Change Notices, failed jobs and relay requests in one timeline.</li><li>Filter by kind or system, or search; select a line for its full detail.</li></ul><button type="button" class="hp-go" data-go="history">Open History &rarr;</button></li>
       </ul>
       <h2>Common Questions</h2>
@@ -882,7 +882,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
         <li><b>How Work Moves</b>: step-by-step stories of how work moves between systems. Pick one and choose Play on the Map to watch it travel across the Full Map.</li>
         <li><b>Safety</b>: first the <b>Readiness Scorecard</b>, one row per MISMO system (area by area, most important first) and one column per safety item: separate sign-in roles, page safety list, publishes only after checks pass, automatic tests, guide, change log, accessibility scan, copy outside GitHub, keys valid until (the date its first key runs out) and who can step in. Green is in place, amber in progress, waiting on someone or partly in place (a key valid for 60 days or less), red missing (a key that has run out). In Progress means someone is working on it now; Waiting on You or Waiting on MBA IT means the work is done up to the point where it needs that person; Partly In Place means someone could pick it up from its guide but nobody is named to step in. It comes from To Rock Solid (an open item is missing, or amber once it is under way or the Safety Worker has started it; nothing open counts as in place), Security and Coverage. Each system’s Ready percentage counts in place as 1 and in progress as half, and the overall figure is at the top. Select a cell for what it means and what is open, in the right-hand panel. Under it, Across Every System (the safety rules every system shares), then <b>What Needs Doing</b>: every open item, grouped by who does it (Jonna, each system’s Claude, Perry, MBA IT), 10 a page (choose 5, 10, 15 or 20); items due more than 60 days out join the list when they are close. An item the Safety Worker has started (its Change Notice is still open) says In Progress (Safety Worker, CN-…). Last, <b>What Runs on Its Own</b>: every job, when it runs and whether it worked (from the Failure Watcher’s log).</li>
         <li><b>Relay and AWS</b> (its own page since Dec 6, 2026): the save relay and anything else on MBA’s AWS account is run by MBA IT, so every change goes to them as one numbered Relay Request, deployed on Mondays. The page shows the request <b>With MBA IT Now</b> and the asks <b>Waiting for the Next Request</b> side by side, then <b>On Hold</b>, <b>Every Request Sent</b> (newest first, each opening with its Word document and how to undo it) and <b>Asks Done</b>, ten a page. Needs You opens a relay or AWS ask here. Safety’s What Needs Doing lists To Rock Solid items only.</li>
-        <li><b>Claude Usage</b> (since Dec 8, 2026, CN-419): what Claude’s automatic runs cost, in US dollars by Denver day, measured every hour by Usage Watch in mismo-connections. At the top, today, the last 7 days, this month (with its number of runs) and how many days went over the alert line; select any of them for what makes it up. Under that, a bar for each day with the alert line dashed across it (a day over the line is gold, and the menu shows a gold count of those days; since Dec 8, 2026 the line is the daily ceiling, $40). At the top, when the daily ceiling is holding work, Waiting for Tomorrow lists those Change Notices (CN-420); each opens its notice, says Waits for Tomorrow (Daily Ceiling) wherever it shows, and counts in the menu badge. Then this month by system and by kind (Change Notices, Failure Watcher). Last, the Claude Console reading, taken by a Team Claude session: the whole account’s total, credits left, each API key by name with its cost, and each model, with its As Of date. A reading more than 7 days old is gold and says so. Since Dec 9, 2026 Usage Watch keeps the balance current between readings: Kept Up to Date Every Hour shows the whole account this month, credits left and card top-ups, worked out from the automatic runs since the reading (other keys, about $1 a month, aren’t counted); with that, a reading goes gold only after 31 days. No key is ever shown or kept.</li>
+        <li><b>Claude API Usage</b> (since Dec 8, 2026, CN-419): what Claude’s automatic runs cost, in US dollars by Denver day, measured every hour by Usage Watch in mismo-connections. At the top, today, the last 7 days, this month (with its number of runs) and how many days went over the alert line; select any of them for what makes it up. Under that, a bar for each day (newest day first, on the left) with the alert line dashed across it (a day over the line is gold, and the menu shows a gold count of those days; since Dec 8, 2026 the line is the daily ceiling, $40). At the top, when the daily ceiling is holding work, Waiting for Tomorrow lists those Change Notices (CN-420); each opens its notice, says Waits for Tomorrow (Daily Ceiling) wherever it shows, and counts in the menu badge. Then this month by system and by kind (Change Notices, Failure Watcher). Last, the Claude Console reading, taken by a Team Claude session: the whole account’s total, credits left, each API key by name with its cost, and each model, with its As Of date. A reading more than 7 days old is gold and says so. Since Dec 9, 2026 Usage Watch keeps the balance current between readings: Kept Up to Date Every Hour shows the whole account this month, credits left and card top-ups, worked out from the automatic runs since the reading (other keys, about $1 a month, aren’t counted); with that, a reading goes gold only after 31 days. No key is ever shown or kept.</li>
         <li><b>History</b>: one timeline, newest first, of What Changed, Change Notices, Failures and Relay Requests, one line each with its system and what happened. The counts at the top are the last 7 days. Filter by kind with the buttons, by system with the list, and search everything with one box. Select a line for its full detail and links in the right-hand panel; a relay request has its Word document to download there.</li>
         <li><b>Help</b> (this page): Help and Who Keeps the Systems Updated (the System-Wide Editor, Change Notices, the Failure Watcher, Perry’s and Vanessa’s Claudes and the Safety Worker). The Change Notices, Failure Watcher and System-Wide Editor boxes on the map link to it too.</li>
       </ul>
@@ -924,7 +924,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
 <script>
 (function(){
   'use strict';
-  var BUILD = '20261209-0715';
+  var BUILD = '20261209-2010';
   var RELAY = 'https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws';
   var KEY = 'connected-systems', FILE = '/file/data/systemsmap.json';
   /* Storage watch (CN-271, Dec 6, 2026): the size of each file read from connected-systems-data. One over 70% of the save
@@ -1136,7 +1136,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
     if (l === 'safety' || l === 'safety and history' || l === 'readiness scorecard') return { k: 'safety' };
     if (l === 'history') return { k: 'history' };
     if (l === 'storage' || l === 'storage watch') return { k: 'storage' };   /* Jonna, Dec 7, 2026 */
-    if (l === 'usage' || l === 'claude usage' || l === 'claude-usage') return { k: 'usage' };   /* CN-419, Dec 8, 2026 */
+    if (l === 'usage' || l === 'claude usage' || l === 'claude-usage' || l === 'claude api usage' || l === 'claude-api-usage') return { k: 'usage' };   /* CN-419, Dec 8, 2026 */
     if (l === 'relay' || l === 'relay and aws' || l === 'aws' || l === 'relay-and-aws') return { k: 'relay' };   /* its own page (Jonna, Dec 6, 2026) */
     if (l.indexOf('safety/') === 0) l = l.slice(7);
     var o = OLD[l] || (l === covName().toLowerCase() ? OLD.coverage : null);
@@ -1802,7 +1802,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
       sec('Where It Lives', (s.repos || []).join(', ') + (s.repoMB != null ? ' (' + s.repoMB + ' MB in all, with its history)' : ''));
       var id = sysOfName(s.sys); acts(b, id ? [{ t: 'Open ' + sysName(id), go: function(){ show('systems/' + id); } }] : []); });
   }
-  /* ---------- Claude Usage (CN-418, CN-419, approved by Jonna Dec 8, 2026) ----------
+  /* ---------- Claude API Usage (CN-418, CN-419, approved by Jonna Dec 8, 2026) ----------
      mismo-connections' Usage Watch (hourly) writes team-hq-data data/csusage.json and Connected Systems Copy brings it
      here: {docs:{current:{usageAt, usage:{alertUsd, automatic:{todayUsd, last7Usd, monthUsd, month, runsMonth, byDay,
      bySystem, byKind}, overDays, console, note}}}}. US dollars, Denver days. A day in overDays is gold (and counted in a
@@ -1845,7 +1845,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
   function paintUsage(){
     var v = $('v-usage'), y = window.scrollY, D = ugData(), u = D.u; v.textContent = '';
     var a = (u && u.automatic) || {}, alert = u ? +u.capUsd || +u.alertUsd || 0 : 0;
-    var hd = el('div', 'cs2-head'); hd.appendChild(el('div', 'cs2-k', 'Claude Usage')); hd.appendChild(el('h1', null, 'What Claude Costs'));
+    var hd = el('div', 'cs2-head'); hd.appendChild(el('div', 'cs2-k', 'Claude API Usage')); hd.appendChild(el('h1', null, 'What the Claude API Costs, Newest Day First'));
     var ab = el('p', 'rs-def'); ab.innerHTML = 'Claude does the systems’ automatic work, such as the Change Notices job and the Failure Watcher, and every run is paid for. Amounts are in US dollars and days go by Denver time.' + (alert ? ' A day that costs more than the alert line of <b>' + usd(alert) + '</b> is gold.' : '') + ' Measured every hour by Usage Watch' + (D.at ? '; last measured ' + when(D.at) + '.' : '.');
     hd.appendChild(ab); v.appendChild(hd);
     var HL = ugHeld(u);
@@ -1872,13 +1872,13 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
       var top = Math.max(alert * 1.25, days.reduce(function(m, d){ return Math.max(m, +d.usd || 0); }, 0)) || 1;
       var ch = el('div', 'ug-chart'); ch.setAttribute('role', 'group'); ch.setAttribute('aria-label', 'Cost of automatic runs each day');
       if (alert) { var ln = el('span', 'ug-line'); ln.style.bottom = (alert / top * 100) + '%'; ln.appendChild(el('em', null, usd(alert) + ' alert line')); ch.appendChild(ln); }
-      days.forEach(function(d){
+      days.slice().reverse().forEach(function(d){ /* newest day first, on the left (Jonna, Dec 9, 2026) */
         var o = over[d.day] != null, b = el('button', 'ug-bar' + (o ? ' over' : '')); b.type = 'button'; b.dataset.day = d.day;
         var f = el('span', 'ug-f'); f.style.height = ((+d.usd || 0) > 0 ? Math.max(1, (+d.usd || 0) / top * 100) : 0) + '%'; b.appendChild(f);
         var say = longDate(d.day) + ': ' + usd(d.usd) + (o ? ', over the alert line' : ''); b.title = say; b.setAttribute('aria-label', say);
         b.addEventListener('click', function(){ openUsage('day', d); }); ch.appendChild(b); });
       card.appendChild(ch);
-      var ax = el('div', 'ug-ax'); ax.appendChild(el('span', null, longDate(days[0].day))); ax.appendChild(el('span', null, longDate(days[days.length - 1].day))); card.appendChild(ax);
+      var ax = el('div', 'ug-ax'); ax.appendChild(el('span', null, longDate(days[days.length - 1].day))); ax.appendChild(el('span', null, longDate(days[0].day))); card.appendChild(ax);
       var lg = el('div', 'st-lg'); [['', 'Under the alert line'], ['warn', 'Over the alert line'], ['line', 'Alert line' + (alert ? ', ' + usd(alert) + ' a day' : '')]].forEach(function(x){ var s = el('span'); s.appendChild(el('i', x[0])); s.append(x[1]); lg.appendChild(s); });
       card.appendChild(lg);
     }
@@ -1918,28 +1918,28 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
     var dayRow = function(x){ var o = over[x.day] != null; return [longDate(x.day), o ? 'Over the alert line' + (alert ? ' of ' + usd(alert) : '') : (x.day === today ? 'Today so far' : ''), usd(x.usd), o]; };
     var byList = function(b){ ugList(b, 'This Month by System', (a.bySystem || []).map(function(x){ return [x.name, '', usd(x.usd)]; }));
       ugList(b, 'This Month by Kind', (a.byKind || []).map(function(x){ return [x.name, '', usd(x.usd)]; })); };
-    if (k === 'today') openRail('Claude Usage · Today', usd(a.todayUsd), function(b, sec){
+    if (k === 'today') openRail('Claude API Usage · Today', usd(a.todayUsd), function(b, sec){
       sec('In Short', 'Automatic runs have cost ' + usd(a.todayUsd) + ' so far today (Denver time).' + (over[today] != null ? ' That is over the alert line' + (alert ? ' of ' + usd(alert) : '') + '.' : alert ? ' The alert line is ' + usd(alert) + ' a day.' : ''));
       var t = days.filter(function(x){ return x.day === today; }); if (t.length) ugList(b, 'Today', t.map(dayRow));
       byList(b); });
-    else if (k === 'week') openRail('Claude Usage · Last 7 Days', usd(a.last7Usd), function(b, sec){
+    else if (k === 'week') openRail('Claude API Usage · Last 7 Days', usd(a.last7Usd), function(b, sec){
       var L = days.slice(-7).reverse();
       sec('In Short', 'Automatic runs cost ' + usd(a.last7Usd) + ' over the last 7 days.' + (L.filter(function(x){ return over[x.day] != null; }).length ? ' Days over the alert line are marked gold.' : ''));
       ugList(b, 'Each Day', L.map(dayRow)); });
-    else if (k === 'month') openRail('Claude Usage · This Month', usd(a.monthUsd), function(b, sec){
+    else if (k === 'month') openRail('Claude API Usage · This Month', usd(a.monthUsd), function(b, sec){
       var runs = +a.runsMonth || 0;
       sec('In Short', 'Automatic runs cost ' + usd(a.monthUsd) + (a.month ? ' in ' + a.month : ' this month') + (runs ? ', over ' + runs.toLocaleString('en-US') + (runs === 1 ? ' run' : ' runs') + ', about ' + usd((+a.monthUsd || 0) / runs) + ' a run.' : '.'));
       byList(b);
       var mm = a.month ? days.filter(function(x){ return x.day.slice(0, 7) === String(a.month).slice(0, 7); }) : []; if (mm.length) ugList(b, 'Each Day', mm.slice().reverse().map(dayRow)); });
-    else if (k === 'over') openRail('Claude Usage · Over the Alert Line', Object.keys(over).length + (Object.keys(over).length === 1 ? ' Day' : ' Days'), function(b, sec){
+    else if (k === 'over') openRail('Claude API Usage · Over the Alert Line', Object.keys(over).length + (Object.keys(over).length === 1 ? ' Day' : ' Days'), function(b, sec){
       sec('In Short', Object.keys(over).length ? 'These days cost more than the alert line' + (alert ? ' of ' + usd(alert) + ' a day' : '') + '.' : 'No day has gone over the alert line' + (alert ? ' of ' + usd(alert) + ' a day' : '') + '.');
       ugList(b, 'Each Day', (u.overDays || []).slice().sort(function(x, y){ return x.day < y.day ? 1 : -1; }).map(function(x){ return [longDate(x.day), alert ? usd((+x.usd || 0) - alert) + ' over the line' : '', usd(x.usd), true]; })); });
-    else if (k === 'day' && d) openRail('Claude Usage · ' + longDate(d.day), usd(d.usd), function(b, sec){
+    else if (k === 'day' && d) openRail('Claude API Usage · ' + longDate(d.day), usd(d.usd), function(b, sec){
       var o = over[d.day] != null;
       sec('In Short', 'Automatic runs cost ' + usd(d.usd) + ' on ' + longDate(d.day) + (d.day === today ? ' so far' : '') + '.' + (o ? ' That is over the alert line' + (alert ? ' of ' + usd(alert) : '') + '.' : alert ? ' The alert line is ' + usd(alert) + ' a day.' : ''));
       sec('Where It Comes From', 'Usage Watch adds up every automatic Claude run that day (Denver time). Each system’s share is counted for the month, under This Month by System.'); });
     else if (k === 'console' && u.console) { var cn = u.console, age = ugAge(cn);
-      openRail('Claude Usage · Claude Console', usd(cn.totalUsd), function(b, sec){
+      openRail('Claude API Usage · Claude Console', usd(cn.totalUsd), function(b, sec){
         sec('In Short', 'The whole Claude account cost ' + usd(cn.totalUsd) + (cn.period && cn.period.from ? ' from ' + longDate(cn.period.from) + ' to ' + longDate(cn.period.to) : '') + (cn.creditsLeftUsd != null ? ', with ' + usd(cn.creditsLeftUsd) + ' in credits left' : '') + '. This counts everything on the account, people’s own work as well as the automatic runs.');
         var asOf = el('p', ugOld(cn) ? 'ug-old' : null, (cn.checkedAt ? when(cn.checkedAt) : 'Unknown') + (cn.checkedBy ? ', read by ' + cn.checkedBy : '') + (age != null ? ' (' + (age === 0 ? 'today' : age + (age === 1 ? ' day' : ' days') + ' old') + (ugOld(cn) ? ', more than 7 days, so it may be out of date' : '') + ')' : '') + '.');
         sec('As Of', asOf);
@@ -2005,7 +2005,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
     (cur.journeys || []).forEach(function(j){ var hay = (j.title || j.name || '').toLowerCase(); if (!hay || hay.indexOf(t) < 0) return;
       push('Stories', j.title || j.name, 'How Work Moves', function(){ show('work'); }); });
     [['Map', 'map'], ['Full Map', 'map'], ['At a Glance', 'today'], ['Today', 'today', null, 'At a Glance'], ['Focus Map', 'map/focus'], ['Where Work Flows', 'map/flows'], ['Systems', 'systems'], ['How Work Moves', 'work'], ['Follow the Work', 'work'],
-      ['Safety', 'safety'], ['Readiness Scorecard', 'safety'], ['What Needs Doing', 'safety', 'todo'], ['What Runs on Its Own', 'safety', 'auto'], ['Relay and AWS', 'relay'], ['AWS Requests', 'relay'], ['Storage', 'storage'], ['File Sizes', 'storage'], ['Claude Usage', 'usage'], ['Claude Cost', 'usage'], ['Claude Console', 'usage'], ['History', 'history']]
+      ['Safety', 'safety'], ['Readiness Scorecard', 'safety'], ['What Needs Doing', 'safety', 'todo'], ['What Runs on Its Own', 'safety', 'auto'], ['Relay and AWS', 'relay'], ['AWS Requests', 'relay'], ['Storage', 'storage'], ['File Sizes', 'storage'], ['Claude API Usage', 'usage'], ['Claude Cost', 'usage'], ['Claude Console', 'usage'], ['History', 'history']]
       .concat(SAFE.map(function(x){ var o = OLD[x.toLowerCase()]; return [x, o[0], o[1]]; }))
       .filter(function(x){ return x[0].toLowerCase().indexOf(t) >= 0; }).filter(function(x, i, A){ return !x[3] || !A.some(function(y){ return y[0] === x[3]; }); })
       .forEach(function(x){ push('Sections', x[3] || x[0], x[1] === 'history' && x[2] ? 'History' : x[1] === 'safety' && x[0] !== 'Safety' ? 'Safety' : '', function(){ if (x[2]) goAt(x[1], x[2]); else show(x[1]); }); });
