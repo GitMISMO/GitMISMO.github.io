@@ -51,7 +51,7 @@ jobs:
   storage:
     # Storage watch (CN-292): every file this system saves stays under 70% of the relay's 1 MB limit. Its own job, so
     # a big data file fails the run (the Failure Watcher sees it) without holding back anyone's pages.
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # pinned Dec 10, 2026: playwright install --with-deps fails on ubuntu-latest (26.04); move up once Playwright supports it
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
@@ -59,7 +59,7 @@ jobs:
         run: python3 _internal/check-storage.py
 
   checks:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # pinned Dec 10, 2026: playwright install --with-deps fails on ubuntu-latest (26.04); move up once Playwright supports it
     timeout-minutes: 20
     permissions:
       contents: write
@@ -140,7 +140,7 @@ jobs:
   publish:
     needs: checks
     if: ${{ !cancelled() && needs.checks.outputs.skip != 'yes' && needs.checks.outputs.mode == 'workflow' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # pinned Dec 10, 2026: playwright install --with-deps fails on ubuntu-latest (26.04); move up once Playwright supports it
     timeout-minutes: 20
     permissions:
       contents: write
