@@ -7,7 +7,11 @@
    takes its lowest area; the product is Eligible only when every use case is at least Foundational.
    From the Dec 8, 2026 call (Jonathan Kearns, Nina Fiore, Jonna): the company adds its own use cases (nothing is filled in or
    assigned for it), answers each use case separately, and adds its documents in their own step after the control areas,
-   tagging each document with the control area(s) and use case(s) it covers. */
+   tagging each document with the control area(s) and use case(s) it covers.
+   Jonathan Kearns's review (Dec 10, 2026): no scope attestation; a box to describe any "Other" choice; Operating context
+   explained; three characteristics taken out (safe/effective use depends on customer action, material AI incident or
+   failure, material change) with the follow-ups only they switched on; no Intended Use and Limitations section; and a
+   Next Control Area button at the foot of each control area. */
 (function(){
 "use strict";
 var D = window.AIG2_DATA, A = window.AIG2 = window.AIG2 || {};
@@ -25,8 +29,10 @@ var AREAS = [
 ];
 var LV = { X: "Below Foundational", F: "Foundational", M: "Managed", V: "Validated" }, ORD = ["X", "F", "M", "V"];
 var STAGE_LV = { "Below Foundational": "X", "Foundational": "F", "Managed": "M", "Validated": "V" };
+var HIDE_CHAR = ["customer", "incident", "change"];
 var CHAR = D.characteristics, Q = D.questions, QBY = {};
 Q.forEach(function(q){ QBY[q.id] = q; });
+if (QBY["UC-CHAR"]) QBY["UC-CHAR"].help = "Each item you tick switches on the follow-up questions that go with it. Tick None of the above only when none apply.";
 /* Which characteristics a question's display rule names (the rule text is the spec's own wording). */
 var FLAGWORDS = [["consumer", /consumer facing/i], ["consequential", /consequential/i], ["automation", /automated action/i], ["sensitive", /sensitive/i], ["genai", /generative/i],
   ["customer", /customer action/i], ["human", /human review/i], ["thirdparty", /third party/i], ["incident", /incident/i], ["change", /material change/i]];
@@ -36,7 +42,7 @@ var SEC_AREA = {};
 Q.forEach(function(q){ AREAS.forEach(function(a){ if (q.id === a.mat && !SEC_AREA[q.section]) SEC_AREA[q.section] = a.code; }); });
 function areaOfQ(q){ if (/^MAT-/.test(q.id)) return AREAS.filter(function(a){ return a.mat === q.id; })[0].code; return SEC_AREA[q.section] || null; }
 function areaQs(code){ return Q.filter(function(q){ return areaOfQ(q) === code; }).sort(function(a, b){ return (/^MAT-/.test(a.id) ? 0 : 1) - (/^MAT-/.test(b.id) ? 0 : 1); }); }
-var UCQ = Q.filter(function(q){ return /^2\./.test(q.section); });
+var UCQ = Q.filter(function(q){ return /^2\./.test(q.section) && q.id !== "UC-USE"; });
 function shared(q){ return /^product/i.test(q.scope || ""); }
 
 /* ---------- state ---------- */
@@ -50,7 +56,7 @@ function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(
 function toast(m){ var t = $("toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function(){ t.hidden = true; }, 2600); }
 function fmtDay(iso){ if (!iso) return ""; var d = new Date(String(iso).length <= 10 ? iso + "T12:00:00" : iso); return isNaN(d) ? String(iso) : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }); }
 function uc(){ return S.ucs[S.ucSel] || S.ucs[0]; }
-function flags(u){ return (u && u.char) || []; }
+function flags(u){ return ((u && u.char) || []).filter(function(k){ return HIDE_CHAR.indexOf(k) < 0; }); }
 /* A document covers control areas and use cases. Older documents name one area and one use case (area, uc); a document added
    here names any number (areas, ucs). No use case means it is shared by all of them; "OTHER" is the company's own wording. */
 function dAreas(d){ return d.areas || (d.area ? [d.area] : []); }
@@ -67,6 +73,7 @@ function box(q, u){ return u || {}; }
 function pick(q, u){ var b = box(q, u); return (b.picks && b.picks[q.id]) || []; }
 function note(q, u){ var b = box(q, u); return (b.notes && b.notes[q.id]) || ""; }
 function prof(q, u){ var b = box(q, u); return (b.profile && b.profile[q.id]) || ""; }
+function otherOf(q, u){ var b = box(q, u); return (b.other && b.other[q.id]) || ""; }
 function srcOf(q, u){ var b = box(q, u); return (b.src && b.src[q.id]) || ""; }
 function answered(q, u){
   if (/^MAT-/.test(q.id)) return !!prof(q, u);
@@ -142,7 +149,10 @@ function qBody(q, u){
   var h = "";
   if (q.options && q.options.length){
     var sel = q.id === "UC-CHAR" ? (u.charNone ? ["None of the above"] : (u.char || []).map(function(k){ var i = CHAR.map(function(c){ return c.key; }).indexOf(k); return q.options[i]; })) : pick(q, u);
-    h += '<div class="multi">' + q.options.map(function(o){ return '<label><input type="checkbox" data-pick="' + q.id + '" value="' + esc(o) + '"' + (sel.indexOf(o) >= 0 ? " checked" : "") + dis + "><span>" + esc(o) + "</span></label>"; }).join("") + "</div>";
+    var shownOpts = q.id === "UC-CHAR" ? q.options.filter(function(o, i){ return !CHAR[i] || HIDE_CHAR.indexOf(CHAR[i].key) < 0; }) : q.options;
+    h += '<div class="multi">' + shownOpts.map(function(o){ return '<label><input type="checkbox" data-pick="' + q.id + '" value="' + esc(o) + '"' + (sel.indexOf(o) >= 0 ? " checked" : "") + dis + "><span>" + esc(o) + "</span></label>"; }).join("") + "</div>";
+    var oth = sel.filter(function(o){ return /^Other\b/i.test(o); })[0];
+    if (oth) h += '<input class="in other-in" style="margin-top:8px" data-otherq="' + q.id + '" placeholder="Describe the other ' + esc(/user/i.test(q.title + q.prompt) && q.id === "UC-BASIC" ? "user group" : "choice") + '" aria-label="Describe ' + esc(oth) + '" value="' + esc(otherOf(q, u)) + '"' + dis + ">";
   }
   if (/explanation|results|short|brief/i.test(q.type)) h += '<textarea class="in" rows="2" style="margin-top:10px" data-note="' + q.id + '" placeholder="Explain"' + dis + ">" + esc(note(q, u)) + "</textarea>";
   if (/upload/i.test(q.type) || q.evidence) h += '<div class="qhelp">Evidence: ' + esc(q.evidence || "Upload the records that show this.") + "</div>";
@@ -150,11 +160,10 @@ function qBody(q, u){
 }
 function stepProduct(){
   var p = S.prod || {}, c = S.contacts || {};
-  return '<section class="panel"><div class="pb"><h2>1. Application and Product</h2><p class="v2note">APP-01 to APP-04 of the questionnaire spec.</p>' +
+  return '<section class="panel"><div class="pb"><h2>1. Application and Product</h2><p class="v2note">APP-01 to APP-03 of the questionnaire spec.</p>' +
     qShell(QBY["APP-01"], '<div class="fgrid" style="--cols:2">' + fld("prod.org", "Organization", p.org, { req: 1 }) + fld("c.cert", "Certification contact (name, title, email, phone)", c.cert) + fld("c.tech", "Product / technical contact", c.tech) + fld("c.gov", "AI governance / risk contact", c.gov) + "</div>", null) +
     qShell(QBY["APP-02"], '<div class="fgrid" style="--cols:2">' + fld("prod.product", "Product", p.product, { req: 1 }) + fld("prod.version", "Version or release", p.version, { req: 1 }) + fld("prod.deploy", "Deployment model", p.deploy, { opts: ["Vendor-hosted SaaS", "Customer-hosted", "Hybrid", "Other"] }) + fld("prod.ga", "Production / GA date (MM/YY)", p.ga, { ph: "MM/YY" }) + fld("prod.desc", "Product description", p.desc, { area: 1, wide: 1 }) + "</div>", null) +
     qShell(QBY["APP-03"], '<div class="fgrid" style="--cols:3">' + fld("prod.count", "Number of AI use cases", p.count || String(S.ucs.length)) + "</div>", null) +
-    qShell(QBY["APP-04"], '<label class="opt"><input type="checkbox" data-att="scope"' + (S.attScope ? " checked" : "") + (O.readOnly ? " disabled" : "") + '><span>The product, version and use cases above are complete and accurate.</span></label>', null) +
     '<div class="foot-actions"><span></span><button class="btn" type="button" data-step="2">Next: Use Cases</button></div></div></section>';
 }
 function ucTabs(){ var add = S.view !== "assessor" && !O.readOnly ? '<button type="button" class="ucadd" data-adduc="1"><b>+ Add a Use Case</b><span>one for each AI use case in the product</span></button>' : "";
@@ -165,9 +174,8 @@ function stepUseCases(){
   if (noUcs()) return head + noUcCallout() + '<div class="foot-actions"><button class="btn ghost" type="button" data-step="1">Back</button><span></span></div></div></section>';
   var u = uc(), f = u.f || {};
   var h = head + (O.readOnly ? "" : '<div class="ucbar"><span>Answering for <b>' + esc(u.id + " · " + (f.name || "this use case")) + '</b></span><button class="linkbtn" type="button" data-rmuc="' + esc(u.id) + '">Remove This Use Case</button></div>');
-  h += qShell(QBY["UC-BASIC"], '<div class="fgrid" style="--cols:2">' + fld("uf.name", "Use-case name", f.name, { req: 1 }) + fld("uf.capability", "AI capability / feature", f.capability) + fld("uf.purpose", "Business purpose", f.purpose, { area: 1, wide: 1, req: 1 }) + fld("uf.owner", "Accountable owner", f.owner) + fld("uf.context", "Operating context", f.context) + fld("uf.resp", "Responsibility model", f.resp, { opts: ["Applicant-controlled", "Customer-controlled", "Shared"] }) + '</div><div style="margin-top:10px"><div class="qhelp" style="margin:0 0 6px">Intended users</div>' + qBody(QBY["UC-BASIC"], u) + "</div>", u);
+  h += qShell(QBY["UC-BASIC"], '<div class="fgrid" style="--cols:2">' + fld("uf.name", "Use-case name", f.name, { req: 1 }) + fld("uf.capability", "AI capability / feature", f.capability) + fld("uf.purpose", "Business purpose", f.purpose, { area: 1, wide: 1, req: 1 }) + fld("uf.owner", "Accountable owner", f.owner) + fld("uf.context", "Operating context", f.context, { ph: "e.g. inside the lender's loan origination system", help: "Where and how the AI runs day to day: the system or channel it works in and who it works for. For example, inside a lender's loan origination system, on the borrower website, or in back-office document processing." }) + fld("uf.resp", "Responsibility model", f.resp, { opts: ["Applicant-controlled", "Customer-controlled", "Shared"] }) + '</div><div style="margin-top:10px"><div class="qhelp" style="margin:0 0 6px">Intended users</div>' + qBody(QBY["UC-BASIC"], u) + "</div>", u);
   UCQ.forEach(function(q){ if (q.id === "UC-BASIC" || q.id === "UC-USE") return; h += qShell(q, qBody(q, u), u); });
-  h += qShell(QBY["UC-USE"], '<div class="fgrid" style="--cols:1">' + fld("uf.intended", "Intended use", f.intended, { area: 1 }) + fld("uf.unsupported", "Unsupported or prohibited uses", f.unsupported, { area: 1 }) + fld("uf.limits", "Known material limitations", f.limits, { area: 1 }) + "</div>", u);
   return h + '<div class="foot-actions"><button class="btn ghost" type="button" data-step="1">Back</button><button class="btn" type="button" data-step="3">Next: Control Areas</button></div></div></section>';
 }
 function areaTabs(u, mode){
@@ -185,7 +193,12 @@ function stepAreas(){
   var docs = (S.docs || []).filter(function(d){ return forArea(d, a.code) && forUc(d, u); });
   h += '<div class="q2"><div class="qh"><span class="qt">Documents for ' + esc(a.name) + "</span></div>" + (docs.length ? docs.map(docLine).join("") : '<p class="qp">None tagged to this area yet.</p>') +
     (O.readOnly ? "" : '<p class="qp"><button class="linkbtn" type="button" data-step="4">Add or tag documents (step 4)</button></p>') + "</div>";
-  return h + '<div class="foot-actions"><button class="btn ghost" type="button" data-step="2">Back</button><button class="btn" type="button" data-step="4">Next: Documents</button></div></div></section>';
+  var ai = AREAS.indexOf(a), nextA = AREAS[ai + 1], nextU = !nextA && S.ucSel < S.ucs.length - 1 ? S.ucs[S.ucSel + 1] : null;
+  var fwd = nextA ? '<button class="btn" type="button" data-nextarea="' + nextA.code + '">Next Control Area: ' + esc(nextA.name) + "</button>"
+    : nextU ? '<button class="btn" type="button" data-nextuc="' + (S.ucSel + 1) + '">Next Use Case: ' + esc(nextU.id + ((nextU.f && nextU.f.name) ? " " + nextU.f.name : "")) + "</button>"
+    : '<button class="btn" type="button" data-step="4">Next: Documents</button>';
+  var back = ai > 0 ? '<button class="btn ghost" type="button" data-nextarea="' + AREAS[ai - 1].code + '">Previous Control Area</button>' : '<button class="btn ghost" type="button" data-step="2">Back</button>';
+  return h + '<div class="foot-actions">' + back + '<span class="ca-count">Control area ' + (ai + 1) + " of " + AREAS.length + "</span>" + fwd + "</div></div></section>";
 }
 function areaName(c){ if (c === "OTHER") return "Other"; var a = AREAS.filter(function(x){ return x.code === c; })[0]; return a ? a.name : c; }
 function ucName(id){ if (id === "OTHER") return "Other"; var u = (S.ucs || []).filter(function(x){ return x.id === id; })[0]; return u ? id + ((u.f && u.f.name) ? " " + u.f.name : "") : id; }
@@ -255,7 +268,6 @@ function completeness(){
   out.push({ ok: (S.docs || []).some(function(d){ return d.received !== false; }), t: "Documents added" });
   var untag = (S.docs || []).filter(function(d){ return !dAreas(d).length; }).length;
   if ((S.docs || []).length) out.push({ ok: !untag, t: "Every document tagged with a control area" + (untag ? " (" + untag + " not yet)" : "") });
-  out.push({ ok: !!S.attScope, t: "Scope attestation (APP-04)" });
   return out;
 }
 function stepSubmit(){
@@ -282,7 +294,7 @@ function respSummary(u, a){
   areaQs(a.code).forEach(function(q){ if (!qVisible(q, u)) return;
     var v;
     if (/^MAT-/.test(q.id)){ var k = prof(q, u), o = (D.profiles[q.id] || []).filter(function(x){ return x.key === k; })[0]; v = o ? "<b>" + esc(o.label) + "</b><br>" + esc(o.description) : '<span class="muted">Not answered</span>'; if (note(q, u)) v += "<br><i>" + L(note(q, u)) + "</i>"; }
-    else { var p = pick(q, u), n = note(q, u); v = (p.length ? esc(p.join("; ")) : "") + (n ? (p.length ? "<br>" : "") + "<i>" + L(n) + "</i>" : "") || '<span class="muted">Not answered</span>'; }
+    else { var p = pick(q, u).map(function(x){ return /^Other\b/i.test(x) && otherOf(q, u) ? "Other: " + otherOf(q, u) : x; }), n = note(q, u); v = (p.length ? esc(p.join("; ")) : "") + (n ? (p.length ? "<br>" : "") + "<i>" + L(n) + "</i>" : "") || '<span class="muted">Not answered</span>'; }
     var s = srcOf(q, u);
     h += "<dt>" + esc(q.id + " " + q.title) + (whenFlags(q) ? " (conditional)" : "") + "</dt><dd>" + v + (s ? '<div class="src" style="font-size:12px;color:var(--warn)">' + L(s) + "</div>" : "") + "</dd>";
   });
@@ -387,9 +399,15 @@ document.addEventListener("input", function(e){
   if (d.rnote || d.rwhy){ if (!canDecide()) return; S.rate = S.rate || {}; S.rate[u.id] = S.rate[u.id] || {}; var r = S.rate[u.id]["area:" + S.areaSel] = S.rate[u.id]["area:" + S.areaSel] || {}; if (d.rnote) r.note = t.value; else r.why = t.value; stamp(r); save(); return; }
   if (O.readOnly) return;
   if (d.note){ var q = QBY[d.note], b = box(q, u); b.notes = b.notes || {}; b.notes[q.id] = t.value; save(); return; }
+  if (d.otherq){ var qo = QBY[d.otherq], bo = box(qo, u); bo.other = bo.other || {}; bo.other[qo.id] = t.value; save(); return; }
   if (d.f){ var p = d.f.split("."), tgt = p[0] === "prod" ? (S.prod = S.prod || {}) : p[0] === "c" ? (S.contacts = S.contacts || {}) : (u.f = u.f || {}); tgt[p[1]] = t.value; save(); return; }
 });
 /* company side: use cases, documents and the tag lists */
+document.addEventListener("click", function(e){
+  var na = e.target.closest && e.target.closest("[data-nextarea],[data-nextuc]");
+  if (na && S){ if (na.hasAttribute("data-nextuc")){ S.ucSel = +na.getAttribute("data-nextuc"); S.areaSel = AREAS[0].code; } else S.areaSel = na.getAttribute("data-nextarea");
+    render(); var st = $("steps"); if (st) st.scrollIntoView({ block: "start" }); return; }
+});
 document.addEventListener("click", function(e){
   if (!S || S.view === "assessor") return;
   var t = e.target.closest && e.target.closest("[data-adduc],[data-rmuc],[data-adddocs],[data-rmdoc],[data-dd],[data-ddclose]");
