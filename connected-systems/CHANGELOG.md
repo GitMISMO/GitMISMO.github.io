@@ -1,5 +1,6 @@
 # Connected Systems: Changes
 
+- **Dec 10, 2026** — Storage: the note at the top says what the 1 MB limit means (GitHub's limit for how the relay reads a record file; past it, the page stops loading) and that parts and finished logs stay blue until 95%.
 - **Dec 9, 2026** — Claude API Usage no longer shows a count in the menu; days over the daily ceiling and notices waiting for tomorrow still show on the page.
 - **Dec 9, 2026** — Claude API Usage (the page was Claude Usage): its title says Claude API Usage in the menu and on the page, and the Each Day chart now runs newest day first, on the left. Help says so.
 - **Dec 9, 2026** — Claude Usage: under the Console reading, Kept Up to Date Every Hour shows the whole account this month, credits left and card top-ups, worked out by Usage Watch from the automatic runs since the reading, so the balance no longer waits for someone to read the Console. With that, a reading goes gold only after 31 days. Help says so.

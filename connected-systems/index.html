@@ -924,7 +924,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
 <script>
 (function(){
   'use strict';
-  var BUILD = '20261209-2051';
+  var BUILD = '20261210-2356';
   var RELAY = 'https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws';
   var KEY = 'connected-systems', FILE = '/file/data/systemsmap.json';
   /* Storage watch (CN-271, Dec 6, 2026): the size of each file read from connected-systems-data. One over 70% of the save
@@ -1755,7 +1755,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
     var v = $('v-store'), y = window.scrollY; v.textContent = '';
     var cur = lastData && lastData.docs && lastData.docs.current, S = (cur && cur.storage) || null, at = cur && cur.storageAt;
     var hd = el('div', 'cs2-head'); hd.appendChild(el('div', 'cs2-k', 'Storage')); hd.appendChild(el('h1', null, 'How Full Each System’s Files Are'));
-    var ab = el('p', 'rs-def'); ab.innerHTML = 'Every MISMO system keeps its records as files that it saves and reads through the save relay, and the relay can only read back a file under <b>1 MB</b>. Each bar is a system’s largest file that a page reads. A single file past <b>70%</b> is worth watching, because it can keep growing. Many systems split their records into numbered parts near 800 KB and start a new part instead of growing an old one, so a part near 80% is fine and stays blue. A file named for a month, week or day that has ended is a finished log that nothing adds to, so it stays blue too. Under each bar is how much the system’s data takes up with its history (every save keeps the old version); at <b>750 MB</b> its row turns gold, well before GitHub’s 1 GB guidance, as the cue for a fresh start. Measured every hour' + (at ? '; last measured ' + when(at) + '.' : '.');
+    var ab = el('p', 'rs-def'); ab.innerHTML = 'Every MISMO system keeps its records as files that it saves and reads through the save relay. The relay reads a record file only while it is under <b>1 MB</b> (that is GitHub’s limit for the way it reads them), so a page whose file goes past 1 MB stops loading. Each bar is a system’s largest file that a page reads. A single file past <b>70%</b> is worth watching, because it can keep growing. Many systems split their records into numbered parts near 800 KB and start a new part instead of growing an old one, so a part near 80% is fine and stays blue until 95%. A file named for a month, week or day that has ended is a finished log that nothing adds to, so it also stays blue until 95%. Under each bar is how much the system’s data takes up with its history (every save keeps the old version); at <b>750 MB</b> its row turns gold, well before GitHub’s 1 GB guidance, as the cue for a fresh start. Measured every hour' + (at ? '; last measured ' + when(at) + '.' : '.');
     hd.appendChild(ab); v.appendChild(hd);
     if (!S || !S.length) { v.appendChild(el('div', 'msg', 'The first measurement is on its way. Storage is measured every hour.')); return; }
     var sum = function(k){ return S.reduce(function(n, s){ return n + (+s[k] || 0); }, 0); };
