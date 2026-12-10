@@ -148,7 +148,7 @@ jobs:
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy1.outputs.page_url || steps.deploy2.outputs.page_url || steps.deploy3.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -174,8 +174,26 @@ jobs:
           source: ./
           destination: ./_site
       - uses: actions/upload-pages-artifact@v3
+      # GitHub sometimes says the upload can't be found yet ("artifact not found"; Dec 8 and 9, 2026, three times).
+      # So Make it live tries up to three times, waiting 45 then 90 seconds in between. A real failure still fails.
       - name: Make it live
-        id: deploy
+        id: deploy1
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - name: Wait, then try again (GitHub can be slow to find the upload)
+        if: steps.deploy1.outcome == 'failure'
+        run: sleep 45
+      - name: Make it live (second try)
+        id: deploy2
+        if: steps.deploy1.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - name: Wait, then try once more
+        if: steps.deploy1.outcome == 'failure' && steps.deploy2.outcome == 'failure'
+        run: sleep 90
+      - name: Make it live (last try)
+        id: deploy3
+        if: steps.deploy1.outcome == 'failure' && steps.deploy2.outcome == 'failure'
         uses: actions/deploy-pages@v4
       - name: Remember what is live
         run: |
