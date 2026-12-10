@@ -4,6 +4,10 @@ What changed in this repository's own pages (the home page, `assets/`, `forms/`,
 tools with their own folder here (Membership Desk, Accounting Desk, Connected Systems, MMS, IM Review, AWG Review)
 keep their own changelogs.
 
+## Dec 10, 2026
+
+- Publish the Site: Make it live now tries up to three times (waiting 45, then 90 seconds) when GitHub says the uploaded site can't be found yet. That GitHub glitch stopped three publishes on Dec 8 and 9; on the first run with the retry (#934) the first try hit it and the second went live.
+
 ## Dec 9, 2026
 
 - FRAME 2.0 prototype, second round: each FRAME Reference is a link to the section it names and opens a preview panel (the pictures of each section come with the draft documents), rows can be ticked and exported, and the NIST mappings follow the FRAME Overview.
