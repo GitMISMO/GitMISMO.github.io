@@ -21,7 +21,8 @@
       ['Digital Mortgage Resource Center', '/standards-resources/digital-mortgage-resource-center']]],
     ['Get Involved', '/get-involved', 'Workgroups, meetings and communities', [
       ['Communities & Workgroups', '/get-involved/workgroups'],
-      ['MISMO Connect (Members Only)', '/home/memberhome']]],
+      ['MISMO Connect (Members Only)', '/home/memberhome'],
+      ['Business Domains', '/get-involved/business-domains']]],
     ['Events', '/events', 'Summit, webinars and education', [
       ['MISMO Summit', '/events/summit'],
       ['Education', '/events/education']]],
