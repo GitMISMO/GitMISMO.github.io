@@ -23,7 +23,8 @@
 // [{ title, room, days: [YYYY-MM-DD], desc }], no times, which Summit HQ writes with the week's grid. title and room
 // up to 120 characters, desc up to 500, days only the YYYY-MM-DD strings; a lounge with no title is skipped, and
 // lounges is left out when empty or missing.
-// Published per summit: name, city, dates, gs, wk, grid, wifi and lounges.
+// Published per summit: name, city, dates, gs, wk, grid, wifi and lounges. Each gs and wk block also carries its own
+// header: title, start, end and sponsors (every name; [] when none), CN-441 and CN-450, Dec 2026.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -91,7 +92,11 @@ async function block(b) {
     sessions.push({ start: str(s.start, 20), end: str(s.end, 20), kind: str(s.kind, 60), title: str(s.title, 300), desc: str(s.desc), sponsor: str(s.sponsor, 160) || sponsors[0] || '', sponsors, brk: !!s.brk, ...(menu ? { menu } : {}), people });
   }
   if (!sessions.length) return null;
-  return { label: str(b.label, 80), day: str(b.day, 20), date: str(b.date, 40), room: str(b.room, 120), sessions };
+  // CN-441, CN-450 (approved by Jonna Dec 9, 2026): a block's own header, so the Workshop and General Sessions can name
+  // their title, hours and every sponsor once (the Workshop is sponsored as a whole, not through the Welcome session).
+  const bsp = Array.isArray(b.sponsors) ? b.sponsors.map(x => str(x, 160)).filter(Boolean) : [];
+  return { label: str(b.label, 80), day: str(b.day, 20), date: str(b.date, 40), room: str(b.room, 120),
+    title: str(b.title, 300), start: str(b.start, 20), end: str(b.end, 20), sponsors: bsp, sessions };
 }
 
 const DAYNAMES = new Set(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']);

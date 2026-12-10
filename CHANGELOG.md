@@ -15,6 +15,7 @@ keep their own changelogs.
 
 ## Dec 8, 2026
 
+- **Dec 10, 2026** — Summit agenda feed: each General Sessions and Workshop block now carries its own title, hours and sponsors, so the Workshop shows Dark Matter Technologies and Guidehouse on its header (CN-441, CN-450).
 - **Feed updates go live faster** (approved by Jonna Dec 8): Publish the Site skips the browser and form checks when everything changed since the live version (and since the last checked version) is feed data in `summit-agenda/`, `sponsors/`, `webinars/` or `podcast/` (`.json`, `.pdf` and images only). A Summit HQ save now shows on the agenda page in about 2 to 3 minutes instead of 5 to 8. Pages and code still get the full checks; the hold-back is unchanged. README, "Publishing the Site".
 - **Industry License HQ archived** (CN-414, approved by Jonna Dec 8): its row in `assets/tools.json` is marked `"archived"`, so account menus no longer list it (its page was never published); the row stays, so People & Access keeps everyone's access to it. It never had a home page tile. To undo, delete the `"archived"` line.
 - My Certification Progress: a new CMSP whose comp covers the exam gets an Enroll in the CMSP Exam button (the code is in their Application Verified email) and a Sign In at mba.org button; once the exam is paid it shows as ready in TopClass, in place of "Opens after payment". CMSP reference form: the button reads Start Your Reference, and the send box and thank-you talk about the reference, not an application.
