@@ -4,6 +4,10 @@ What changed in this repository's own pages (the home page, `assets/`, `forms/`,
 tools with their own folder here (Membership Desk, Accounting Desk, Connected Systems, MMS, IM Review, AWG Review)
 keep their own changelogs.
 
+## Dec 11, 2026
+
+- AI Governance portal, version 2, is live for real use: a company's own link (`?p=`) signs in with an emailed six-digit code and saves to MISMO through the same flow as the other certification portals; documents upload to the company's SharePoint folder and open from the list; Send to MISMO submits; two people's changes are merged. The example and `?start=blank` test run are unchanged. The page's scripts moved out of the page into `v2-page.js`, and it now keeps its own page safety list like the other portals.
+
 ## Dec 10, 2026
 
 - Publish the Site: Make it live now tries up to three times (waiting 45, then 90 seconds) when GitHub says the uploaded site can't be found yet. That GitHub glitch stopped three publishes on Dec 8 and 9; on the first run with the retry (#934) the first try hit it and the second went live.
