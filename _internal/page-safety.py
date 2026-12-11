@@ -55,7 +55,6 @@ PAGES = {
     'certified/index.html': {'connect': []},
     'certified/progress/index.html': {'connect': [FLOW]},
     'portal/ai-governance/index.html': {'connect': []},
-    'portal/ai-governance-v2/index.html': {'connect': []},
     # FRAME 2.0 prototype for review (Dec 9, 2026): static, no saving or sending
     'frame/index.html': {'connect': []},
     'submit-an-idea/index.html': {'connect': [RELAY, TURNSTILE], 'script': [TURNSTILE], 'frame': [TURNSTILE]},
@@ -70,7 +69,9 @@ PAGES = {
 # Pages that already had their own list: checked for being present and safe, never rewritten here.
 OWN_LIST = ['forms/renewal/index.html', 'cert-completions/index.html', 'portal/consultant/index.html',
             'portal/eclosing/index.html', 'portal/evault/index.html', 'portal/frame/index.html',
-            'portal/product/index.html', 'portal/ron/index.html']
+            'portal/product/index.html', 'portal/ron/index.html',
+            # AI Governance version 2 went live Dec 11, 2026: same flow and SharePoint upload hosts as the other portals
+            'portal/ai-governance-v2/index.html']
 # Every published page of Forms and shared pages must be in one of the two lists. Folders that belong to other systems
 # (SYSTEMS.md) or are never published (_internal, _build) are left out.
 OTHER_SYSTEMS = ('membership-desk/', 'connected-systems/', 'accounting-desk/', 'mms/', 'im-review/', 'awg-review/',
