@@ -73,7 +73,7 @@ async function open(browser, hash, opts) {
         body: JSON.stringify({ error: 'RATE_LIMITED', message: 'API rate limit exceeded', resetAt: new Date(relay.t0 + (opts.resetMs || 4000)).toISOString() }) });
       if (u.includes('relay-requests') && /\.docx/.test(u)) return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: fs.readFileSync(process.env.CS_DOCX || path.join(__dirname, 'fixtures', 'made-up-request.docx')).toString('base64') }) });
       /* CN-326: the part files (csnotices, csfailures, cstodos, csstorage since Dec 7, 2026, and csusage since Dec 8, 2026); not there (404) unless a test gives them in opts.parts */
-      const pm = u.match(/data\/(csnotices|csfailures|cstodos|csstorage|csusage)\.json/);
+      const pm = u.match(/data\/(csnotices|csfailures|cstodos|csstorage|csusage|csteam)\.json/);
       if (pm) { relay.parts = (relay.parts || 0) + 1; const pj = (opts.parts || {})[pm[1]]; return pj ? r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: Buffer.from(JSON.stringify(pj)).toString('base64') }) }) : r.fulfill({ status: 404, contentType: 'application/json', body: '{"error":"NOT_FOUND"}' }); }
       if (u.includes('relay-requests')) { relay.rr = (relay.rr || 0) + 1; return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: Buffer.from(JSON.stringify({ requests: opts.rr || [] })).toString('base64') }) }); }
       relay.map = (relay.map || 0) + 1;
@@ -555,7 +555,7 @@ function scoreMap() {
       const kinds = await page.evaluate(() => [...document.querySelectorAll('#v-hist .tl-row')].map(r => r.dataset.kind).join(','));
       expect(kinds === 'cn,cn,rr,fail,fail,chg', 'the timeline is ' + kinds);
       const figs = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#tl-figs .cs2-fig')].map(f => [f.dataset.k, f.querySelector('b').textContent])));
-      expect(JSON.stringify(figs) === JSON.stringify({ all: '5', chg: '0', cn: '2', rr: '1' }), 'the 7-day counts are ' + JSON.stringify(figs));
+      expect(JSON.stringify(figs) === JSON.stringify({ all: '5', chg: '0', cn: '2', rr: '1', team: '0' }), 'the 7-day counts are ' + JSON.stringify(figs));
       await page.click('#v-hist .tl-bar button[data-k="cn"]'); await page.waitForTimeout(200);
       expect(await page.evaluate(() => document.querySelectorAll('#v-hist .tl-row').length) === 2, 'the Change Notices filter');
       await page.click('#v-hist .tl-bar button[data-k="all"]'); await page.selectOption('#v-hist .tl-bar select', 'alpha'); await page.waitForTimeout(200);

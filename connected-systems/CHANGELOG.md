@@ -1,5 +1,6 @@
 # Connected Systems: Changes
 
+- **Dec 11, 2026** — History: a Vanessa and Perry filter lists every change they make on the website or in a system (from TEAM-CHANGES.md), so Jonna can see what was done.
 - **Dec 10, 2026** — Storage: the note at the top says what the 1 MB limit means (GitHub's limit for how the relay reads a record file; past it, the page stops loading) and that parts and finished logs stay blue until 95%.
 - **Dec 9, 2026** — Claude API Usage no longer shows a count in the menu; days over the daily ceiling and notices waiting for tomorrow still show on the page.
 - **Dec 9, 2026** — Claude API Usage (the page was Claude Usage): its title says Claude API Usage in the menu and on the page, and the Each Day chart now runs newest day first, on the left. Help says so.
