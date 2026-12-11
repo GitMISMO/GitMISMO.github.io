@@ -270,7 +270,7 @@ function start() {
   call({ mode: "load" }).then(function (r) {
     if (r.signin) { PAGE = r.page || { org: r.org }; signIn(); return; }
     SIGNIN_UP = false;
-    if (r.__status === 404 || r.error === "no-token" || !r.page) { screen("We could not find this portal", "Please open the link exactly as it appears in your email from MISMO, or write to certifications@mismo.org."); return; }
+    if (r.__status === 404 || r.error === "no-token" || !r.page) { screen("This portal is not open yet", "It opens when MISMO sends your portal invitation. If you have just received it, please try again in a few minutes, and open the link exactly as it appears in the email. Questions: certifications@mismo.org."); return; }
     PAGE = r.page;
     if (PAGE.closed) { screen("This portal is closed", "This certification is complete, so its portal is closed. Questions: certifications@mismo.org."); return; }
     var local = null; try { local = JSON.parse(localStorage.getItem(LOCAL) || "null"); } catch (e) {}
