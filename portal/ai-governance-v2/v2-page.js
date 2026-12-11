@@ -98,7 +98,7 @@ function signIn(msg) {
   SIGNIN_UP = true; clearTimeout(saveTimer);
   if (msg) SI.err = msg;
   var org = PAGE && PAGE.org || "";
-  $("hero").innerHTML = '<div class="wrap"><div style="min-width:0"><div class="kicker">AI Governance Certification</div><h1>Sign in to your <span>portal</span></h1><p class="sub">' + (org ? esc(org) + ". " : "") + "We email a six-digit code to confirm it is you.</p></div></div>";
+  $("hero").innerHTML = '<div class="wrap"><div style="min-width:0"><div class="kicker">AI Governance Certification</div><h1>Sign in to your <span>portal</span></h1><p class="sub">' + (org ? esc(String(org).replace(/\.$/, "")) + ". " : "") + "We email a six-digit code to confirm it is you.</p></div></div>";
   $("steps").innerHTML = "";
   var h = '<section class="panel signbox"><div class="pb">';
   if (SI.step === "email") h += '<h2>Your work email</h2><p class="v2note">Use the email MISMO has for your company, or your own work email at the same company. We send the code there.</p>'
