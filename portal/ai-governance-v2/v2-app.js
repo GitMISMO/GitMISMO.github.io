@@ -50,7 +50,10 @@ var S = null, O = {}, me = { name: "You" };
 /* Document mentions become links that open the document beside the page (docview.js), where the page has one. */
 function DV(){ return window.DocView && O.openDoc ? window.DocView : null; }
 function L(t){ var v = DV(); return v ? v.link(esc(t)) : esc(t); }
-function dname(d){ var v = DV(); return v ? v.chip(d.id) : esc(d.name); }
+function dname(d){
+  /* live portal (Dec 11, 2026): the file is in the company's SharePoint folder; it opens through MISMO */
+  if (O.openFile) return d.uploading ? esc(d.name) + ' <span class="muted">uploading\u2026</span>' : d.file ? '<button type="button" class="linkbtn" data-openfile="' + esc(d.id) + '">' + esc(d.name) + "</button>" : esc(d.name);
+  var v = DV(); return v ? v.chip(d.id) : esc(d.name); }
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 function toast(m){ var t = $("toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function(){ t.hidden = true; }, 2600); }
@@ -116,7 +119,7 @@ var AS_STEPS = [["Product and Shared Evidence", "completeness, shared files"], [
 function paintHero(){
   var p = S.prod || {}, asr = S.view === "assessor", r = productResult();
   var counts = S.ucs.map(function(u){ var a = AREAS.filter(function(x){ return areaApplies(x.code, u); }); return a.filter(function(x){ return prof(QBY[x.mat], u); }).length + "/" + a.length; });
-  $("hero").innerHTML = '<div class="wrap"><div style="min-width:0"><div class="kicker">' + (asr ? "Assessor View · Version 2" : "AI Governance Certification · Version 2") + '</div>' +
+  $("hero").innerHTML = '<div class="wrap"><div style="min-width:0"><div class="kicker">' + (asr ? "Assessor View · Version 2" : O.mode === "live" ? "AI Governance Certification" : "AI Governance Certification · Version 2") + '</div>' +
     "<h1>" + (asr ? "Assess <span>" : esc(p.org || "Your company") + ": <span>") + esc(p.product || "the product") + "</span></h1>" +
     '<p class="sub">' + (asr ? "Review one control area at a time: what the company said, the evidence, the recommendation and your decision. A use case takes its lowest reviewed area; the product is eligible only if every use case is at least Foundational."
       : "Pick the description that best matches your current practice in each of the 10 control areas, answer the follow-ups your use case's characteristics switch on, and add your documents. MISMO decides the level; your answers do not award it.") + "</p>" +
@@ -160,7 +163,7 @@ function qBody(q, u){
 }
 function stepProduct(){
   var p = S.prod || {}, c = S.contacts || {};
-  return '<section class="panel"><div class="pb"><h2>1. Application and Product</h2><p class="v2note">APP-01 to APP-03 of the questionnaire spec.</p>' +
+  return '<section class="panel"><div class="pb"><h2>1. Application and Product</h2>' + (O.mode === "live" ? '<p class="v2note">Who you are and the product being certified. Everything saves to MISMO as you type.</p>' : '<p class="v2note">APP-01 to APP-03 of the questionnaire spec.</p>') + '' +
     qShell(QBY["APP-01"], '<div class="fgrid" style="--cols:2">' + fld("prod.org", "Organization", p.org, { req: 1 }) + fld("c.cert", "Certification contact (name, title, email, phone)", c.cert) + fld("c.tech", "Product / technical contact", c.tech) + fld("c.gov", "AI governance / risk contact", c.gov) + "</div>", null) +
     qShell(QBY["APP-02"], '<div class="fgrid" style="--cols:2">' + fld("prod.product", "Product", p.product, { req: 1 }) + fld("prod.version", "Version or release", p.version, { req: 1 }) + fld("prod.deploy", "Deployment model", p.deploy, { opts: ["Vendor-hosted SaaS", "Customer-hosted", "Hybrid", "Other"] }) + fld("prod.ga", "Production / GA date (MM/YY)", p.ga, { ph: "MM/YY" }) + fld("prod.desc", "Product description", p.desc, { area: 1, wide: 1 }) + "</div>", null) +
     qShell(QBY["APP-03"], '<div class="fgrid" style="--cols:3">' + fld("prod.count", "Number of AI use cases", p.count || String(S.ucs.length)) + "</div>", null) +
@@ -244,15 +247,31 @@ function stepDocs(){
 }
 function addFiles(list){
   var files = Array.prototype.slice.call(list || []); if (!files.length || O.readOnly) return;
-  S.docs = S.docs || []; var added = 0, now = new Date().toISOString();
+  S.docs = S.docs || []; var added = 0, now = new Date().toISOString(), queue = UPQ;
   files.forEach(function(f){
     if (S.docs.some(function(d){ return d.name === f.name && +d.size === f.size; })) return;
     var n = 1; while (S.docs.some(function(d){ return d.id === "DOC-" + String(n).padStart(3, "0"); })) n++;
     S.docs.push({ id: "DOC-" + String(n).padStart(3, "0"), name: f.name, size: f.size, type: f.type || "", added: now, areas: [], ucs: [] }); added++;
     if (O.keepFile) O.keepFile("DOC-" + String(n).padStart(3, "0"), f);
+    if (O.upload){ S.docs[S.docs.length - 1].uploading = true; queue.push([S.docs[S.docs.length - 1].id, f]); }
   });
-  keep(function(){}); save();
+  keep(function(){}); if (!O.upload) save();
+  if (O.upload && queue.length) sendQueue();
   toast(added ? added + (added === 1 ? " document added. Choose what it covers." : " documents added. Choose what each covers.") : "Those files are already here.");
+}
+/* live portal: one file at a time to the company's SharePoint folder; the list is saved to MISMO once each file is there */
+var UPQ = [], UPBUSY = false;
+function sendQueue(){
+  if (UPBUSY || !UPQ.length) return; UPBUSY = true;
+  var job = UPQ.shift(), id = job[0], f = job[1];
+  O.upload(f).then(function(saved){
+    var d = (S.docs || []).filter(function(x){ return x.id === id; })[0];
+    if (d){ delete d.uploading; d.file = saved; d.received = true; }
+    keep(function(){}); save();
+  }, function(err){
+    S.docs = (S.docs || []).filter(function(x){ return x.id !== id; }); keep(function(){});
+    toast((err && err.message) || ("We could not upload " + f.name + ". Please try again."));
+  }).then(function(){ UPBUSY = false; sendQueue(); });
 }
 function completeness(){
   var out = [];
@@ -459,7 +478,12 @@ document.addEventListener("keydown", function(e){ if (e.key === "Escape" && OPEN
 ["dragenter", "dragover"].forEach(function(ev){ document.addEventListener(ev, function(e){ var z = e.target.closest && e.target.closest("#drop"); if (!z || O.readOnly) return; e.preventDefault(); z.classList.add("over"); }); });
 document.addEventListener("dragleave", function(e){ var z = e.target.closest && e.target.closest("#drop"); if (z && !z.contains(e.relatedTarget)) z.classList.remove("over"); });
 document.addEventListener("drop", function(e){ var z = e.target.closest && e.target.closest("#drop"); if (!z || O.readOnly) return; e.preventDefault(); z.classList.remove("over"); addFiles(e.dataTransfer && e.dataTransfer.files); });
-document.addEventListener("click", function(e){ if (e.target && e.target.id === "submit2" && S){ S.submittedAt = new Date().toISOString(); S.submittedNote = O.mode === "test" ? "Test run: nothing was sent to MISMO." : "Sample only: nothing was sent."; save(); render(); toast(O.mode === "test" ? "Submitted (test run)." : "Submitted (sample)."); } });
+document.addEventListener("click", function(e){ var t = e.target.closest && e.target.closest("[data-openfile]"); if (!t || !S || !O.openFile) return; var d = (S.docs || []).filter(function(x){ return x.id === t.dataset.openfile; })[0]; if (d && d.file) O.openFile(d.file); });
+document.addEventListener("click", function(e){ if (e.target && e.target.id === "submit2" && S && O.submit){
+  if ((S.docs || []).some(function(d){ return d.uploading; })){ toast("Wait for the uploads to finish, then send."); return; }
+  e.target.disabled = true; e.target.textContent = "Sending\u2026";
+  O.submit().then(function(ok){ render(); toast(ok ? "Sent to MISMO. Thank you." : "Not sent yet. Check your connection and try again."); }); return; } });
+document.addEventListener("click", function(e){ if (e.target && e.target.id === "submit2" && S && !O.submit){ S.submittedAt = new Date().toISOString(); S.submittedNote = O.mode === "test" ? "Test run: nothing was sent to MISMO." : "Sample only: nothing was sent."; save(); render(); toast(O.mode === "test" ? "Submitted (test run)." : "Submitted (sample)."); } });
 
 A.start = function(state, opts){ S = state; O = opts || {}; OPEN = null; if (O.me) me = O.me; S.ucs = S.ucs || []; S.view = S.view || "company"; S.step = S.step || 1; S.astep = S.astep || 1; S.ucSel = S.ucSel || 0; render(); };
 A.state = function(){ return S; };
