@@ -119,7 +119,7 @@ var AS_STEPS = [["Product and Shared Evidence", "completeness, shared files"], [
 function paintHero(){
   var p = S.prod || {}, asr = S.view === "assessor", r = productResult();
   var counts = S.ucs.map(function(u){ var a = AREAS.filter(function(x){ return areaApplies(x.code, u); }); return a.filter(function(x){ return prof(QBY[x.mat], u); }).length + "/" + a.length; });
-  $("hero").innerHTML = '<div class="wrap"><div style="min-width:0"><div class="kicker">' + (asr ? "Assessor View · Version 2" : O.mode === "live" ? "AI Governance Certification" : "AI Governance Certification · Version 2") + '</div>' +
+  $("hero").innerHTML = '<div class="wrap"><div style="min-width:0"><div class="kicker">' + (asr ? "Assessor View · Version 2" : O.mode === "live" && !O.readOnly ? "AI Governance Certification" : "AI Governance Certification · Version 2") + '</div>' +
     "<h1>" + (asr ? "Assess <span>" : esc(p.org || "Your company") + ": <span>") + esc(p.product || "the product") + "</span></h1>" +
     '<p class="sub">' + (asr ? "Review one control area at a time: what the company said, the evidence, the recommendation and your decision. A use case takes its lowest reviewed area; the product is eligible only if every use case is at least Foundational."
       : "Pick the description that best matches your current practice in each of the 10 control areas, answer the follow-ups your use case's characteristics switch on, and add your documents. MISMO decides the level; your answers do not award it.") + "</p>" +
@@ -163,7 +163,7 @@ function qBody(q, u){
 }
 function stepProduct(){
   var p = S.prod || {}, c = S.contacts || {};
-  return '<section class="panel"><div class="pb"><h2>1. Application and Product</h2>' + (O.mode === "live" ? '<p class="v2note">Who you are and the product being certified. Everything saves to MISMO as you type.</p>' : '<p class="v2note">APP-01 to APP-03 of the questionnaire spec.</p>') + '' +
+  return '<section class="panel"><div class="pb"><h2>1. Application and Product</h2>' + (O.mode === "live" && !O.readOnly ? '<p class="v2note">Who you are and the product being certified. Everything saves to MISMO as you type.</p>' : '<p class="v2note">APP-01 to APP-03 of the questionnaire spec.</p>') + '' +
     qShell(QBY["APP-01"], '<div class="fgrid" style="--cols:2">' + fld("prod.org", "Organization", p.org, { req: 1 }) + fld("c.cert", "Certification contact (name, title, email, phone)", c.cert) + fld("c.tech", "Product / technical contact", c.tech) + fld("c.gov", "AI governance / risk contact", c.gov) + "</div>", null) +
     qShell(QBY["APP-02"], '<div class="fgrid" style="--cols:2">' + fld("prod.product", "Product", p.product, { req: 1 }) + fld("prod.version", "Version or release", p.version, { req: 1 }) + fld("prod.deploy", "Deployment model", p.deploy, { opts: ["Vendor-hosted SaaS", "Customer-hosted", "Hybrid", "Other"] }) + fld("prod.ga", "Production / GA date (MM/YY)", p.ga, { ph: "MM/YY" }) + fld("prod.desc", "Product description", p.desc, { area: 1, wide: 1 }) + "</div>", null) +
     qShell(QBY["APP-03"], '<div class="fgrid" style="--cols:3">' + fld("prod.count", "Number of AI use cases", p.count || String(S.ucs.length)) + "</div>", null) +
