@@ -243,9 +243,26 @@ function openFile(name) { toast("Opening " + name + "…"); call({ mode: "open",
 
 /* ---------- start ---------- */
 var OPTS = null;
+/* A new portal starts with what the application already told MISMO (Jonna, 11 Dec 2026: "make sure as much of whatever
+   they gave us in the application autopopulated"): the company and product, the product description, the size they
+   applied at, and the contacts they named (page.intake, from the Renewal pages job), so they check it rather than retype it. */
 function fresh(pg) {
-  var k = pg.contact || {};
-  return { v: 1, prod: { org: pg.org || "", product: pg.product || "" }, contacts: { cert: [k.name, k.email].filter(Boolean).join(", ") }, ucs: [], docs: [] };
+  var k = pg.contact || {}, I = pg.intake || {}, people = (I.contacts || []).slice();
+  function line(c) { return c ? [c.name, c.title, c.email, c.phone].filter(Boolean).join(", ") : ""; }
+  function lc(x) { return String(x || "").toLowerCase(); }
+  var cert = people.filter(function (c) { return k.email && lc(c.email) === lc(k.email); })[0]
+    || people.filter(function (c) { return /applicant|point of contact|certification/i.test(c.role || ""); })[0]
+    || (k.name || k.email ? { name: k.name, email: k.email } : null);
+  var sg = pg.signer || {};
+  if (cert && !cert.title && sg.title && ((sg.email && lc(sg.email) === lc(cert.email)) || (sg.name && sg.name === cert.name))) cert = Object.assign({}, cert, { title: sg.title });
+  var tech = people.filter(function (c) { return /technical|product|engineering|\bcto\b/i.test((c.role || "") + " " + (c.title || "")); })[0];
+  var gov = people.filter(function (c) { return /governance|risk|compliance|ciso|security/i.test((c.role || "") + " " + (c.title || "")); })[0];
+  var size = String(I.size || ""), n = size.match(/^\s*(\d+)\s+uses? case/i);
+  return { v: 1,
+    prod: { org: pg.org || (pg.company && pg.company.name) || "", product: pg.product || "", desc: I.description || "",
+      count: n ? n[1] : /uses? case/i.test(size) ? size.replace(/\buses case/i, "Use Case") : "" },
+    contacts: { cert: line(cert), tech: tech && tech !== cert ? line(tech) : "", gov: gov && gov !== cert ? line(gov) : "" },
+    ucs: [], docs: [] };
 }
 function start() {
   screen("Opening your portal…", "One moment while we load your certification.");
