@@ -2326,7 +2326,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-12-08T18:30:23Z',fp:'f5c59d6a'};
+window.__mmsBuild={at:'2026-12-11T01:31:16Z',fp:'a3d011ee'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -7576,7 +7576,7 @@ async function awgPushFromIm(t,doc,it){ const base=imrSafe((t.wr||'wr')+'-'+(atD
   const adoc={test:!!(doc.test||t.practice),rep,ticket:t.id,wr:t.wr,name:t.name,wg:t.workgroup||'',file:doc.file||'',at,by:'IM Review',fromIm:{rep:doc.rep,decidedAt:it.decidedAt,decidedBy:it.decidedBy,counts:it.counts||{}},imOutcome:'Approved',imDate:atDay(it.decidedAt),resub:doc.resub||null,rows,status:'awaiting',calls:[],call:{date:nc,method:'Standard Meeting',present:[],others:[],votes:{},outcome:'',conditions:'',notes:''}};
   /* never overwrite a submission AWG already has: the chair may have drafted, recorded attendance or carried it */
   await awgUpdate('rev-'+rep,cur=>cur||adoc);
-  await awgUpdate('queue',cur=>{ const o=cur||{items:{}}; o.items=o.items||{}; if(!o.items[rep]) o.items[rep]={test:!!(doc.test||t.practice),rep,fromImRep:doc.rep,ticket:t.id,wr:t.wr,name:t.name,wg:t.workgroup||'',status:'awaiting',sentAt:at,sentBy:'IM Review',rows:rows.length,awgRows:rows.filter(r=>/awg/i.test(r.body||'')).length,resub:!!doc.resub,fac:{name:t.facilitator||'',email:fac.email||''},docs,flow:(S.notify&&S.notify.flowUrl&&!mailHeld()&&!t.practice?S.notify.flowUrl:''),from:(S.notify&&S.notify.from)||'',fromIm:true}; return o; }); }
+  await awgUpdate('queue',cur=>{ const o=cur||{items:{}}; o.items=o.items||{}; if(!o.items[rep]) o.items[rep]={test:!!(doc.test||t.practice),rep,fromImRep:doc.rep,ticket:t.id,wr:t.wr,name:t.name,wg:t.workgroup||'',status:'awaiting',sentAt:at,sentBy:'IM Review',rows:rows.length,awgRows:rows.filter(r=>/awg/i.test(r.body||'')).length,resub:!!doc.resub,fac:{name:t.facilitator||'',email:fac.email||''},docs,upload:imUploadSpot(t),flow:(S.notify&&S.notify.flowUrl&&!mailHeld()&&!t.practice?S.notify.flowUrl:''),from:(S.notify&&S.notify.from)||'',fromIm:true}; return o; }); }
 
 /* ---------- AWG Review: what's coming, the documents, and AWG's decisions coming home ---------- */
 let awgSyncing=false, awgSynced=0;
@@ -7590,8 +7590,10 @@ async function awgSync(){ if(awgSyncing||S.mode!=='relay'||Date.now()-awgSynced<
     try{ const items=liveTickets().filter(t=>t.state==='active'&&t.stage==='im'&&!t.split&&!t.rides).map(t=>({wr:t.wr,name:t.name,wg:t.workgroup||'',fac:t.facilitator||'',sub:(({new:'waiting','in-review':'in review',resubmitted:'resubmitted',updates:'updates needed',prep:'facilitator prep'})[t.sub]||'waiting'),stageShort:'IM',since:(typeof stageEntered==='function'?stageEntered(t):(t.dates&&t.dates.imSubmitted))||''})).sort((a,b)=>a.wr.localeCompare(b.wr));
       const up=await rGet(AWGR,'upcoming'); if(JSON.stringify(((up&&up.data&&up.data.items)||[]))!==JSON.stringify(items)) await awgUpdate('upcoming',()=>({asOf:today(),items})); }catch(e){}
     // each waiting submission carries the work request's documents
-    try{ const upd={}; Object.values(S.awgPortalQ).forEach(it=>{ if(it.hist||it.status==='decided') return; const t=S.tickets[it.ticket]||liveTickets().find(x=>x.wr===it.wr); if(!t||typeof ssDocs!=='function') return; const d=ssDocs(t); if(JSON.stringify(d)!==JSON.stringify(it.docs||[])||!it.ticket) upd[it.rep]={docs:d,ticket:t.id}; });
-      if(Object.keys(upd).length) S.awgPortalQ=(await awgUpdate('queue',cur=>{ const o=cur||{items:{}}; Object.entries(upd).forEach(([r,v])=>{ if(o.items&&o.items[r]) Object.assign(o.items[r],v); }); return o; })).items; }catch(e){}
+    /* Dec 10, 2026 (Erin): and where AWG Review saves the Submission Form from the call (like IM Review's Add Documents); documents added there are kept */
+    try{ const upd={}; Object.values(S.awgPortalQ).forEach(it=>{ if(it.hist||it.status==='decided') return; const t=S.tickets[it.ticket]||liveTickets().find(x=>x.wr===it.wr); if(!t||typeof ssDocs!=='function') return; const d=ssDocs(t), keep=(it.docs||[]).filter(x=>x&&x.up&&!d.some(y=>y.u===x.u)), all=d.concat(keep), up=imUploadSpot(t);
+        if(JSON.stringify(all)!==JSON.stringify(it.docs||[])||JSON.stringify(up)!==JSON.stringify(it.upload||null)||!it.ticket) upd[it.rep]={docs:all,ticket:t.id,upload:up}; });
+      if(Object.keys(upd).length) S.awgPortalQ=(await awgUpdate('queue',cur=>{ const o=cur||{items:{}}; Object.entries(upd).forEach(([r,v])=>{ if(o.items&&o.items[r]){ const ex=(o.items[r].docs||[]).filter(y=>y&&y.up&&!v.docs.some(z=>z.u===y.u)); Object.assign(o.items[r],v,{docs:v.docs.concat(ex)}); } }); return o; })).items; }catch(e){}
     // AWG decided: move the work request
     for(const it0 of Object.values(S.awgPortalQ)){ if(it0.status!=='decided'||it0.hist||(it0.test&&!(S.tickets[it0.ticket]&&S.tickets[it0.ticket].practice))||it0.home) continue; const t0=S.tickets[it0.ticket]||liveTickets().find(x=>x.wr===it0.wr); if(!t0) continue;
       /* claim it first, so two open MMS pages don't both move the work request */
@@ -7608,6 +7610,7 @@ async function awgHome(t,it){
       /* what AWG asked for when it sent it back is on the call record */
       let why=String(it.conds||'').trim(); if(!why&&/^Returned/.test(out)) try{ const rv=await rGet(AWGR,'rev-'+imrSafe(it.rep)); const c=rv&&rv.data&&((rv.data.calls||[]).slice(-1)[0]||rv.data.call); why=String((c&&c.conditions)||'').trim(); }catch(e){}
       if(why&&!it.conds) it.conds=why;
+      try{ const rv=await rGet(AWGR,'rev-'+imrSafe(it.rep)); if(rv&&rv.data&&(rv.data.uploads||[]).length) await imUploadsHome(t,rv.data,'AWG Review'); }catch(e){ console.warn('awg uploads',e); }
       /* AWG Review emails the facilitator only when it has the email flow; otherwise the notice waits in Notifications */
       if(true){ const fac=personByName(t.facilitator); if(fac&&fac.email) try{ await queueMail({to:[fac.email],subject:'AWG decision: '+t.wr+' '+t.name,body:'AWG reviewed '+t.wr+' '+t.name+' on '+fmt(d)+': '+out+'.'+(it.conds?'\n\n'+(/^Conditional/.test(out)?'Conditions: ':'What needs to change: ')+it.conds:'')+'\n\nSee the call record and the rows: '+AWGR_URL+'#/review/'+encodeURIComponent(it.rep)+'\nOpen the work request in the MMS: https://resources.mismo.org/mms/#wr='+encodeURIComponent(t.id),ticket:t.id,kind:'awgdecision',key:'awgdecision-'+it.rep}); }catch(e){} }
       t=latestTicket(t);
@@ -7671,9 +7674,9 @@ async function mtToPortals(){ if(!(S.isStaff||(typeof isRole==='function'&&isRol
    when the decision comes home they join the work request's Files. */
 function imUploadSpot(t){ const url=S.notify&&S.notify.docFlowUrl; if(!url||!t||!t.id||typeof ssFolderName!=='function') return null; const f=ssFolderName(t); if(!f) return null;
   return {flow:url,folder:'MMS Smartsheet Files/'+f,path:f,base:SP_HOST+(SS_ROOT+f+'/').split('/').map(encodeURIComponent).join('/')}; }
-async function imUploadsHome(t,doc){ const U=(doc&&doc.uploads)||[]; if(!U.length) return; const D=clone(ssFor(t)||{wr:t.wr,files:[],links:[]}); D.files=D.files||[];
+async function imUploadsHome(t,doc,where){ const U=(doc&&doc.uploads)||[]; if(!U.length) return; const D=clone(ssFor(t)||{wr:t.wr,files:[],links:[]}); D.files=D.files||[];
   const add=U.filter(u=>u&&u.p&&!D.files.some(f=>f.p===u.p)); if(!add.length) return; D.files=D.files.concat(add.map(u=>({n:u.n,p:u.p,u:u.u||today(),b:u.b||'',sz:u.sz||'',im:1}))); S.ssfiles[t.id]=D; await write('ssfiles',t.id,D);
-  const x=clone(S.tickets[t.id]||t); hist(x,'Added in IM Review by '+(add[0].b||'IM')+': '+add.map(u=>u.n).join(', ')); await saveTicket(x,'IM documents added'); }
+  const x=clone(S.tickets[t.id]||t); hist(x,'Added in '+(where||'IM Review')+' by '+(add[0].b||(where?'AWG':'IM'))+': '+add.map(u=>u.n).join(', ')); await saveTicket(x,(where?'AWG':'IM')+' documents added'); }
 let mtSig='', mtSigAt=0;
 const _mtToPortalsQ=mtToPortals;
 mtToPortals=async function(){ if(!(S.isStaff||(typeof isRole==='function'&&isRole('imawg')))||!S.canWrite||S.viewAs) return;
