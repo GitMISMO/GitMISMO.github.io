@@ -1,0 +1,19 @@
+name: Quarterly Access Report
+
+# CN-479 (signin-access): once a quarter, lists who can open what from what this repository holds (the run's
+# summary only: nothing is saved, nothing is sent). The one leaver step is in _internal/access-report.py.
+
+on:
+  schedule:
+    - cron: '17 14 2 1,4,7,10 *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 _internal/access-report.py | tee -a "$GITHUB_STEP_SUMMARY"
