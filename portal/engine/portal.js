@@ -76,7 +76,7 @@ function stepStats(st) {
   if (st.type === "booking") return LIVE ? { done: liveBooked() ? 1 : 0, tot: 1 } : { done: S.booking[st.id] && S.booking[st.id].chosen ? 1 : 0, tot: 1 };
   if (st.type === "invoice") return { done: invPaid() ? 1 : 0, tot: 1 };
   if (st.type === "exercise") return { done: S.docs.some(function (d) { return d.area === "exercise"; }) ? 1 : 0, tot: 1 };
-  return { done: S.submitted ? 1 : 0, tot: 1 };
+  return { done: sent() ? 1 : 0, tot: 1 };
 }
 function hasReview() { return CFG.steps.some(function (s) { return s.type === "review"; }); }
 function overall() { var d = 0, t = 0; CFG.steps.forEach(function (st) { if (st.type === "review") return; var x = stepStats(st); d += x.done; t += x.tot; }); if (hasReview()) { d += S.attest ? 1 : 0; t += 1; } return t ? d / t : 0; }
@@ -89,7 +89,7 @@ function stepSub(st) {
   if (st.type === "booking") { if (LIVE) return liveBookingSub(); var b = S.booking[st.id] || {}; return b.chosen ? "Booked " + fmtDay(b.chosen.split("|")[0]).replace(/^\w+, /, "") : "Pick a time"; }
   if (st.type === "invoice") { var iv = invoiceOf(); return !iv ? "On its way" : invPaid() ? "Paid" : "Ready to pay"; }
   if (st.type === "exercise") return x.done ? "Response uploaded" : "Brief and scenario";
-  return S.submitted ? "Sent to MISMO" : "Check, sign and send";
+  return sent() ? "Sent to MISMO" : "Check, sign and send";
 }
 
 /* ---------- Certified Consultant points scorecard (21 Nov 2026) ----------
@@ -104,19 +104,19 @@ function withScoreView(fn) {
 var SC_NOTE = 'Points come from MISMO\u2019s own records: membership, leadership roles, workgroup and Summit attendance, certifications and designations. Something missing? Email <a href="mailto:certifications@mismo.org">certifications@mismo.org</a> and MISMO will add it.';
 /* ---------- hero and steps ---------- */
 function paintHero() {
-  var p = overall(), now = S.submitted ? CFG.now + 1 : CFG.now;
-  if (LIVE && PAGE && CFG.stops && CFG.stops[PAGE.state] != null) now = Math.max(CFG.stops[PAGE.state], S.submitted ? CFG.now + 1 : 0);
+  var p = overall(), now = sent() ? CFG.now + 1 : CFG.now;
+  if (LIVE && PAGE && CFG.stops && CFG.stops[PAGE.state] != null) now = Math.max(CFG.stops[PAGE.state], sent() ? CFG.now + 1 : 0);
   var h = '<div class="wrap"><div style="min-width:0"><div class="kicker">' + esc(LIVE ? CFG.kicker.replace(/ · Sample$/, "") : CFG.kicker) + "</div>" +
     "<h1>Welcome" + (CO.contactName ? ", " + esc(first(CO.contactName)) : "") + ". Let's get <span>" + esc(CO.subject) + "</span> certified.</h1>" +
     '<p class="sub">' + esc(CFG.heroSub) + "</p>" +
     '<div class="meta">' + (LIVE ? liveMeta() : (CFG.meta || [])).map(function (m) { return "<span>" + esc(m[0]) + " <b>" + esc(m[1]) + "</b></span>"; }).join("") + "</div></div>" +
-    '<div class="ring" aria-label="' + Math.round(p * 100) + ' percent complete">' + ringSvg(p) + '<div class="lbl"><span class="pct">' + Math.round(p * 100) + '%</span><span class="cap">' + (S.submitted ? "Submitted" : hasReview() ? "Complete" : "Done") + "</span></div></div>" +
-    '<div class="journey" style="--j:' + CFG.journey.length + '">' + CFG.journey.map(function (j, i) { var c = i < now ? "done" : i === now ? "now" : ""; return '<div class="jstop ' + c + '"><span class="dot"></span>' + esc(j[0]) + '<span class="who">' + esc(i === now ? (S.submitted ? "With MISMO now" : "You are here") : j[1]) + "</span></div>"; }).join("") + "</div></div>";
+    '<div class="ring" aria-label="' + Math.round(p * 100) + ' percent complete">' + ringSvg(p) + '<div class="lbl"><span class="pct">' + Math.round(p * 100) + '%</span><span class="cap">' + (sent() ? "Submitted" : hasReview() ? "Complete" : "Done") + "</span></div></div>" +
+    '<div class="journey" style="--j:' + CFG.journey.length + '">' + CFG.journey.map(function (j, i) { var c = i < now ? "done" : i === now ? "now" : ""; return '<div class="jstop ' + c + '"><span class="dot"></span>' + esc(j[0]) + '<span class="who">' + esc(i === now ? (sent() ? "With MISMO now" : "You are here") : j[1]) + "</span></div>"; }).join("") + "</div></div>";
   $("hero").innerHTML = h;
 }
 function paintSteps() {
   var el = $("steps"); el.style.setProperty("--n", CFG.steps.length);
-  el.innerHTML = CFG.steps.map(function (st, i) { var n = i + 1, ok = st.type === "review" ? S.submitted : stepOk(st); return '<button type="button" class="stepbtn' + (ok ? " ok" : "") + '" data-step="' + n + '"' + (S.step === n ? ' aria-current="step"' : "") + '><span class="n">' + (ok && S.step !== n ? "&#10003;" : n) + '</span><span><span class="t">' + esc(st.title) + '</span><span class="s">' + esc(stepSub(st)) + "</span></span></button>"; }).join("");
+  el.innerHTML = CFG.steps.map(function (st, i) { var n = i + 1, ok = st.type === "review" ? sent() : stepOk(st); return '<button type="button" class="stepbtn' + (ok ? " ok" : "") + '" data-step="' + n + '"' + (S.step === n ? ' aria-current="step"' : "") + '><span class="n">' + (ok && S.step !== n ? "&#10003;" : n) + '</span><span><span class="t">' + esc(st.title) + '</span><span class="s">' + esc(stepSub(st)) + "</span></span></button>"; }).join("");
 }
 
 /* ---------- application-style fields ---------- */
@@ -321,6 +321,8 @@ function stepExercise(st) {
    finish it and press Send to MISMO Again. */
 function sendGaps() { return CFG.steps.filter(function (s) { return s.type !== "review" && s.type !== "booking" && s.type !== "invoice" && !stepOk(s); }); }
 function incomplete() { return LIVE && sendGaps().length > 0; }
+/* sent, and nothing still to finish: what the hero, the step list and the review step show as Sent to MISMO */
+function sent() { return !!S.submitted && !incomplete(); }
 function exerciseAfterSend() {
   if (!LIVE || !SRV.submittedAt) return false;
   return S.docs.some(function (d) { return d.area === "exercise" && d.at && String(d.at) > String(SRV.submittedAt); });
