@@ -6,7 +6,7 @@ keep their own changelogs.
 
 ## Dec 11, 2026
 
-- Certification portals with a practical exercise: the live portal will not send until the exercise response is uploaded, and a company that sent without it can upload it and press Send to MISMO Again.
+- Certification portals: in the live portal, Send to MISMO stays off until every step is finished, including the practical exercise where there is one (the demonstration date and the invoice don't hold it up). A company that sent before everything was in can finish it and press Send to MISMO Again.
 - AI Governance portal, version 2, is live for real use: a company's own link (`?p=`) signs in with an emailed six-digit code and saves to MISMO through the same flow as the other certification portals; documents upload to the company's SharePoint folder and open from the list; Send to MISMO submits; two people's changes are merged. The example and `?start=blank` test run are unchanged. The page's scripts moved out of the page into `v2-page.js`, and it now keeps its own page safety list like the other portals.
 
 ## Dec 10, 2026
