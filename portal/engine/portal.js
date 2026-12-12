@@ -315,8 +315,18 @@ function stepExercise(st) {
 }
 
 /* ---------- review and submit ---------- */
+/* FRAME's practical exercise (Jonna, 11 Dec 2026: a company sent its portal without it): the live portal will not send
+   without the response, and a company that sent without it can upload it and send again. */
+function hasExerciseStep() { return CFG.steps.some(function (s) { return s.type === "exercise"; }); }
+function exerciseMissing() { return CFG.steps.some(function (s) { return s.type === "exercise" && !stepOk(s); }); }
+function exerciseAfterSend() {
+  if (!LIVE || !SRV.submittedAt) return false;
+  return S.docs.some(function (d) { return d.area === "exercise" && d.at && String(d.at) > String(SRV.submittedAt); });
+}
 function stepReview() {
-  if (S.submitted) return doneScreen();
+  var resend = LIVE && S.submitted && hasExerciseStep() && (exerciseMissing() || exerciseAfterSend());
+  if (S.submitted && !resend) return doneScreen();
+  var blockEx = LIVE && exerciseMissing();
   var rows = CFG.steps.filter(function (s) { return s.type !== "review"; }).map(function (st, i) { var ok = stepOk(st); return '<li><span class="mk ' + (ok ? "ok" : "no") + '">' + (ok ? "&#10003;" : "!") + "</span><span><b>" + esc(st.title) + "</b> · " + esc(stepSub(st)) + "</span>" + (ok ? "" : '<button type="button" class="linkbtn" data-step="' + (i + 1) + '">Finish it</button>') + "</li>"; }).join("");
   var allOk = CFG.steps.every(function (s) { return s.type === "review" || stepOk(s); });
   return '<div class="panel"><div class="ph"><div><h2>Review and Submit</h2><p>Check everything is there, sign, and send it to MISMO. You can still see it all afterwards, and MISMO will tell you if anything is missing.</p></div></div><div class="pb">' +
@@ -324,7 +334,9 @@ function stepReview() {
     '<div class="sectlabel" style="margin-top:18px">Attestation</div><label class="attest"><input type="checkbox" id="attest"' + (S.attest ? " checked" : "") + "><span>" + esc(CFG.attestation) + "</span></label>" +
     '<div class="fgrid" style="--cols:2;margin-top:12px"><div class="fld"><label for="signer">Authorized Signer</label><input class="in" id="signer" value="' + esc(S.signer || CO.signerName || "") + '"></div><div class="fld"><label>Organization</label><input class="in" value="' + esc(CO.org) + '" disabled></div></div>' +
     '<div class="callout"><div class="grow"><h4>What happens next</h4><ol class="prep">' + CFG.after.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ol></div></div>" +
-    '<div class="foot-actions"><button type="button" class="btn ghost" data-step="' + (CFG.steps.length - 1) + '">‹ Back</button><button type="button" class="btn good" id="submit"' + (S.attest ? "" : " disabled") + ">Send to MISMO</button></div>" +
+    (resend ? '<div class="callout next" style="margin-top:14px"><div class="grow"><h4>' + (blockEx ? "Your practical exercise response is still needed" : "Send it again with your practical exercise") + "</h4><p>" + (blockEx ? "You sent your submission without it. Upload your response on the Practical Exercise step, then come back here and send it again." : "Your practical exercise response is uploaded. Send your submission again so MISMO knows it is complete and ready for review.") + "</p></div></div>" : "") +
+    (blockEx && !resend ? '<p class="muted" style="font-size:13px;margin-top:12px">Upload your practical exercise response before you send.</p>' : "") +
+    '<div class="foot-actions"><button type="button" class="btn ghost" data-step="' + (CFG.steps.length - 1) + '">‹ Back</button><button type="button" class="btn good" id="submit"' + (S.attest && !blockEx ? "" : " disabled") + ">" + (resend ? "Send to MISMO Again" : "Send to MISMO") + "</button></div>" +
     (allOk ? "" : '<p class="muted" style="font-size:13px;margin-top:8px">In the sample you can send it with steps unfinished; the real portal will ask you to finish them first.</p>') + "</div></div>";
 }
 function doneScreen() {
@@ -593,7 +605,7 @@ document.addEventListener("click", function (e) {
   if (d.slot) { var s = d.slot.split("~"); S.booking[s[0]].chosen = S.booking[s[0]].chosen === s[1] ? null : s[1]; save(); rerender(); if (S.booking[s[0]].chosen) toast("Booked (sample: nobody is told)"); return; }
   if (d.unbook) { S.booking[d.unbook].chosen = null; save(); rerender(); return; }
   if (d.moresample) { var bb = S.booking[d.moresample], last = bb.slots.length, base0 = (CFG.steps.filter(function (x) { return x.id === d.moresample; })[0] || {}).offset || 9, times = ["9:30 AM ET", "2:00 PM ET", "11:00 AM ET"]; for (var k = 0; k < 3; k++) bb.slots.push(addDays(base0 + 4 + last + k * 2) + "|" + times[k]); save(); rerender(); return; }
-  if (t.id === "submit") { if (LIVE) { liveSubmit(t); return; } S.submitted = true; save(); render(); window.scrollTo({ top: 0, behavior: "smooth" }); toast("Sent (sample: nothing was sent)"); return; }
+  if (t.id === "submit") { if (LIVE) { if (exerciseMissing()) { toast("Upload your practical exercise response first."); return; } liveSubmit(t); return; } S.submitted = true; save(); render(); window.scrollTo({ top: 0, behavior: "smooth" }); toast("Sent (sample: nothing was sent)"); return; }
   if (d.docopen) { liveOpen(d.docopen); return; }
   if (d.more) { S.more = (S.more || 3) + 3; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (x) {} rerender(); return; }
   if (d.lslot) { BK.picked = BK.picked === d.lslot ? null : d.lslot; rerender(); return; }
