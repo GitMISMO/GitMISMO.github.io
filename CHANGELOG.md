@@ -4,6 +4,10 @@ What changed in this repository's own pages (the home page, `assets/`, `forms/`,
 tools with their own folder here (Membership Desk, Accounting Desk, Connected Systems, MMS, IM Review, AWG Review)
 keep their own changelogs.
 
+## Dec 12, 2026
+
+- **MMS page errors reach the health report** (CN-486, mms-errs, approved by Jonna Dec 5). The MMS Robot now reads the page errors people's tabs already log (mms-data `data/errlog.json`) and adds one amber line, `mms-page-errors`, to `data/health-report.json` when any non-network error was logged in the last 24 hours, so the Failure Watcher sees them. No page change.
+
 ## Dec 11, 2026
 
 - Certification portals: in the live portal, Send to MISMO stays off until every step is finished, including the practical exercise where there is one (the demonstration date and the invoice don't hold it up). A company that sent before everything was in can finish it and press Send to MISMO Again.

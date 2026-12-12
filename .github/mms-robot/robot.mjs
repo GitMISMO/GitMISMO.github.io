@@ -118,8 +118,8 @@ console.log(`Opened the MMS (${sum.tickets} work requests). Reads ${stat.reads},
 /* CN-180 (Dec 5, 2026, Jonna): System Health's problems go to the Failure Watcher (GitMISMO/mismo-connections), which decides
    what reaches Jonna; the MMS no longer emails her about them. The report is mms-data data/health-report.json in the
    watcher's format: only what isn't fine (red = Problem, amber = Warning), one key per System Health line so the same
-   problem keeps its key and its "since". "Errors on This Page" is left out: a page error fails this run, and the watcher
-   finds failed runs. Rewritten when the problems change, or hourly so it never looks stale (the watcher allows 36 hours). */
+   problem keeps its key and its "since". "Errors on This Page" (this run's own page) is left out: a page error fails this run, and the watcher
+   finds failed runs; people's own page errors come from errlog (CN-486). Rewritten when the problems change, or hourly so it never looks stale (the watcher allows 36 hours). */
 if (sum.rows && !sum.stale) {
   try {
     const at = new Date().toISOString(), prev = await ghGet('mms-data', 'data/health-report.json', RW).catch(() => null);
@@ -127,6 +127,13 @@ if (sum.rows && !sum.stale) {
     const problems = sum.rows.filter(r => (r.level === 'bad' || r.level === 'warn') && r.k !== 'errs').map(r => ({ key: 'mms-' + r.k, name: 'MMS System Health: ' + r.label, level: r.level === 'bad' ? 'red' : 'amber',
       note: r.text, details: r.who ? 'Who fixes it (System Health): ' + r.who + '. See Settings › System Health in the MMS: https://resources.mismo.org/mms/#health' : 'See Settings › System Health in the MMS: https://resources.mismo.org/mms/#health',
       since: (old['mms-' + r.k] && old['mms-' + r.k].since) || at }));
+    /* CN-486 (mms-errs, Dec 12, 2026): errors on people's screens. Each signed-in tab already logs its page errors to mms-data
+       data/errlog.json (one doc per person per day); the last 24 hours become one amber line, so the Failure Watcher sees them. */
+    try { const el = await ghGet('mms-data', 'data/errlog.json', RW).catch(() => null), cut = Date.now() - 864e5, by = {};
+      for (const d of Object.values((el && el.data && el.data.docs) || {})) for (const i of (d.items || [])) if (Date.parse(i.at) >= cut && !/Failed to fetch|NetworkError/.test(i.msg || '')) { const k = String(i.msg).slice(0, 160); (by[k] = by[k] || { n: 0, who: new Set(), view: i.view || '' }).n += i.n || 1; by[k].who.add(d.who || d.email || '?'); }
+      const keys = Object.keys(by);
+      if (keys.length) problems.push({ key: 'mms-page-errors', name: 'MMS page errors on people\u2019s screens', level: 'amber', note: keys.length + ' kind' + (keys.length === 1 ? '' : 's') + ' of page error in the last 24 hours, e.g. ' + keys[0].slice(0, 120),
+        details: keys.slice(0, 5).map(k => `${k} (${by[k].n}x, ${[...by[k].who].join(', ')}, ${by[k].view})`).join(' | ') + '. See Settings \u203a System Health in the MMS: https://resources.mismo.org/mms/#health', since: (old['mms-page-errors'] && old['mms-page-errors'].since) || at }); } catch (e) {}
     const sig = x => JSON.stringify((x || []).map(p => [p.key, p.level, p.note]));
     const prevAt = prev && prev.data && Date.parse(prev.data.checkedAt);
     if (prev && sig(prev.data.problems) === sig(problems) && prevAt && Date.now() - prevAt < 3600000) console.log(`Health report: unchanged (${problems.length} problem${problems.length === 1 ? '' : 's'}), written ${prev.data.checkedAt}.`);
