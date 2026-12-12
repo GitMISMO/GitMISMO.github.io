@@ -29,7 +29,7 @@
     'icreditworks-inc': 'icreditworks' };
   var path = location.pathname.replace(/\/+$/, '').toLowerCase(), last = path.split('/').pop();
   function nz(s){ return String(s || '').toLowerCase().replace(/&/g, 'and').replace(/\b(inc|llc|corp|corporation|co|opco|labs)\b\.?/g, '').replace(/[^a-z0-9]/g, ''); }
-  function pageOf(p){ return PAGE[p.slug] || p.slug; }
+  function pageOf(p){ return p.page || PAGE[p.slug] || p.slug; }   /* CN-491: the feed gives each company its page; PAGE stays as a fallback */
   function held(p, prog){ return (p.programs || []).filter(function(x){ return x && x.program === prog && x.certifiedOn; })[0] || null; }
   function main(){ return document.getElementById('MPContentArea'); }
   function cardKey(a){ return String(a.getAttribute('href') || '').split(/[?#]/)[0].replace(/\/+$/, '').split('/').pop().toLowerCase(); }
