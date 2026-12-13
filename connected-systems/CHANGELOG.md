@@ -1,5 +1,6 @@
 # Connected Systems: Changes
 
+- **Dec 13, 2026** — Needs You no longer lists relay asks or the next relay request; they are on Relay and AWS. Sending a request to MBA IT still reaches Needs You as its Change Notice.
 - **Dec 13, 2026** — Relay and AWS: the asks in the request with MBA IT are folded under "In Request 17 (8 asks)"; select it to open the list.
 - **Dec 13, 2026** — Relay and AWS: a request not yet sent to MBA IT says "ready" with its date, not "sent".
 - **Dec 13, 2026** — A Change Notice waiting for a save relay request says Waiting on Relay, and one Jonna paused says On Hold, instead of Waiting to Start; neither is on Needs You.
