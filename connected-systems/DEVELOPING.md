@@ -15,8 +15,9 @@ Left menu (CN-194, CN-196, CN-200, Dec 5, 2026; two groups since Dec 6, 2026): *
 the opening page: the hero, then Full Map, Focus Map, Where Work Flows) and **How Work Moves** (Follow the Work); **How
 It’s Doing**: **At a Glance** (Needs You and System Health; called Today until CN-212), **Systems** (one page per system),
 **Safety** (Readiness Scorecard, What Needs Doing, What Runs on Its Own), **Relay and AWS** (the save relay and MBA’s AWS
-account: the request with MBA IT, the asks for the next one, every request sent with its Word document) and **History**
-(one timeline). Items open in a right rail (`#xrail`). **Help** is its own page at the foot of the menu, just above As
+account: the request with MBA IT, the asks for the next one, every request sent with its Word document), **Storage**
+(one bar per system against the relay's 1 MB limit, since Dec 7, 2026), **Claude API Usage** (automatic Claude run costs
+and the daily ceiling, since Dec 8, 2026) and **History** (one timeline). Items open in a right rail (`#xrail`). **Help** is its own page at the foot of the menu, just above As
 Of (since Dec 5, 2026; it was a panel), with What Each Section Is and Who Keeps the Systems Updated. Search finds
 systems, stories and sections. The foot of the menu shows **As Of** (the record's asOf date) and Dark Mode. Jonna and
 Vanessa (and any Team HQ admin) see **Edit in Team HQ**, which opens
