@@ -21,7 +21,7 @@ Amy and Kelly use it too, mostly for Payment in Process.
 Pages (left menu): **Home** (the to-do list and how the work is going), **Payment in Process** (invoices sent and not
 paid yet, Lenders and Non-Lenders apart), **Contact Updates** (send a change to a
 member's contacts straight into Member 360; every update is kept with who sent it and where it stands), **Case Management** (MISMO's cases from Aptify case management), **Completed**
-(what's been set up, a page at a time) and **Help**. The foot of the menu shows **Aptify Data Updated** (the date of the
+(what's been set up, a page at a time) and **Help**. The search box is **Look Up** (Dec 7, 2026): it also finds any company or person Member 360 knows and opens a read-only card (#look/<company> links from Member 360 notes open it). The foot of the menu shows **Aptify Data Updated** (the date of the
 latest weekly Aptify data) and Dark Mode.
 
 The to-do kinds: **Square Set-Ups** (from MISMO Money), **New Members**, **Free Memberships** and **IIF Lenders** (from

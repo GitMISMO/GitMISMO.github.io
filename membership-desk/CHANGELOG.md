@@ -2,6 +2,7 @@
 
 One line per change people would notice, newest first.
 
+- 2026-12-13: Map Check (CN-509): the developer guide now mentions Look Up. Nothing changes on the page.
 - 2026-12-07: Behind the scenes (CN-377): the Square specials and the desk to-dos are also kept as copies in data/member-360/, so people with Member 360 but not the Desk see them in Member 360. Nothing changes on the page.
 - 2026-12-07: Look Up. The search box now also finds any company or person Member 360 knows, by name, email or Aptify ID (Companies and People in the results). Selecting one opens a read-only card: Aptify ID, status, level, member type, status in Aptify, membership dates, the renewal, an application's stage, member benefits and every contact with title, email and roles, the person searched for highlighted. Update a Contact is one click away. A Member 360 note tagged to MISMO Membership links straight to it (#look/<company>). Help has a Look Up topic. Nothing from Member 360's notes, pipeline, forecast or owner shows here.
 - 2026-12-06: Behind the scenes (CN-313): an error on someone's screen is now noted quietly and passed to Jonna through the desk's health report, checked every 6 hours. Nothing new shows on the page; Help's Questions says what the note holds.
