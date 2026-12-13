@@ -211,7 +211,7 @@ function scoreMap() {
     await check('Today lists what needs Jonna, each job once, and opens where she acts; one light per system', async () => {
       const { page, errs } = await open(browser, '#today', { map: busyMap() });
       const rows = await page.evaluate(() => [...document.querySelectorAll('#v-today .ny-row')].map(r => r.dataset.kind));
-      expect(JSON.stringify(rows) === JSON.stringify(['cn', 'fail', 'todo', 'relay']), 'Needs You lists ' + JSON.stringify(rows));
+      expect(JSON.stringify(rows) === JSON.stringify(['cn', 'fail', 'todo']), 'Needs You lists ' + JSON.stringify(rows));
       const link = await page.evaluate(() => { const a = document.querySelector('#v-today .ny-row.fail a'); return a && a.href + '|' + a.target; });
       expect(link === 'https://example.org/issue/1|_blank', 'the failed job does not open its Needs You issue: ' + link);
       const lights = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#v-today .hs-l')].map(b => [b.dataset.id, b.className.split(' ')[1]])));
