@@ -181,6 +181,7 @@ main{max-width:1360px;margin:0 auto;padding:22px 26px 48px}
 .cs2-figs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0 0 14px}
 #tl-figs{grid-template-columns:repeat(4,minmax(0,1fr))}
 #rl-now .rl-in{display:block;margin:8px 0 2px;color:var(--ink-2);font-weight:600}
+#rl-now .rl-inx{margin:8px 0 2px}#rl-now .rl-inx>summary{cursor:pointer;margin:0;padding:6px 0;list-style:none}#rl-now .rl-inx>summary::-webkit-details-marker{display:none}#rl-now .rl-inx>summary::before{content:'\25B8';display:inline-block;width:14px;transition:transform .15s}#rl-now .rl-inx[open]>summary::before{transform:rotate(90deg)}#rl-now .rl-inx>summary:hover{color:var(--ink)}
 #sc-figs{grid-template-columns:repeat(7,minmax(0,1fr))}@media(max-width:1100px){#sc-figs{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .cs2-figs.sm{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .cs2-fig{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:11px 13px;font-variant-numeric:tabular-nums}
@@ -1623,10 +1624,12 @@ __DEFS__
       tx.appendChild(el('small', null, [x.date ? (/ready to send/i.test(String(x.status || '')) ? 'ready ' : 'sent ') + x.date : '', x.requestedBy ? 'by ' + x.requestedBy : ''].filter(Boolean).join(' · ')));
       if (x.status) tx.appendChild(el('p', 'rl-st', x.status)); r.appendChild(tx); r.addEventListener('click', function(){ openRelay(x); }); c1.appendChild(r);
       var inIt = IT.filter(function(it){ return !isDone(it) && String(it.sentIn) === String(x.request); });
-      if (inIt.length) { var li = el('div', 'wd-list'); li.appendChild(el('small', 'rl-in', 'In ' + rrName(x) + ':')); inIt.forEach(function(it){ li.appendChild(row(it, rrName(x))); }); c1.appendChild(li); }
+      /* folded by default (Jonna, Dec 13, 2026: "can the in relay 17 be collapsible and default that way") */
+      if (inIt.length) { var dt = el('details', 'rl-inx'), sm = el('summary', 'rl-in', 'In ' + rrName(x) + ' (' + inIt.length + (inIt.length === 1 ? ' ask)' : ' asks)')); dt.appendChild(sm);
+        var li = el('div', 'wd-list'); inIt.forEach(function(it){ li.appendChild(row(it, rrName(x))); }); dt.appendChild(li); c1.appendChild(dt); }
       if (x.file) { var dw = el('div', 'rl-dl'), db = el('button', 'cs2-btn pri', 'Download ' + rrName(x) + '’s Word Document'); db.type = 'button';
         db.addEventListener('click', function(){ rrDownload(x, db); }); var vb = el('button', 'cs2-btn', 'View It'); vb.type = 'button'; vb.addEventListener('click', function(){ rrView(x); });
-        dw.appendChild(vb); dw.appendChild(db); dw.appendChild(el('small', null, x.date ? 'Sent to MBA IT (Marlon).' : 'Send it to MBA IT (Marlon).')); c1.appendChild(dw); } });
+        dw.appendChild(vb); dw.appendChild(db); dw.appendChild(el('small', null, x.date && !/ready to send/i.test(String(x.status || '')) ? 'Sent to MBA IT (Marlon).' : 'Send it to MBA IT (Marlon).')); c1.appendChild(dw); } });
     two.appendChild(c1);
     var c2 = el('section', 'cs2-card'); c2.id = 'rl-next'; var h2 = el('div', 'cs2-ch'); h2.appendChild(el('h2', null, open.length && nextRR() ? 'Going in Request ' + nextRR() : 'Waiting for the Next Request')); h2.appendChild(el('em', null, String(open.length))); c2.appendChild(h2);
     if (!open.length) c2.appendChild(el('p', 'cs2-calm', 'Nothing new is waiting to go to MBA IT.'));
