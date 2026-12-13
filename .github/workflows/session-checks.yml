@@ -1,0 +1,23 @@
+# Sign-in Checks (signin-1, CN-497): on every change to assets/session.js or its checks, the sign-in and account menu run in a
+# headless browser on made-up people and a pretend relay (_internal/session-tests/session.cjs). Nothing reaches MISMO's data.
+name: Sign-in Checks
+on:
+  push:
+    paths: ['assets/session.js', 'assets/tools.json', '_internal/session-tests/**', '.github/workflows/session-checks.yml']
+  pull_request:
+    paths: ['assets/session.js', 'assets/tools.json', '_internal/session-tests/**', '.github/workflows/session-checks.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - name: Sign-in and account menu checks
+        run: |
+          npm install --silent --prefix "$RUNNER_TEMP/pw" playwright@1.63.0
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" CHROME_PATH="$(command -v google-chrome || command -v chromium)" node _internal/session-tests/session.cjs

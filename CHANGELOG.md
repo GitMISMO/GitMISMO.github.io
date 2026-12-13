@@ -6,6 +6,7 @@ keep their own changelogs.
 
 ## Dec 12, 2026
 
+- **Tests for the sign-in and account menu run on every change** (CN-497, signin-1, approved by Jonna Dec 5). New workflow Sign-in Checks (`.github/workflows/session-checks.yml`) runs `_internal/session-tests/session.cjs` in a headless browser whenever `assets/session.js` or `assets/tools.json` changes: signed-out button, account menu (name, tools, archived tools left out, Admin Panel for admins, Escape and click-outside close), roles, expired session, Sign Out, sign-in window, relay refresh and refusal. Made-up people and a pretend relay; no page change.
 - **MMS page errors reach the health report** (CN-486, mms-errs, approved by Jonna Dec 5). The MMS Robot now reads the page errors people's tabs already log (mms-data `data/errlog.json`) and adds one amber line, `mms-page-errors`, to `data/health-report.json` when any non-network error was logged in the last 24 hours, so the Failure Watcher sees them. No page change.
 
 ## Dec 11, 2026
