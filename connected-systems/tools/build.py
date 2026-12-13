@@ -1317,7 +1317,7 @@ __DEFS__
   function liveNs(){ var LV = lastData && lastData.docs && lastData.docs.live, S = {};
     if (LV && LV.at && LV.running && Date.now() - Date.parse(LV.at) < 45 * 60e3) (LV.working || []).forEach(function(w){ (w.notices || []).forEach(function(nn){ if (nn && nn.n) S[nn.n] = 1; }); });
     return S; }
-  function nWord(x){ var k = nStat(x); return k === 'done' ? 'Done' : k === 'nn' ? 'Not Needed' : k === 'jonna' ? 'Needs Jonna' : liveNs()[x.n] ? 'In Progress' : ugIsHeld(x) ? 'Waits for Tomorrow (Daily Ceiling)' : 'Waiting to Start'; }
+  function nWord(x){ var k = nStat(x); return k === 'done' ? 'Done' : k === 'nn' ? 'Not Needed' : k === 'jonna' ? 'Needs Jonna' : /^waiting on relay/i.test(x.status || '') ? 'Waiting on Relay' : /^on hold/i.test(x.status || '') ? 'On Hold' : liveNs()[x.n] ? 'In Progress' : ugIsHeld(x) ? 'Waits for Tomorrow (Daily Ceiling)' : 'Waiting to Start'; }
   function openNotice(x){
     openRail('Change Notice · Posted ' + (x.posted || ''), x.n + (x.for ? ' · For ' + x.for : ''), function(b, sec){
       meta(b, [el('span', 'cs2-tag' + (nStat(x) === 'jonna' ? ' you' : ''), nWord(x)), x.from ? 'From ' + x.from : '']);
