@@ -1620,7 +1620,7 @@ __DEFS__
     else if (!withIT.length) c1.appendChild(el('p', 'cs2-calm', 'Nothing is with MBA IT right now. Every request sent has been deployed.'));
     else withIT.forEach(function(x){ var r = el('button', 'wd-row'); r.type = 'button'; var tx = el('div', 'tx');
       tx.appendChild(el('b', null, rrName(x) + (x.title ? ': ' + x.title : ''))); tx.appendChild(el('span', 'cs2-tag you', rrWord(x)));
-      tx.appendChild(el('small', null, [x.date ? 'sent ' + x.date : '', x.requestedBy ? 'by ' + x.requestedBy : ''].filter(Boolean).join(' · ')));
+      tx.appendChild(el('small', null, [x.date ? (/ready to send/i.test(String(x.status || '')) ? 'ready ' : 'sent ') + x.date : '', x.requestedBy ? 'by ' + x.requestedBy : ''].filter(Boolean).join(' · ')));
       if (x.status) tx.appendChild(el('p', 'rl-st', x.status)); r.appendChild(tx); r.addEventListener('click', function(){ openRelay(x); }); c1.appendChild(r);
       var inIt = IT.filter(function(it){ return !isDone(it) && String(it.sentIn) === String(x.request); });
       if (inIt.length) { var li = el('div', 'wd-list'); li.appendChild(el('small', 'rl-in', 'In ' + rrName(x) + ':')); inIt.forEach(function(it){ li.appendChild(row(it, rrName(x))); }); c1.appendChild(li); }

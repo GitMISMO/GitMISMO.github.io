@@ -1,5 +1,6 @@
 # Connected Systems: Changes
 
+- **Dec 13, 2026** — Relay and AWS: a request not yet sent to MBA IT says "ready" with its date, not "sent".
 - **Dec 13, 2026** — A Change Notice waiting for a save relay request says Waiting on Relay, and one Jonna paused says On Hold, instead of Waiting to Start; neither is on Needs You.
 - **Dec 13, 2026** — Weekly Map Check (CN-525): DEVELOPING.md's menu list now includes Storage and Claude API Usage; the map text for Connected Systems is corrected the same way.
 - **Dec 11, 2026** — History: a Vanessa and Perry filter lists every change they make on the website or in a system (from TEAM-CHANGES.md), so Jonna can see what was done.
