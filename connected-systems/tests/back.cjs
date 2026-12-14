@@ -462,7 +462,7 @@ function scoreMap() {
       await other.page.close();
       const { page, errs, relay } = await open(browser, '#relay', { map, rr, email: 'jcritchley@mismo.org' });
       await page.waitForTimeout(600);
-      const btn = async () => page.evaluate(() => { const b = [...document.querySelectorAll('#rl-now button')].find(b => /Mark as Sent|Yes, I Sent/.test(b.textContent)); if (b) b.click(); return b && b.textContent; });
+      const btn = async () => page.evaluate(() => { const b = [...document.querySelectorAll('#rl-now button')].find(b => /Mark as Sent|Yes, I Sent/.test(b.textContent)); const was = b && b.textContent; if (b) b.click(); return was; });
       expect(/Ready to Send/.test(await page.evaluate(() => document.querySelector('#rl-now').textContent)), 'a ready request is not tagged Ready to Send');
       const b1 = await btn(); expect(b1 === 'Mark as Sent', 'no Mark as Sent button (' + b1 + '; buttons: ' + (await page.evaluate(() => [...document.querySelectorAll('#rl-now button')].map(b => b.textContent).join(' / '))) + '; who: ' + (await page.evaluate(() => window.__TESTEMAIL + ' ' + (window.ResourcesSession && window.ResourcesSession.current().email))) + '; errors: ' + errs.join(' | ') + ')');
       await page.waitForTimeout(200);
