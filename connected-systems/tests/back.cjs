@@ -27,7 +27,7 @@ if (SHIFT) { shiftClock(SHIFT); console.log('Running as if it were ' + new Date(
 
 const ROOT = path.resolve(__dirname, '..');
 const MAP = JSON.parse(fs.readFileSync(path.join(__dirname, 'sample-map.json'), 'utf8'));
-const SESSION = `window.ResourcesSession={current:()=>({email:'tester@example.org',name:'Test Person'}),
+const SESSION = `window.ResourcesSession={current:()=>({email:window.__TESTEMAIL||'tester@example.org',name:'Test Person'}),
   token:()=>'t',role:()=>'',requireAccess:()=>Promise.resolve(),signIn:()=>Promise.resolve(),onChange:()=>{},ready:Promise.resolve()};`;
 
 const live = {};
@@ -50,6 +50,7 @@ async function open(browser, hash, opts) {
   const relay = { calls: 0, t0: Date.now() };
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   if (SHIFT) await page.addInitScript(shiftClock, SHIFT);
+  if (opts.email) await page.addInitScript(e => { window.__TESTEMAIL = e; }, opts.email);
   const errs = [];
   page.on('pageerror', e => errs.push(e.message));
   await page.route('**/*', async r => {
@@ -64,8 +65,11 @@ async function open(browser, hash, opts) {
         let b = null; try { b = JSON.parse(r.request().postData() || ''); } catch (e) {}
         const one = r.request().method() === 'POST' && /\/connected-systems\/commit$/.test(u) && b && Array.isArray(b.files) && b.files.length === 1 && b.files[0].path === 'data/health-report.json';
         if (one) { (relay.saves = relay.saves || []).push(JSON.parse(b.files[0].content)); return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, commit: 'pretend' }) }); }
+        /* Mark as Sent (Dec 14, 2026): the one other save allowed */
+        if (r.request().method() === 'POST' && /\/connected-systems\/commit$/.test(u) && b && Array.isArray(b.files) && b.files.length === 1 && b.files[0].path === 'data/relay-sent.json') { (relay.sent = relay.sent || []).push(JSON.parse(b.files[0].content)); return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, commit: 'pretend' }) }); }
         relay.badSaves = (relay.badSaves || 0) + 1; return r.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ error: 'NOT_WRITABLE' }) });
       }
+      if (/data\/relay-sent\.json/.test(u)) { relay.sentReads = (relay.sentReads || 0) + 1; return opts.sent ? r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: Buffer.from(JSON.stringify(opts.sent)).toString('base64') }) }) : r.fulfill({ status: 404, contentType: 'application/json', body: '{}' }); }
       if (/data\/health-report\.json/.test(u)) { relay.hrReads = (relay.hrReads || 0) + 1; return opts.hr ? r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: Buffer.from(JSON.stringify(opts.hr)).toString('base64') }) }) : r.fulfill({ status: 404, contentType: 'application/json', body: '{}' }); }
       relay.calls++;
       /* opts.limit: answer the first N reads with GitHub's hourly limit (CN-117), resetting opts.resetMs from now */
@@ -448,6 +452,27 @@ function scoreMap() {
         /A made-up ask for later/.test(document.querySelector('#rl-next').textContent), /A made-up ask sent in request 1/.test(document.getElementById('v-relay').textContent)]);
       expect(JSON.stringify(r) === JSON.stringify([true, false, true, true]), 'the page shows ' + JSON.stringify(r));
       expect(!errs.length, 'page errors: ' + errs.join(' | ')); await page.close();
+    });
+    await check('Relay and AWS: Mark as Sent, for Jonna only, asks once, saves data/relay-sent.json and shows the request as with MBA IT (Dec 14, 2026)', async () => {
+      const map = busyMap(); map.docs.requests = { items: [{ id: 's1', area: 'relay', sys: 'alpha', t: 'A made-up ask', d: 'Made up.', on: '2026-12-01', sentIn: 3 }] };
+      const rr = [{ id: '3', request: 3, date: 'December 13, 2026', deployed: null, status: 'Ready to Send', file: 'IT-Relay-Request-3.docx' }];
+      const other = await open(browser, '#relay', { map, rr });
+      await other.page.waitForTimeout(600);
+      expect(!(await other.page.evaluate(() => [...document.querySelectorAll('#rl-now button')].some(b => /Mark as Sent/.test(b.textContent)))), 'someone other than Jonna sees Mark as Sent');
+      await other.page.close();
+      const { page, errs, relay } = await open(browser, '#relay', { map, rr, email: 'jcritchley@mismo.org' });
+      await page.waitForTimeout(600);
+      const btn = async () => page.evaluate(() => { const b = [...document.querySelectorAll('#rl-now button')].find(b => /Mark as Sent|Yes, I Sent/.test(b.textContent)); const was = b && b.textContent; if (b) b.click(); return was; });
+      expect(/Ready to Send/.test(await page.evaluate(() => document.querySelector('#rl-now').textContent)), 'a ready request is not tagged Ready to Send');
+      const b1 = await btn(); expect(b1 === 'Mark as Sent', 'no Mark as Sent button (' + b1 + '; buttons: ' + (await page.evaluate(() => [...document.querySelectorAll('#rl-now button')].map(b => b.textContent).join(' / '))) + '; who: ' + (await page.evaluate(() => window.__TESTEMAIL + ' ' + (window.ResourcesSession && window.ResourcesSession.current().email))) + '; errors: ' + errs.join(' | ') + ')');
+      await page.waitForTimeout(200);
+      expect(!relay.sent, 'one click saved without asking');
+      expect(/Yes, I Sent Request 3/.test(await btn()), 'it does not ask to confirm');
+      await page.waitForTimeout(500);
+      expect(relay.sent && relay.sent.length === 1 && relay.sent[0].request === 3 && /^\d{4}-\d{2}-\d{2}$/.test(relay.sent[0].on), 'saved ' + JSON.stringify(relay.sent));
+      const after = await page.evaluate(() => document.querySelector('#rl-now').textContent);
+      expect(/With MBA IT/.test(after) && /Sent to MBA IT/.test(after) && !/Mark as Sent/.test(after), 'after marking, the card shows ' + after.slice(0, 300));
+      expect(!relay.badSaves, 'a save was refused'); expect(!errs.length, 'page errors: ' + errs.join(' | ')); await page.close();
     });
     await check('Relay and AWS: its own page, with what is with MBA IT, what waits for the next request, on hold, every request sent and asks done (Dec 6, 2026)', async () => {
       const map = busyMap(); map.docs.requests = { items: [
