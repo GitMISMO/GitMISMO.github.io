@@ -464,7 +464,7 @@ function scoreMap() {
       await page.waitForTimeout(600);
       const btn = async () => page.evaluate(() => { const b = [...document.querySelectorAll('#rl-now button')].find(b => /Mark as Sent|Yes, I Sent/.test(b.textContent)); if (b) b.click(); return b && b.textContent; });
       expect(/Ready to Send/.test(await page.evaluate(() => document.querySelector('#rl-now').textContent)), 'a ready request is not tagged Ready to Send');
-      expect((await btn()) === 'Mark as Sent', 'no Mark as Sent button');
+      const b1 = await btn(); expect(b1 === 'Mark as Sent', 'no Mark as Sent button (' + b1 + '; buttons: ' + (await page.evaluate(() => [...document.querySelectorAll('#rl-now button')].map(b => b.textContent).join(' / '))) + '; who: ' + (await page.evaluate(() => window.__TESTEMAIL + ' ' + (window.ResourcesSession && window.ResourcesSession.current().email))) + '; errors: ' + errs.join(' | ') + ')');
       await page.waitForTimeout(200);
       expect(!relay.sent, 'one click saved without asking');
       expect(/Yes, I Sent Request 3/.test(await btn()), 'it does not ask to confirm');
