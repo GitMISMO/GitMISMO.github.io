@@ -7,7 +7,7 @@
 <html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-XS6/nXKj/DI9xmENHKCeECbmPDkgyLBzTTmdzbuYV4Y=' 'sha256-bDgOsrzyJJixyR+ZvQkhfGVkWGSli4bNE289nvTPDuM='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://higherlogicdownload.s3.amazonaws.com; connect-src 'self' https://default867e5d11bde4499fb45e61572f9f33.7c.environment.api.powerplatform.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-XS6/nXKj/DI9xmENHKCeECbmPDkgyLBzTTmdzbuYV4Y=' 'sha256-LwIMJPXwManxH//tM+UumA/HgMWBwyiOrGclN0h/xgw='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://higherlogicdownload.s3.amazonaws.com; connect-src 'self' https://default867e5d11bde4499fb45e61572f9f33.7c.environment.api.powerplatform.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="description" content="Cast your company's ballot in a MISMO election.">
@@ -322,6 +322,10 @@ input.t[aria-invalid="true"]{border-color:var(--f-bad);background:var(--f-bad-so
 .ef .opt input{margin:3px 0 0;width:16px;height:16px;accent-color:var(--navy-mid);flex:0 0 auto}
 .ef .opt b{display:block;font-size:14px}
 .ef .opt small{display:block;color:var(--ink-2);font-size:13px;margin-top:2px}
+.ef .opt small.st{font-size:14px;line-height:1.5;margin-top:6px;white-space:pre-line;overflow-wrap:anywhere}
+.ef .opt span{min-width:0}
+.ef .dgrp{margin:22px 0 8px;font-size:18px;line-height:1.3;color:var(--navy,#0d314c);overflow-wrap:anywhere}
+.ef .dgrp:first-child{margin-top:0}
 .ef .opt.on{border-color:var(--navy-mid);background:var(--accent-soft)}
 .ef .seatq{padding:14px 0;border-top:1px solid var(--rule)}
 .ef .seatq:first-of-type{border-top:0;padding-top:0}
@@ -502,10 +506,10 @@ var EF = (function(){
 
   function ballot(el, cfg){
     var sl=cfg.slate; var started=Date.now(); var GL=sl&&sl.type==="domain"?"Business Domain":"Area of Focus";
-    var hero='<div class="ef-hero"><small>MISMO Elections · '+e(sl?sl.year:"")+'</small><h2>'+e(sl?sl.name:"Ballot")+'</h2><p>'+(sl&&sl.type==="domain"?'One ballot per company, covering all eight Business Domains, cast by your MISMO Voting Representative (MVR)':'One ballot per company'+(sl&&sl.type==="aof"?' in each Area of Focus':''))+'. '+(sl&&sl.closesLabel?'Voting closes '+e(sl.closesLabel)+'.':sl&&sl.closes?'Voting closes '+e(fmt(sl.closes))+'.':'')+'</p></div>';
+    var hero='<div class="ef-hero"><small>MISMO Elections · '+e(sl?sl.year:"")+'</small><h2>'+e(sl?sl.name:"Ballot")+'</h2><p>'+(sl&&sl.type==="domain"?'One ballot per company, covering all eight Business Domains, cast by your MISMO Voting Representative (MVR)':'One ballot per company'+(sl&&sl.type==="aof"?' in each Area of Focus':''))+'. '+(sl&&sl.type==="domain"?'Each Business Domain elects two Co-Chairs and a Vice Chair. One Co-Chair seat is for someone from a lender, servicer or investor and the other is for someone from the rest of the industry (in Third Party Services, a mortgage insurance seat and a credit services seat). The Vice Chair can come from any kind of company. ':'')+(sl&&sl.closesLabel?'Voting closes '+e(sl.closesLabel)+'.':sl&&sl.closes?'Voting closes '+e(fmt(sl.closes))+'.':'')+'</p></div>';
     if(!sl || cfg.closed){ el.innerHTML='<div class="ef">'+hero+'<div class="closed"><b>This ballot isn\'t open right now.</b><br>Questions? Write to elections@mismo.org.</div></div>'; return; }
     var allIn=sl.type==="domain"; var multi=!allIn && sl.groups.length>1;
-    var ALL=allIn? {name:"All Business Domains", seats:[].concat.apply([],sl.groups.map(function(g){ return g.seats.map(function(s){ var o={}; for(var k in s) o[k]=s[k]; o.position=g.name+": "+s.position; return o; }); }))} : null;
+    var ALL=allIn? {name:"All Business Domains", seats:[].concat.apply([],sl.groups.map(function(g){ return g.seats.map(function(s){ var o={}; for(var k in s) o[k]=s[k]; o.grp=g.name; return o; }); }))} : null;
     el.innerHTML='<form class="ef" novalidate>'+hero+
       '<fieldset><legend>About you</legend><div class="fgrid">'+fld("first","First Name","text",true,"given-name")+fld("last","Last Name","text",true,"family-name")+fld("email","Work Email","email",true,"email")+fld("company","Company","text",true,"organization")+fld("title","Job Title","text",false,"organization-title")+'</div></fieldset>'+
       (multi?'<fieldset><legend>Which '+GL+' are you voting in?</legend><div class="field"><select name="group" id="ef-g" required><option value="">Choose one</option>'+sl.groups.map(function(g){ return '<option>'+e(g.name)+'</option>'; }).join("")+'</select></div><div class="efn" style="margin-top:6px">Taking part in more than one? Send one ballot for each.</div></fieldset>':'')+
@@ -516,9 +520,9 @@ var EF = (function(){
     var f=el.querySelector("form");
     function draw(g){ var box=f.querySelector("#ef-seats"); if(!g){ box.innerHTML='<div class="efn">Choose the '+GL+' first.</div>'; return; }
       var seats=g.seats.filter(function(s){ return s.nominees.length; }); if(!seats.length){ box.innerHTML='<div class="efn">There are no confirmed nominees on this ballot yet.</div>'; return; }
-      box.innerHTML=seats.map(function(s){ var many=s.count>1;
-        return '<div class="seatq" data-seat="'+e(s.id)+'" data-count="'+s.count+'"><h4>'+e(s.position)+'<small>'+(many?'vote for up to '+s.count:'vote for one')+'</small><button type="button" data-clear="'+e(s.id)+'" style="margin-left:auto;background:none;border:0;padding:0 2px;font:inherit;font-size:13px;color:#1a74b8;text-decoration:underline;cursor:pointer">Clear</button></h4><div class="opts">'+
-          s.nominees.map(function(n){ return '<label class="opt"><input type="'+(many?"checkbox":"radio")+'" name="s_'+e(s.id)+'" value="'+e(n.id)+'"><span><b>'+e(n.name)+'</b><small>'+e([n.title,n.company].filter(Boolean).join(", "))+'</small>'+(n.statement?'<small style="margin-top:6px">'+e(n.statement)+'</small>':'')+'</span></label>'; }).join("")+
+      var lastG=null; box.innerHTML=seats.map(function(s){ var many=s.count>1; var gh=""; if(s.grp && s.grp!==lastG){ gh='<h3 class="dgrp">'+e(s.grp)+'</h3>'; } lastG=s.grp||lastG;
+        return gh+'<div class="seatq" data-seat="'+e(s.id)+'" data-grp="'+e(s.grp||"")+'" data-count="'+s.count+'"><h4>'+e(s.position)+'<small>'+(many?'vote for up to '+s.count:'vote for one')+'</small><button type="button" data-clear="'+e(s.id)+'" style="margin-left:auto;background:none;border:0;padding:0 2px;font:inherit;font-size:13px;color:#1a74b8;text-decoration:underline;cursor:pointer">Clear</button></h4><div class="opts">'+
+          s.nominees.map(function(n){ return '<label class="opt"><input type="'+(many?"checkbox":"radio")+'" name="s_'+e(s.id)+'" value="'+e(n.id)+'"><span><b>'+e(n.name)+'</b><small>'+e([n.title,n.company].filter(Boolean).join(", "))+'</small>'+(n.statement?'<small class="st">'+e(n.statement)+'</small>':'')+'</span></label>'; }).join("")+
           '</div></div>'; }).join(""); }
     if(allIn) draw(ALL); else if(!multi) draw(sl.groups[0]);
     else { var gs=f.querySelector("#ef-g"); gs.onchange=function(){ draw(sl.groups.filter(function(g){ return g.name===gs.value; })[0]); };
@@ -540,7 +544,7 @@ var EF = (function(){
       var b=f.querySelector("#ef-go"); b.disabled=true; b.textContent="Sending…";
       /* the receipt: what they chose, read from the ballot itself */
       var mine=[].map.call(f.querySelectorAll(".seatq[data-seat]"),function(q){ var hd=q.querySelector("h4"); var who=[].map.call(q.querySelectorAll("input:checked"),function(i){ var o=i.closest(".opt"); var nm=o&&o.querySelector("b"); return (nm?nm.textContent:(o?o.textContent:i.value)).trim(); });
-        return {pos:(hd&&hd.firstChild?hd.firstChild.textContent:"").trim(), who:who}; }).filter(function(x){ return x.who.length; });
+        return {pos:((q.dataset.grp?q.dataset.grp+": ":"")+(hd&&hd.firstChild?hd.firstChild.textContent:"")).trim(), who:who}; }).filter(function(x){ return x.who.length; });
       var rno=String(rec.id).toUpperCase().replace(/^(.{4})(.{4})/,"$1-$2-");
       var receipt='<div class="rcpt"><div class="rn">Receipt number <b>'+e(rno)+'</b></div><ul>'+mine.map(function(x){ return '<li><span>'+e(x.pos)+'</span>'+e(x.who.join(", "))+'</li>'; }).join("")+'</ul><div class="rh">Keep this number. If you have a question about your ballot, send it to elections@mismo.org.</div><button class="btn" type="button" id="ef-print">Print This Receipt</button></div>';
       Promise.resolve(cfg.submit(rec)).then(function(){
