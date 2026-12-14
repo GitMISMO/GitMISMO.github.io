@@ -1,10 +1,10 @@
 /* MISMO shared site header for pages outside Higher Logic (forms and tools on resources.mismo.org).
    One file, so every form matches www.mismo.org. Owned by the website's Claude. Do not copy it into a page:
    load it with  <script src="https://resources.mismo.org/site-chrome/mm-header.js"></script>  placed right after <body>.
-   It hides any old header.mm-header on the page (left in place so the page's own scripts keep working). No Log in button, by Jonna's decision. Version 2026-11-22. */
+   It hides any old header.mm-header on the page (left in place so the page's own scripts keep working). No Log in button, by Jonna's decision. Version 2026-12-14. */
 (function () {
   if (window.__mmSiteHeader) return;
-  window.__mmSiteHeader = '2026-11-22';
+  window.__mmSiteHeader = '2026-12-14';
   var SITE = 'https://www.mismo.org';
   var LOGO = 'https://higherlogicdownload.s3.amazonaws.com/MISMO/LogoImages/6e07790a-6fc9-43dc-b9d6-9178e00c3342_mismo-reverse-nav-logo.png';
   var NAV = [
@@ -71,7 +71,7 @@
     '@media (max-width:1340px){' + P + ' .mmsh-top{font-size:clamp(12.4px,1.17vw,15px)}}',
     '@media (min-width:1342px){' + P + ' .mmsh-nav{margin-left:calc(.23 * (100vw - 1341px) + 38px)}}',
     '@media (min-width:1400px){' + P + ' .mmsh-top{padding:8px 16px}}',
-    '@media (min-width:1500px){' + P + ' .mmsh-bar{padding-left:0}' + P + ' .mmsh-logo img{width:199px}' + P + ' .mmsh-nav{margin-left:calc(.49 * (100vw - 1341px) + 38px)}}',
+    '@media (min-width:1500px){' + P + ' .mmsh-logo img{width:196px}' + P + ' .mmsh-nav{margin-left:calc(.49 * (100vw - 1341px))}}',
     '@media (max-width:1299px){' + P + ' .mmsh-bar{padding:0 25px}' + P + ' .mmsh-sform{right:25px}' + P + ' .mmsh-logo img{width:190px}}',
     '@media (max-width:1299px){' + P + ' .mmsh-top{padding:8px 5px}}',
     '@media (max-width:1149px){' + P + ' .mmsh-nav{margin-left:6px}}',
