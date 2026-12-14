@@ -1344,7 +1344,7 @@ __DEFS__
       meta(b, [stl(lv, x.status || ''), sysName(x.sys)]); sec('What It Means', x.detail); acts(b, sysActs(x.sys)); });
   }
   function rrName(x){ return x.label || (x.request != null && /^\d+$/.test(String(x.request)) ? 'Request ' + x.request : String(x.request || x.id || 'Request')); }
-  function rrWord(x){ var s = String(x.status || ''); return x.notSent ? 'Not Sent' : /replaced/i.test(s) ? 'Replaced' : x.deployed && x.deployed !== 'None' ? 'Deployed' : /with mba it|sent to mba it/i.test(s) ? 'With MBA IT' : 'Waiting'; }
+  function rrWord(x){ var s = String(x.status || ''); return x.notSent ? 'Not Sent' : /replaced/i.test(s) ? 'Replaced' : x.deployed && x.deployed !== 'None' ? 'Deployed' : /with mba it|sent to mba it/i.test(s) ? 'With MBA IT' : /ready to send/i.test(s) ? 'Ready to Send' : 'Waiting'; }
   function openRelay(x){
     openRail('Relay Request · ' + (x.date || ''), rrName(x) + (x.title ? ': ' + x.title : ''), function(b, sec){
       meta(b, [el('span', 'cs2-tag', rrWord(x)), x.requestedBy ? 'Requested by ' + x.requestedBy : '']);
@@ -1629,7 +1629,10 @@ __DEFS__
         var li = el('div', 'wd-list'); inIt.forEach(function(it){ li.appendChild(row(it, rrName(x))); }); dt.appendChild(li); c1.appendChild(dt); }
       if (x.file) { var dw = el('div', 'rl-dl'), db = el('button', 'cs2-btn pri', 'Download ' + rrName(x) + '’s Word Document'); db.type = 'button';
         db.addEventListener('click', function(){ rrDownload(x, db); }); var vb = el('button', 'cs2-btn', 'View It'); vb.type = 'button'; vb.addEventListener('click', function(){ rrView(x); });
-        dw.appendChild(vb); dw.appendChild(db); dw.appendChild(el('small', null, x.date && !/ready to send/i.test(String(x.status || '')) ? 'Sent to MBA IT (Marlon).' : 'Send it to MBA IT (Marlon).')); c1.appendChild(dw); } });
+        dw.appendChild(vb); dw.appendChild(db);
+        var ready = /ready to send/i.test(String(x.status || ''));
+        if (ready && rrCanMark()) { var mb = el('button', 'cs2-btn', 'Mark as Sent'); mb.type = 'button'; mb.addEventListener('click', function(){ rrMarkSent(x, mb); }); dw.appendChild(mb); }
+        dw.appendChild(el('small', null, ready ? 'Send it to MBA IT (Marlon), then mark it as sent.' : x.sentMark ? 'Marked as sent. It shows everywhere within half an hour.' : 'Sent to MBA IT (Marlon).')); c1.appendChild(dw); } });
     two.appendChild(c1);
     var c2 = el('section', 'cs2-card'); c2.id = 'rl-next'; var h2 = el('div', 'cs2-ch'); h2.appendChild(el('h2', null, open.length && nextRR() ? 'Going in Request ' + nextRR() : 'Waiting for the Next Request')); h2.appendChild(el('em', null, String(open.length))); c2.appendChild(h2);
     if (!open.length) c2.appendChild(el('p', 'cs2-calm', 'Nothing new is waiting to go to MBA IT.'));
@@ -1667,7 +1670,25 @@ __DEFS__
   var RRL = null, RRC = null, hKind = 'all', hSys = '', hQ = '', hShow = 60;
   /* the relay requests' list: one read, shared with Team HQ's drawing (it asks for the same file), kept 15 minutes */
   var RR_HIST = 'data/relay-requests/history.json';
-  function rrList(){ return window.__S.readBytes(RR_HIST).then(function(b){ var j = JSON.parse(new TextDecoder('utf-8').decode(b)); return Array.isArray(j.requests) ? j.requests : []; }); }
+  /* Mark as Sent (Jonna, Dec 14, 2026: "need the ability to mark the relay sent"): the page saves data/relay-sent.json in
+     connected-systems-data; the Schedule Keeper's Relay Sent step (mismo-connections tools/relay-sent.mjs) then records it
+     everywhere (LIVE.json pending.sent, the request history, its Change Notice and Needs You issue). Until that runs, the
+     page shows the request as sent from its own mark. */
+  var RSENT = null;
+  function rrMark(L){ if (RSENT && RSENT.request) L.forEach(function(x){ if (+x.request === +RSENT.request && rrOpen(x) && /ready to send/i.test(String(x.status || ''))) { x.status = 'Sent to MBA IT ' + longDate(RSENT.on); x.sentMark = true; } }); return L; }
+  function rrList(){ return Promise.all([window.__S.readBytes(RR_HIST), read('data/relay-sent.json').catch(function(){ return null; })]).then(function(v){ var j = JSON.parse(new TextDecoder('utf-8').decode(v[0])); RSENT = v[1] && typeof v[1] === 'object' ? v[1] : null; return rrMark(Array.isArray(j.requests) ? j.requests : []); }); }
+  function rrCanMark(){ var rs = window.ResourcesSession, me = rs && rs.current() && String(rs.current().email || '').toLowerCase(); return !!me && EDITORS.indexOf(me) >= 0 && /^jcritchley@/.test(me); }
+  function rrMarkSent(x, btn){
+    if (!btn.dataset.sure) { btn.dataset.sure = '1'; btn.textContent = 'Yes, I Sent ' + rrName(x) + ' to MBA IT'; setTimeout(function(){ if (btn.isConnected && !btn.disabled) { delete btn.dataset.sure; btn.textContent = 'Mark as Sent'; } }, 6000); return; }
+    btn.disabled = true; btn.textContent = 'Saving…';
+    var rs = window.ResourcesSession, tk = rs && rs.token(), me = rs && rs.current() || {};
+    var on = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Denver' });
+    var rec = { request: +x.request, on: on, at: new Date().toISOString(), by: me.name || me.email || '' };
+    fetch(RELAY + '/' + KEY + '/commit', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk },
+      body: JSON.stringify({ files: [{ path: 'data/relay-sent.json', content: JSON.stringify(rec, null, 2) + '\n' }], message: 'Connected Systems: ' + rrName(x) + ' sent to MBA IT (' + on + ')' }) })
+      .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); RSENT = rec; rrMark(RRL || []); paintRelay(); },
+        function(e){ throw e; }).catch(function(e){ if (window.console) console.warn(e); btn.disabled = false; delete btn.dataset.sure; btn.textContent = 'It Didn’t Save. Try Again'; });
+  }
   function dayT(iso){ if (!iso) return NaN; var p = String(iso).split('-'); return p.length === 3 ? new Date(+p[0], +p[1] - 1, +p[2], 23, 59, 59).getTime() : Date.parse(iso); }  /* a day with no time leads its day */
   function plainWhat(t){ return String(t || '').replace(/^approved by jonna[^(:.]*(\((?:[^()]|\([^)]*\))*\))?\s*[:.]?\s*/i, ''); }
   function histAll(){
