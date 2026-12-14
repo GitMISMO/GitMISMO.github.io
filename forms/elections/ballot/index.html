@@ -7,7 +7,7 @@
 <html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PjbHirdERpvZTC0D7OPKu0SxNBNsDQt9rWFNUpM6OOA=' 'sha256-XS6/nXKj/DI9xmENHKCeECbmPDkgyLBzTTmdzbuYV4Y='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://higherlogicdownload.s3.amazonaws.com; connect-src 'self' https://default867e5d11bde4499fb45e61572f9f33.7c.environment.api.powerplatform.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-XS6/nXKj/DI9xmENHKCeECbmPDkgyLBzTTmdzbuYV4Y=' 'sha256-aQvCyshdRZhSPjq6GfM1WFGZkClmlMPK8cqSLaHFYsI='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://higherlogicdownload.s3.amazonaws.com; connect-src 'self' https://default867e5d11bde4499fb45e61572f9f33.7c.environment.api.powerplatform.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="description" content="Cast your company's ballot in a MISMO election.">
@@ -327,6 +327,8 @@ input.t[aria-invalid="true"]{border-color:var(--f-bad);background:var(--f-bad-so
 .ef .dgrp{margin:36px 0 6px;padding:11px 16px;font-size:18px;line-height:1.3;color:#fff;background:#0d314c;border-left:6px solid #74bfeb;border-radius:6px;overflow-wrap:anywhere}
 .ef .dgrp:first-child{margin-top:4px}
 .ef .dgrp + .seatq{border-top:0;padding-top:10px}
+.ef .seatq-none .nonom{margin:0;font-size:14px;line-height:1.5;color:#456179;background:#f6fafd;border:1px dashed #adc4d6;border-radius:6px;padding:10px 14px}
+.ef .seatq-none .nonom a{color:#1a74b8}
 .ef .opt.on{border-color:var(--navy-mid);background:var(--accent-soft)}
 .ef .seatq{padding:14px 0;border-top:1px solid var(--rule)}
 .ef .seatq:first-of-type{border-top:0;padding-top:0}
@@ -522,8 +524,9 @@ var EF = (function(){
       '<button class="btn pri" type="submit" id="ef-go">Cast My Ballot</button><div class="err" id="ef-err" role="alert"></div></form>';
     var f=el.querySelector("form");
     function draw(g){ var box=f.querySelector("#ef-seats"); if(!g){ box.innerHTML='<div class="efn">Choose the '+GL+' first.</div>'; return; }
-      var seats=g.seats.filter(function(s){ return s.nominees.length; }); if(!seats.length){ box.innerHTML='<div class="efn">There are no confirmed nominees on this ballot yet.</div>'; return; }
+      if(!g.seats.some(function(s){ return s.nominees.length; })){ box.innerHTML='<div class="efn">There are no confirmed nominees on this ballot yet.</div>'; return; } var seats=g.seats;
       var lastG=null; box.innerHTML=seats.map(function(s){ var many=s.count>1; var gh=""; if(s.grp && s.grp!==lastG){ gh='<h3 class="dgrp">'+e(s.grp)+'</h3>'; } lastG=s.grp||lastG;
+        if(!s.nominees.length) return gh+'<div class="seatq seatq-none"><h4>'+e(s.position)+'</h4><p class="nonom">No nominations were received for this seat. If you or someone at your organization is interested in serving, email <a href="mailto:elections@mismo.org">elections@mismo.org</a>.</p></div>';
         return gh+'<div class="seatq" data-seat="'+e(s.id)+'" data-grp="'+e(s.grp||"")+'" data-count="'+s.count+'"><h4>'+e(s.position)+'<small>'+(many?'vote for up to '+s.count:'vote for one')+'</small><button type="button" data-clear="'+e(s.id)+'" style="margin-left:auto;background:none;border:0;padding:0 2px;font:inherit;font-size:13px;color:#1a74b8;text-decoration:underline;cursor:pointer">Clear</button></h4><div class="opts">'+
           s.nominees.map(function(n){ return '<label class="opt"><input type="'+(many?"checkbox":"radio")+'" name="s_'+e(s.id)+'" value="'+e(n.id)+'"><span><b>'+e(n.name)+'</b><small>'+e([n.title,n.company].filter(Boolean).join(", "))+'</small>'+(n.statement?'<small class="st">'+e(n.statement)+'</small>':'')+'</span></label>'; }).join("")+
           '</div></div>'; }).join(""); }
