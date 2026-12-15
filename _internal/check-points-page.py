@@ -45,8 +45,10 @@ with sync_playwright() as p:
         pg.click(f'.seg [data-s="{sc}"]'); pg.wait_for_timeout(150)
         ck(len(pg.query_selector_all('#sel .row')) > 0 and pg.inner_text('#banner').strip() != '', f'{sc}: a banner, the meters and what to submit')
     pg.click('.seg [data-s="cmsp-ren"]'); pg.wait_for_timeout(150)
-    with ctx.expect_page() as np: pg.click('#go')
-    ck('/forms/cmsp/?kind=renew#pts=' in np.value.url, 'Start My Application opens the CMSP form, as a renewal, carrying the picked activities', np.value.url[:80])
+    pg.click('#go'); pg.wait_for_timeout(800)   # CN-593: Continue to My Application opens step 3 on this page
+    ck(pg.is_visible('#v4') and '/forms/cmsp/?embed=points&kind=renew#pts=' in pg.get_attribute('#appframe', 'src'), 'Continue to My Application shows the CMSP form on this page, as a renewal, carrying the picked activities', pg.get_attribute('#appframe', 'src')[:80])
+    pg.evaluate("document.getElementById('appframe').contentWindow.document.querySelector('[data-emb-back]').click()"); pg.wait_for_timeout(300)
+    ck(pg.is_visible('#v3'), '...and Back to My Points returns')
     pg.click('#askold'); pg.wait_for_timeout(200)
     ck(pg.is_visible('#v1') and pg.evaluate("document.getElementById('oldbox').open") and pg.evaluate('location.hash') == '', 'Ask Again with an Old Email goes back to step 1 with the old-email box open, and drops the link from the address bar')
     pg.set_viewport_size({'width': 390, 'height': 844}); pg.goto('http://127.0.0.1:8797/forms/points/index.html#' + LINK); pg.wait_for_timeout(400)

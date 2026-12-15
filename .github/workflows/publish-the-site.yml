@@ -133,6 +133,9 @@ jobs:
       - name: Form passes (CN-173)
         if: steps.what.outputs.skip != 'yes' && steps.what.outputs.fast != 'yes'
         run: python3 _internal/check-form-passes.py
+      - name: Points page application (CN-593)
+        if: steps.what.outputs.skip != 'yes' && steps.what.outputs.fast != 'yes'
+        run: python3 _internal/check-points-application.py
       - name: Remember this version passed
         if: steps.what.outputs.skip != 'yes'
         run: git push -f origin "${{ steps.what.outputs.sha }}:refs/tags/site-checks-passed"

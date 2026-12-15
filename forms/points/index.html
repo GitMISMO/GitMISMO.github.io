@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com 'sha256-3h/tJPCkMTKhu511h0i+wG0t1ImJ+fo9tdQySpY0rBs=' 'sha256-8lEkm+5OjIJpazerZU+zniWoWrW4GY5+WfloKLhFscE='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://higherlogicdownload.s3.amazonaws.com; connect-src 'self' https://default867e5d11bde4499fb45e61572f9f33.7c.environment.api.powerplatform.com https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com 'sha256-3h/tJPCkMTKhu511h0i+wG0t1ImJ+fo9tdQySpY0rBs=' 'sha256-O9Dlgp9IhFz7qjqcFqyGsLPJtc8GcXAj1Un8fDr1+C4='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://higherlogicdownload.s3.amazonaws.com; connect-src 'self' https://default867e5d11bde4499fb45e61572f9f33.7c.environment.api.powerplatform.com https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CMSP &amp; AMSP Points Calculator | MISMO</title>
 <style>
@@ -344,8 +344,8 @@ html body div[style*="min-height: clamp(380px,37vw,520px)"]:not(#mm-hero-x) h1 s
 <main class="wrap">
   <ol class="steps" aria-label="Steps">
     <li class="step" id="st1"><span class="n">1</span><span class="tx"><b>Your Email</b><span id="st1t">Where we send your points</span></span></li>
-    <li class="step" id="st2"><span class="n">2</span><span class="tx"><b>Your Inbox</b><span id="st2t">A personal link</span></span></li>
-    <li class="step" id="st3"><span class="n">3</span><span class="tx"><b>Your Points</b><span>From MISMO’s records</span></span></li>
+    <li class="step" id="st2"><span class="n">2</span><span class="tx"><b>Your Points</b><span id="st2t">From MISMO’s records</span></span></li>
+    <li class="step" id="st3"><span class="n">3</span><span class="tx"><b>Your Application</b><span id="st3t">Check and send</span></span></li>
   </ol>
 
   <section id="v1">
@@ -388,6 +388,7 @@ html body div[style*="min-height: clamp(380px,37vw,520px)"]:not(#mm-hero-x) h1 s
     <section class="card" aria-live="polite">
       <div id="banner"></div>
       <div id="meters"></div>
+      <div id="shortbox" class="hidden"></div>
       <h2 style="margin-top:24px" id="subhead">What You’ll Submit</h2>
       <div class="rows" id="sel"></div>
       <details class="more hidden" id="restbox"><summary id="restsum"></summary><div class="rows" id="rest"></div></details>
@@ -413,7 +414,8 @@ html body div[style*="min-height: clamp(380px,37vw,520px)"]:not(#mm-hero-x) h1 s
       </form>
     </section>
 
-    <div class="btns"><button class="btn pri" type="button" id="go"></button><button class="btn sec" type="button" id="restart">Check Another Email</button></div>
+    <p class="sub hidden" id="enough" role="status" style="margin:0 0 10px"><b>You have enough points to apply.</b></p>
+    <div class="btns"><button class="btn pri" type="button" id="go">Continue to My Application</button><button class="btn sec" type="button" id="restart">Check Another Email</button></div>
 
     <details class="how" id="how"><summary>How Points Are Worked Out</summary>
       <ul>
@@ -429,6 +431,12 @@ html body div[style*="min-height: clamp(380px,37vw,520px)"]:not(#mm-hero-x) h1 s
       </ul>
     </details>
   </section>
+
+  <section id="v4" class="hidden">
+    <h2 class="mm-h2">Your Application</h2>
+    <p class="sub" id="appsub">Your points are carried in. Check what we filled in, then send.</p>
+    <div class="card" id="appcard"></div>
+  </section>
 </main>
 <div class="toast hidden" id="toast" role="status"></div>
 <script type="application/json" id="data">__DATA__</script>
@@ -443,7 +451,7 @@ html body div[style*="min-height: clamp(380px,37vw,520px)"]:not(#mm-hero-x) h1 s
   var B = null;
   /* The path (Perry, 9 Nov 2026): ?for=cmsp-new|cmsp-ren|amsp-ren from the CMSP or AMSP page, or chosen at step 1;
      remembered in this browser, so the emailed link opens on the same path. */
-  var PATHS = ['cmsp-new', 'cmsp-ren', 'amsp-ren'], PATH_KEY = 'mismo.points.path';
+  var PATHS = ['cmsp-new', 'cmsp-ren', 'amsp-ren'], PATH_KEY = 'mismo.points.path', EMAIL_KEY = 'mismo.points.email';
   var PATH = (function(){ var q = new URLSearchParams(location.search).get('for'); if (PATHS.indexOf(q) >= 0) return q;
     try { var t = localStorage.getItem(PATH_KEY); if (PATHS.indexOf(t) >= 0) return t; } catch (e) {} return 'cmsp-new'; })();
   try { var mh = /[#&]d=([A-Za-z0-9_-]+)/.exec(location.hash); if (mh) { var b64 = mh[1].replace(/-/g, '+').replace(/_/g, '/'); while (b64.length % 4) b64 += '=';
@@ -490,10 +498,13 @@ html body div[style*="min-height: clamp(380px,37vw,520px)"]:not(#mm-hero-x) h1 s
     return Array.from(new Uint8Array(b)).map(function(x){ return x.toString(16).padStart(2, '0'); }).join('').slice(0, 20); }
   function mask(e){ var p = e.split('@'); return (p[0] ? p[0][0] : '') + '•••@' + (p[1] || ''); }
   var toastT; function toast(t){ var el = $('toast'); el.textContent = t; el.classList.remove('hidden'); clearTimeout(toastT); toastT = setTimeout(function(){ el.classList.add('hidden'); }, 4200); }
-  function setStep(n){ ['st1','st2','st3'].forEach(function(id, i){ var el = $(id); el.className = 'step' + (i + 1 < n ? ' done' : i + 1 === n ? ' cur' : '');
-      el.querySelector('.n').innerHTML = i + 1 < n ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>' : String(i + 1);
-      if (i + 1 === n) el.setAttribute('aria-current', 'step'); else el.removeAttribute('aria-current'); });
-    $('v1').classList.toggle('hidden', n !== 1); $('v2').classList.toggle('hidden', n !== 2); $('v3').classList.toggle('hidden', n !== 3);
+  /* Four views, three steps: Your Email (asking, then the inbox), Your Points, Your Application. */
+  function setStep(n, all){
+    var cur = { 1: 1, 2: 1, 3: 2, 4: 3 }[n];
+    ['st1','st2','st3'].forEach(function(id, i){ var el = $(id), dn = all || i + 1 < cur; el.className = 'step' + (dn ? ' done' : i + 1 === cur ? ' cur' : '');
+      el.querySelector('.n').innerHTML = dn ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>' : String(i + 1);
+      if (i + 1 === cur) el.setAttribute('aria-current', 'step'); else el.removeAttribute('aria-current'); });
+    ['v1','v2','v3','v4'].forEach(function(id, i){ $(id).classList.toggle('hidden', n !== i + 1); });
     var w = document.querySelector('main.wrap'); window.scrollTo(0, n > 1 && w ? w.getBoundingClientRect().top + window.scrollY - 8 : 0); }
   /* every activity a record holds, for one scenario */
   function itemsOf(rec, scen, pending, srcNote){
@@ -585,14 +596,28 @@ html body div[style*="min-height: clamp(380px,37vw,520px)"]:not(#mm-hero-x) h1 s
     $('restbox').classList.toggle('hidden', !rest.length);
     $('restsum').textContent = 'Also on record, not needed: ' + rest.length + (rest.length === 1 ? ' activity' : ' activities');
     $('rest').innerHTML = rest.map(rowHtml).join('');
-    $('go').textContent = 'Start My ' + R.name + ' ' + R.verb + (n && mode !== 'short' ? (n === 1 ? ' with This Activity' : ' with These ' + n) : '');
+    /* enough (or enough once confirmed): carry on to the application on this page; short: what is missing and the quickest ways to earn it */
+    var enough = mode !== 'short';
+    $('go').classList.toggle('hidden', !enough); $('enough').classList.toggle('hidden', !enough);
+    $('enough').innerHTML = mode === 'ok' ? '<b>You have enough points to apply.</b>' : '<b>You have enough points to apply</b> once MISMO confirms the activities marked above. They go with your application.';
+    var sb = $('shortbox');
+    if (enough) { sb.className = 'hidden'; sb.innerHTML = ''; }
+    else { var nT = Math.max(0, R.rT - s.t), nP = Math.max(0, R.rP - s.p);
+      sb.className = 'short-help';
+      sb.innerHTML = '<h2 style="margin-top:24px">How to Earn More</h2><p class="sub" style="margin:0 0 8px">You need ' + (R.partOnly ? nP + ' more participation points' : nT + ' more points' + (nP ? ', at least ' + nP + ' of them participation' : '')) + '. The quickest ways:</p><ul class="sub" style="margin:0 0 10px 18px;padding:0">' +
+        '<li>Attend a MISMO webinar: 2 points each' + (R.partOnly ? ', as participation.' : ', as education.') + '</li>' +
+        '<li>Register for a MISMO Summit: 4 participation points.</li>' +
+        '<li>Attend a third or more of a workgroup’s meetings: 3 participation points for each year.</li>' +
+        (R.name === 'CMSP' ? '<li>Complete the MISMO Boot Camp: 50 education points, once.</li>' : '') +
+        '</ul><p class="sub" style="margin:0 0 10px">See <a href="https://www.mismo.org/standards-resources/certification/individual-certifications/cmsp#points" target="_blank" rel="noopener">Earning Points on the CMSP page</a> for every activity that counts. Once you’ve earned them, check again with the same email.</p>' +
+        '<div class="btns"><button class="btn sec" type="button" id="again">Check Again with the Same Email</button></div>'; }
   }
   $('mcat').innerHTML = '<option value="">Choose an activity</option>' + MANUAL.map(function(m, i){ return '<option value="' + i + '">' + esc(m[0]) + ' (' + m[1] + ')</option>'; }).join('');
   $('f1').addEventListener('submit', async function(ev){ ev.preventDefault(); var e = $('email').value.trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) { $('e1').textContent = 'Enter an email address, like name@company.com.'; $('email').focus(); return; }
     var old = $('oldin').value.split(/[,;\s]+/).map(function(x){ return x.trim().toLowerCase(); }).filter(function(x){ return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x) && x !== e; }).slice(0, 5);
     if (!FLOW_ENDPOINT) { $('e1').textContent = 'The calculator isn’t open yet. Email certifications@mismo.org and we’ll work out your points with you.'; return; }
-    try { localStorage.setItem(PATH_KEY, PATH); } catch (er) {}
+    try { localStorage.setItem(PATH_KEY, PATH); localStorage.setItem(EMAIL_KEY, e); } catch (er) {}
     $('e1').textContent = ''; $('send1').disabled = true; $('send1').textContent = 'Sending…';
     /* The one-time form pass (CN-173, Jonna, Dec 4, 2026; assets/form-pass.js): a fresh one for each send, as relayPass. */
     var FP = window.MismoFormPass || { get: function(){ return Promise.resolve(null); }, reset: function(){} };
@@ -642,21 +667,36 @@ html body div[style*="min-height: clamp(380px,37vw,520px)"]:not(#mm-hero-x) h1 s
     });
     var o = { v: 1, kind: S.scen === 'cmsp-new' ? 'Initial certification' : 'Renewal', rows: rows };
     var b64 = btoa(String.fromCharCode.apply(null, new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-    return (amsp ? '/forms/amsp/' : '/forms/cmsp/') + '?kind=' + (S.scen === 'cmsp-new' ? 'new' : 'renew') + '#pts=' + b64;
+    var tail = (B && B.f ? '&fn=' + encodeURIComponent(B.f.charAt(0).toUpperCase() + String(B.f).slice(1)) : '') + (S.email ? '&em=' + encodeURIComponent(S.email) : '');
+    return (amsp ? '/forms/amsp/' : '/forms/cmsp/') + '?embed=points&kind=' + (S.scen === 'cmsp-new' ? 'new' : 'renew') + '#pts=' + b64 + tail;
   }
-  $('go').addEventListener('click', function(){ window.open(handoff(), '_blank', 'noopener'); });
+  /* Continue to My Application: the same application as /forms/cmsp/ or /forms/amsp/, shown here as step 3 with the points
+     carried in (CN-593, Perry, Dec 15, 2026). Same page, same send; the form talks back only to say its height, Back, and Sent. */
+  var FR = null;
+  function openApplication(){
+    var card = $('appcard'); card.innerHTML = '';
+    FR = document.createElement('iframe'); FR.title = 'Your application'; FR.id = 'appframe'; FR.style.cssText = 'width:100%;border:0;display:block;min-height:520px';
+    FR.src = handoff(); card.appendChild(FR); setStep(4); }
+  $('go').addEventListener('click', openApplication);
+  window.addEventListener('message', function(ev){ var d = ev.data;
+    if (!FR || ev.origin !== location.origin || ev.source !== FR.contentWindow || !d || d.mismoEmbed !== 1) return;
+    if (d.type === 'height' && +d.h > 0) FR.style.height = Math.min(+d.h, 20000) + 'px';
+    else if (d.type === 'back') setStep(3);
+    else if (d.type === 'sent') { $('st3t').textContent = 'Sent'; $('appsub').textContent = 'Thank you. Your application is with MISMO.'; setStep(4, true); } });
+  document.addEventListener('click', function(ev){ if (ev.target && ev.target.id === 'again') { history.replaceState(null, '', location.pathname); $('email').value = S.email || ''; setStep(1); $('email').focus(); } });
   function paintPath(){ document.querySelectorAll('#pathseg [data-path]').forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.path === PATH ? 'true' : 'false'); }); }
   document.querySelectorAll('#pathseg [data-path]').forEach(function(b){ b.addEventListener('click', function(){ PATH = b.dataset.path; paintPath(); }); });
   paintPath();
   $('restart').addEventListener('click', function(){ history.replaceState(null, '', location.pathname); $('email').value = ''; $('oldin').value = ''; $('st1t').textContent = 'Where we send your points'; setStep(1); $('email').focus(); });
   if (B) {   /* opened from the emailed link */
     S.rec = REC; S.manual = loadAdded(); S.scen = PATH;
+    try { var se = localStorage.getItem(EMAIL_KEY); if (se && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(se)) S.email = se; } catch (er) {}   /* only if it was entered on this page in this browser */
     var first = B.f ? B.f.charAt(0).toUpperCase() + B.f.slice(1) : '';
     $('hello').textContent = first ? 'Your Points, ' + first : 'Your Points';
     var n = (B.a || []).length + (B.w || []).length + (B.l || []).length;
     $('hsub').textContent = n ? 'From MISMO’s records of Summits, webinars, Boot Camps, workgroup meetings and leadership roles, up to ' + longDate(AS_OF) + '.' :
       'We didn’t find MISMO event records under this email. If you’ve used another email, ask again with it, or add your activities yourself below.';
-    $('st1t').textContent = 'Done'; $('st2t').textContent = 'Opened'; setStep(3); render();
+    $('st1t').textContent = 'Done'; setStep(3); render();
   } else setStep(1);
 })();
 </script>

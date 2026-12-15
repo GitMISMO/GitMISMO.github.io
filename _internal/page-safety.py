@@ -45,7 +45,7 @@ PAGES = {
     'forms/frame/index.html': PASS_FORM,
     'forms/frame-regulators/index.html': PASS_FORM,
     'forms/micdup-guest/index.html': WEBSITE_FORM,
-    'forms/points/index.html': PASS_FORM,
+    'forms/points/index.html': {**PASS_FORM, 'frame': [TURNSTILE, "'self'"]},   # its step 3 shows the CMSP or AMSP application (CN-593)
     'forms/product/index.html': PASS_FORM,
     'forms/remediation/index.html': PASS_FORM,
     'forms/request/index.html': PASS_FORM,

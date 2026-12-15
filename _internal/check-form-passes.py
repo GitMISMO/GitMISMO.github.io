@@ -45,7 +45,7 @@ for f, names in FORMS.items():
         ck(re.search(r'\.get\(["\']%s["\']\)' % re.escape(n), html) is not None, f + ': asks for a pass as ' + n)
     flows = len(re.findall(r'fetch\((FLOW_ENDPOINT|PAGE_FLOW|FILE_ENDPOINT)', html))
     ck(flows == len(names), f + ': one pass asked for each post to a flow', (flows, names))
-    ck("'forms/%s/index.html': PASS_FORM" % f in open(os.path.join(ROOT, '_internal', 'page-safety.py')).read(), f + ': page safety list allows the relay and Cloudflare')
+    ck(re.search(r"'forms/%s/index.html': (\{\*\*)?PASS_FORM" % re.escape(f), open(os.path.join(ROOT, '_internal', 'page-safety.py')).read()) is not None, f + ': page safety list allows the relay and Cloudflare')
 
 
 def local(route):
