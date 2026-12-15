@@ -65,7 +65,7 @@ jobs:
       contents: write
       pages: read
     outputs:
-      sha: ${{ steps.what.outputs.sha }}
+      sha: ${{ steps.lists.outputs.sha || steps.what.outputs.sha }}
       skip: ${{ steps.what.outputs.skip }}
       mode: ${{ steps.what.outputs.mode }}
       fast: ${{ steps.what.outputs.fast }}
@@ -110,6 +110,22 @@ jobs:
         if: steps.what.outputs.skip != 'yes' && steps.what.outputs.fast != 'yes'
         with:
           node-version: "20"
+      # Jonna, Dec 15, 2026 ("yes"): a change to a page's inline script that forgot to rewrite its safety list held the
+      # site back twice (CN-585, CN-594). Now, when the only problem is a list that is out of date, this rewrites the lists,
+      # saves them to main, and checks and publishes that version. A page with no list, or an unsafe list, still fails.
+      - name: Page safety lists are refreshed if a page changed
+        id: lists
+        if: steps.what.outputs.skip != 'yes' && steps.what.outputs.fast != 'yes'
+        run: |
+          echo "sha=${{ steps.what.outputs.sha }}" >> "$GITHUB_OUTPUT"
+          if python3 _internal/page-safety.py check; then exit 0; fi
+          python3 _internal/page-safety.py write
+          git diff --stat
+          python3 _internal/page-safety.py check
+          git config user.name "Publish the Site"; git config user.email "publish@users.noreply.github.com"
+          git add -A && git commit -q -m "Page safety lists refreshed for the pages that changed (automatic, before publishing)"
+          for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin HEAD:main && break; sleep 5; done
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"; echo "Refreshed and saved as $(git rev-parse --short HEAD)"
       - name: Page safety lists are there and up to date
         if: steps.what.outputs.skip != 'yes' && steps.what.outputs.fast != 'yes'
         run: python3 _internal/page-safety.py check
@@ -138,7 +154,7 @@ jobs:
         run: python3 _internal/check-points-application.py
       - name: Remember this version passed
         if: steps.what.outputs.skip != 'yes'
-        run: git push -f origin "${{ steps.what.outputs.sha }}:refs/tags/site-checks-passed"
+        run: git push -f origin "${{ steps.lists.outputs.sha || steps.what.outputs.sha }}:refs/tags/site-checks-passed"
 
   publish:
     needs: checks
