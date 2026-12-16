@@ -2,7 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com 'sha256-3h/tJPCkMTKhu511h0i+wG0t1ImJ+fo9tdQySpY0rBs=' 'sha256-DEda/0PaPNV/qUjFm5epAqYGFeDOAvsAl+wuapHjFK8=' 'unsafe-hashes' 'sha256-1jCCuaBRb5xSjVMEcphvN576evg5T/DuEkv0jTLxoRM=' 'sha256-jIeyNs+DiycVoRWZp0N01rDWANkLVCZk3Arb+g+y+WA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://higherlogicdownload.s3.amazonaws.com; connect-src 'self' https://default867e5d11bde4499fb45e61572f9f33.7c.environment.api.powerplatform.com https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com 'sha256-3h/tJPCkMTKhu511h0i+wG0t1ImJ+fo9tdQySpY0rBs=' 'sha256-Yks3X9Xov5KIcS+hlHcptYHSetq9aGJnqgLeoErfHGE=' 'unsafe-hashes' 'sha256-1jCCuaBRb5xSjVMEcphvN576evg5T/DuEkv0jTLxoRM=' 'sha256-jIeyNs+DiycVoRWZp0N01rDWANkLVCZk3Arb+g+y+WA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://higherlogicdownload.s3.amazonaws.com; connect-src 'self' https://default867e5d11bde4499fb45e61572f9f33.7c.environment.api.powerplatform.com https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Associate MISMO Standards Professional Application | MISMO</title>
 <style>
@@ -2403,7 +2403,16 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
     if(byDom.length === 1) return byDom[0];
     var co = champClean(get("org"));
     var byName = co ? CHAMPS.items.filter(function(c){ return champClean(c.n) === co; }) : [];
-    return byName.length === 1 ? byName[0] : (byDom[0] || null);
+    if(byName.length === 1) return byName[0];
+    if(byDom.length < 2) return byDom[0] || null;
+    /* CN-602 (Perry, Dec 16, 2026): a shared email domain: keep the companies whose name contains what was typed, or the
+       other way round (letters only), then the one with the most comps left, then the higher level; none match, none shown */
+    var raw = String(get("org") || "").toLowerCase().replace(/[^a-z]/g, "");
+    if(!raw) return null;
+    var hit = byDom.filter(function(c){ var n = String(c.n || "").toLowerCase().replace(/[^a-z]/g, ""); return n && (n.indexOf(raw) >= 0 || raw.indexOf(n) >= 0); });
+    var RANK = { Chair: 4, Executive: 3, Corporate: 2, Associate: 1 };
+    hit.sort(function(a, b){ return (b.left - a.left) || ((RANK[b.lv] || 0) - (RANK[a.lv] || 0)); });
+    return hit[0] || null;
   }
   function paintChamp(){
     var f = document.querySelector('[data-k="championComp"]'); if(!f) return;
