@@ -509,16 +509,21 @@ function scoreMap() {
       expect(JSON.stringify(m) === JSON.stringify(['How It Connects|How It’s Doing', true, true]), 'the menu is ' + JSON.stringify(m));
       expect(!errs.length, 'page errors: ' + errs.join(' | ')); await page.close();
     });
-    await check('Safety: Working Now shows only what is being worked on, with each system\'s notices, and says so when nothing is running', async () => {
+    await check('At a Glance: Working Now (moved from Safety, Dec 17, 2026) shows only what is being worked on, with each system\'s notices, and says so when nothing is running', async () => {
       const map = scoreMap(), now = new Date().toISOString();
       map.docs.live = { at: now, running: true, started: now, working: [{ name: 'Alpha Desk', since: now, notices: [{ n: 'CN-903', what: 'A made-up notice.' }] }],
         waiting: ['Beta Hub'], finished: [{ name: 'Gamma', ok: true, at: now }] };
-      let { page, errs } = await open(browser, '#safety', { map });
+      let { page, errs } = await open(browser, '#at-a-glance', { map });
       const card = await page.evaluate(() => { const c = document.getElementById('sf-live'); return c && [c.querySelectorAll('.sf-w').length, c.querySelector('.sf-w b').textContent, c.querySelector('.sf-w li').textContent, /Up Next|Finished/.test(c.textContent), !!c.querySelector('.sf-pulse')]; });
       expect(JSON.stringify(card) === JSON.stringify([1, 'Alpha Desk', 'CN-903 A made-up notice.', false, true]), 'the card shows ' + JSON.stringify(card));
+      const order = await page.evaluate(() => { const v = document.getElementById('v-today'), c = document.getElementById('sf-live'), h = [...v.querySelectorAll('h2')].map(x => x.textContent); return [!!c && v.contains(c), h[0]]; });
+      expect(JSON.stringify(order) === JSON.stringify([true, 'Working Now']), 'Working Now is not first on At a Glance: ' + JSON.stringify(order));
+      await go(page, 'safety');
+      const onSafety = await page.evaluate(() => !!document.querySelector('#v-safe #sf-live'));
+      expect(!onSafety, 'Working Now is still on Safety');
       expect(!errs.length, 'page errors: ' + errs.join(' | ')); await page.close();
       map.docs.live = { at: now, running: false, working: [], waiting: [], finished: [] };
-      ({ page, errs } = await open(browser, '#safety', { map }));
+      ({ page, errs } = await open(browser, '#at-a-glance', { map }));
       const idle = await page.evaluate(() => { const c = document.getElementById('sf-live'); return c && [/Not working on anything right now/.test(c.textContent), c.querySelectorAll('.sf-w').length, !!c.querySelector('.sf-pulse')]; });
       expect(JSON.stringify(idle) === JSON.stringify([true, 0, false]), 'the idle card shows ' + JSON.stringify(idle));
       expect(!errs.length, 'page errors: ' + errs.join(' | ')); await page.close();

@@ -1,5 +1,6 @@
 # Connected Systems: Changes
 
+- **Dec 17, 2026** — **Working Now** moved from Safety to the top of At a Glance, above Needs You, so what is working right now is the first thing you see.
 - **Dec 14, 2026** — Relay and AWS: Mark as Sent on a request that is ready to send (Jonna only; asks once to confirm). A ready request is tagged Ready to Send instead of Waiting.
 - **Dec 13, 2026** — Needs You no longer lists relay asks or the next relay request; they are on Relay and AWS. Sending a request to MBA IT still reaches Needs You as its Change Notice.
 - **Dec 13, 2026** — Relay and AWS: the asks in the request with MBA IT are folded under "In Request 17 (8 asks)"; select it to open the list.
