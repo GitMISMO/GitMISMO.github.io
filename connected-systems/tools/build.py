@@ -786,7 +786,7 @@ __DEFS__
       <ul class="hp-secs">
         <li><div class="hp-ct"><span class="hp-ic">__I_map__</span><h3>Map</h3></div><p class="hp-sum">How every MISMO system connects, and what moves between them.</p><ul class="hp-use"><li><b>Full Map:</b> the whole picture. Point at a box to see what it touches; select it for its details.</li><li><b>Focus Map:</b> pick one system and see only what it sends and receives.</li><li><b>Where Work Flows:</b> how many hand-offs go from each area to each other area.</li></ul><button type="button" class="hp-go" data-go="map">Open Map &rarr;</button></li>
         <li><div class="hp-ct"><span class="hp-ic">__I_work__</span><h3>How Work Moves</h3></div><p class="hp-sum">Step-by-step stories of how a piece of work travels from system to system.</p><ul class="hp-use"><li>Pick a story and choose <b>Play on the Map</b> to watch it move across the Full Map.</li></ul><button type="button" class="hp-go" data-go="work">Open How Work Moves &rarr;</button></li>
-        <li><div class="hp-ct"><span class="hp-ic">__I_today__</span><h3>At a Glance</h3></div><p class="hp-sum">What is waiting on you right now, and how every system is doing.</p><ul class="hp-use"><li><b>Needs You:</b> every item that needs your decision, each opening where you act on it.</li><li><b>System Health:</b> one light per system. Red needs you, amber is worth a look, green is fine.</li></ul><button type="button" class="hp-go" data-go="today">Open At a Glance &rarr;</button></li>
+        <li><div class="hp-ct"><span class="hp-ic">__I_today__</span><h3>At a Glance</h3></div><p class="hp-sum">What is working right now, what is waiting on you, and how every system is doing.</p><ul class="hp-use"><li><b>Needs You:</b> every item that needs your decision, each opening where you act on it.</li><li><b>System Health:</b> one light per system. Red needs you, amber is worth a look, green is fine.</li></ul><button type="button" class="hp-go" data-go="today">Open At a Glance &rarr;</button></li>
         <li><div class="hp-ct"><span class="hp-ic">__I_systems__</span><h3>Systems</h3></div><p class="hp-sum">One page per system, with everything about it in one place.</p><ul class="hp-use"><li>What it does, where it lives, who owns it and who can step in.</li><li>What it sends and receives, its open Change Notices, recent failures and safety items.</li></ul><button type="button" class="hp-go" data-go="systems">Open Systems &rarr;</button></li>
         <li><div class="hp-ct"><span class="hp-ic">__I_safety__</span><h3>Safety</h3></div><p class="hp-sum">How ready and protected each system is, and what is left to do.</p><ul class="hp-use"><li><b>Readiness Scorecard:</b> every system against ten safety items, green, amber or red.</li><li><b>What Needs Doing:</b> open items grouped by who does them (you, the Safety Worker, Perry or MBA IT).</li><li><b>What Runs on Its Own:</b> the automatic jobs and whether each one worked.</li></ul><button type="button" class="hp-go" data-go="safety">Open Safety &rarr;</button></li>
         <li><div class="hp-ct"><span class="hp-ic">__I_relay__</span><h3>Relay and AWS</h3></div><p class="hp-sum">What MBA IT runs for MISMO on AWS, and every change we have asked of them.</p><ul class="hp-use"><li><b>With MBA IT Now</b> and <b>Waiting for the Next Request</b> side by side, then what is on hold, every request sent (with its Word document) and the asks that are done.</li></ul><button type="button" class="hp-go" data-go="relay">Open Relay and AWS &rarr;</button></li>
@@ -817,7 +817,7 @@ __DEFS__
       <h2>The Sections</h2>
       <ul>
         <li><b>Map</b> (first in the menu, and the page Connected Systems opens on): the headline (One connected operation, built in-house) at the top, with its numbers and the Live, Launching and Building bar; select a number for its list (failed jobs open History’s failures). Under it, three views. <b>Full Map</b> (the one it opens on) is the whole System Map as it has always been, with the work moving between systems, the area buttons and Find a System; point at a box to see what it touches and select it for the full story. <b>Focus Map</b> draws no lines until you pick a system, then only its own: orange for what it sends, blue for what it receives, dashed when a person copies it and dotted when it isn’t live yet. Its Engine Room connections draw too, and the panel lists them all. The shared Engine Room (sign-in, the save relay, GitHub, the robots) sits in a band underneath; pick one of its boxes to see its own connections. The panel on the right lists what the system sends and receives, partner by partner; search finds a system. <b>Where Work Flows</b> counts the hand-offs from each area to each other area; select a square to list them. A system you pick stays picked when you switch between the three views.</li>
-        <li><b>At a Glance</b> (second in the menu; it was called Today, and old links to Today open it): <b>Needs You</b>, everything waiting on Jonna in one list: reminders a system sends her (amber, marked Reminder, such as MISMO Money’s monthly Snapdocs invoice; they leave the list once done), Change Notices that need her, failed jobs whose Needs You is still open (each job once, however many times it is in the log), and To Rock Solid items that are hers. Relay asks wait on the relay request, not on her, so they are on Relay and AWS, not here; sending a request to MBA IT comes as its Change Notice. Each one opens where she acts on it: the Needs You issue for a failed job, or the item itself in the right-hand panel, on History (notices and failures) or Safety (To Rock Solid items and requests). The figure boxes at the top narrow the list. Below it, <b>System Health</b> has one light per system (red ones first, then amber, then green; within each, area by area with the most important system first): red when a failed job of that system needs you or its health report shows a red problem, amber when something of it failed in the last 24 hours and isn’t fixed yet (a failure already Resolved, Fixed Itself, Passed On or Not an Issue, or whose job has run fine since, doesn’t count) or its health report shows an amber problem, green otherwise. Select a light to open that system.</li>
+        <li><b>At a Glance</b> (second in the menu; it was called Today, and old links to Today open it): first <b>Working Now</b>, which systems are working through their Change Notices at this moment, since when and on which notices (it moved here from Safety on Dec 17, 2026; when nothing is running it says so, with when it was last checked). Then <b>Needs You</b>, everything waiting on Jonna in one list: reminders a system sends her (amber, marked Reminder, such as MISMO Money’s monthly Snapdocs invoice; they leave the list once done), Change Notices that need her, failed jobs whose Needs You is still open (each job once, however many times it is in the log), and To Rock Solid items that are hers. Relay asks wait on the relay request, not on her, so they are on Relay and AWS, not here; sending a request to MBA IT comes as its Change Notice. Each one opens where she acts on it: the Needs You issue for a failed job, or the item itself in the right-hand panel, on History (notices and failures) or Safety (To Rock Solid items and requests). The figure boxes at the top narrow the list. Below it, <b>System Health</b> has one light per system (red ones first, then amber, then green; within each, area by area with the most important system first): red when a failed job of that system needs you or its health report shows a red problem, amber when something of it failed in the last 24 hours and isn’t fixed yet (a failure already Resolved, Fixed Itself, Passed On or Not an Issue, or whose job has run fine since, doesn’t count) or its health report shows an amber problem, green otherwise. Select a light to open that system.</li>
         <li><b>Systems</b>: one page per system, chosen from the list (area by area, with the most important system in each area first). At the top, the system’s area, name, status, owner and health light with its reason, Show on the Full Map and Show on the Focus Map, and six numbers (Sends, Receives, Open Change Notices, Failures in the Last 30 Days, To Rock Solid, Keys); select a number to go to its part. Then <b>Needs Attention</b>, everything open for it in one list, most urgent first, each with its kind (a failure that needs Jonna, an open Change Notice, a key, a To Rock Solid item with who does it and whether the Safety Worker has started it), or one line saying nothing is open. Then <b>Connections</b>, one row per partner system, area by area, with what it sends and what it receives side by side and how each moves (automatic, by a person, not live yet); show Both, Sends or Receives, and select a partner to open its page. Then <b>What It Does</b> beside <b>Owner and Who Can Step In</b> (from Coverage), and last <b>History</b>: its failures and finished Change Notices, one line each, newest first (5 shown, Show More, and the rest in History). A part with nothing in it is left out.</li>
         <li><b>How Work Moves</b>: step-by-step stories of how work moves between systems. Pick one and choose Play on the Map to watch it travel across the Full Map.</li>
         <li><b>Safety</b>: first the <b>Readiness Scorecard</b>, one row per MISMO system (area by area, most important first) and one column per safety item: separate sign-in roles, page safety list, publishes only after checks pass, automatic tests, guide, change log, accessibility scan, copy outside GitHub, keys valid until (the date its first key runs out) and who can step in. Green is in place, amber in progress, waiting on someone or partly in place (a key valid for 60 days or less), red missing (a key that has run out). In Progress means someone is working on it now; Waiting on You or Waiting on MBA IT means the work is done up to the point where it needs that person; Partly In Place means someone could pick it up from its guide but nobody is named to step in. It comes from To Rock Solid (an open item is missing, or amber once it is under way or the Safety Worker has started it; nothing open counts as in place), Security and Coverage. Each system’s Ready percentage counts in place as 1 and in progress as half, and the overall figure is at the top. Select a cell for what it means and what is open, in the right-hand panel. Under it, Across Every System (the safety rules every system shares), then <b>What Needs Doing</b>: every open item, grouped by who does it (Jonna, each system’s Claude, Perry, MBA IT), 10 a page (choose 5, 10, 15 or 20); items due more than 60 days out join the list when they are close. An item the Safety Worker has started (its Change Notice is still open) says In Progress (Safety Worker, CN-…). Last, <b>What Runs on Its Own</b>: every job, when it runs and whether it worked (from the Failure Watcher’s log).</li>
@@ -1409,34 +1409,6 @@ __DEFS__
     [[S.all + '%', 'Ready Overall', S.all < 70], [S.cnt.green, 'In Place'], [S.cnt.part, 'Partly In Place'], [S.cnt.amber, 'In Progress'], [S.cnt.wait, 'Waiting on Someone', S.cnt.wait > 0], [S.cnt.red, 'Missing', S.cnt.red > 0], [S.soon, 'Keys Due Within 60 Days', S.soon > 0]].forEach(function(x, i){
       var d = el('div', 'cs2-fig' + (i === 0 ? ' big' : '') + (x[2] ? ' you' : '')); d.appendChild(el('b', null, String(x[0]))); d.appendChild(el('span', null, x[1])); figs.appendChild(d); });
     figs.id = 'sc-figs'; v.appendChild(figs);
-    /* Working Now: what the systems are doing with their notices right now (Jonna, Dec 6, 2026: "when it's working can i
-       get a indicated on the safety page?"). From docs.live, which Connected Systems Copy fills from the Change Notices run. */
-    var LV = lastData && lastData.docs && lastData.docs.live;
-    /* Only what is being worked on, with each system's notices, so she can see at a glance whether anything is running
-       and what (Jonna, Dec 6, 2026: "don't need the finish or up next, just what it's working on"). */
-    if (LV && LV.at) {
-      var hm = function(t){ var d = new Date(t); return isNaN(d) ? '' : d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); };
-      var fresh = Date.now() - Date.parse(LV.at) < 45 * 60e3, W = fresh && LV.running ? (LV.working || []) : [];
-      var lc = el('section', 'cs2-card sf-live' + (W.length ? '' : ' idle')); lc.id = 'sf-live';
-      var lh = el('div', 'cs2-ch');
-      if (W.length) { var dot = el('span', 'sf-pulse'); dot.setAttribute('aria-hidden', 'true'); lh.appendChild(dot); }
-      lh.appendChild(el('h2', null, 'Working Now'));
-      lh.appendChild(el('small', null, (W.length ? W.length + (W.length === 1 ? ' system' : ' systems') + ' working. ' : 'Not working on anything right now. ') + 'Checked at ' + hm(LV.at) + '.'));
-      lc.appendChild(lh);
-      if (W.length) {
-        var wl = el('div', 'sf-wl');
-        W.forEach(function(x){
-          var r = el('div', 'sf-w'), top = el('div', 'sf-wt');
-          top.appendChild(el('b', null, x.name)); if (x.since) top.appendChild(el('span', null, 'Since ' + hm(x.since)));
-          r.appendChild(top);
-          var N = x.notices || [];
-          if (N.length) { var u = el('ul'); N.forEach(function(nn){ var li = el('li'); li.appendChild(el('em', null, nn.n)); li.append(' ' + nn.what); u.appendChild(li); }); r.appendChild(u); }
-          wl.appendChild(r);
-        });
-        lc.appendChild(wl);
-      }
-      v.appendChild(lc);
-    }
     /* (a) the Readiness Scorecard */
     var card = el('section', 'cs2-card'); card.id = 'sf-score'; var ch = el('div', 'cs2-ch'); ch.appendChild(el('h2', null, 'Readiness Scorecard')); ch.appendChild(el('small', null, S.n + ' systems, most important first in each area. Select a cell for what it means and what is open.')); card.appendChild(ch);
     var wr = el('div', 'sc-wrap'), t = el('table', 'sc-t'), th = el('thead'), tr = el('tr'); t.setAttribute('aria-label', 'Readiness Scorecard');
@@ -2129,6 +2101,39 @@ __DEFS__
     return L;
   }
 
+  /* Working Now: moved from Safety to the top of At a Glance (Jonna, Dec 17, 2026: "i want to be able to quickly see what
+     is currently working"). */
+  function workingNow(){
+    /* Working Now: what the systems are doing with their notices right now (Jonna, Dec 6, 2026: "when it's working can i
+       get a indicated on the safety page?"). From docs.live, which Connected Systems Copy fills from the Change Notices run. */
+    var LV = lastData && lastData.docs && lastData.docs.live;
+    /* Only what is being worked on, with each system's notices, so she can see at a glance whether anything is running
+       and what (Jonna, Dec 6, 2026: "don't need the finish or up next, just what it's working on"). */
+    if (LV && LV.at) {
+      var hm = function(t){ var d = new Date(t); return isNaN(d) ? '' : d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); };
+      var fresh = Date.now() - Date.parse(LV.at) < 45 * 60e3, W = fresh && LV.running ? (LV.working || []) : [];
+      var lc = el('section', 'cs2-card sf-live' + (W.length ? '' : ' idle')); lc.id = 'sf-live';
+      var lh = el('div', 'cs2-ch');
+      if (W.length) { var dot = el('span', 'sf-pulse'); dot.setAttribute('aria-hidden', 'true'); lh.appendChild(dot); }
+      lh.appendChild(el('h2', null, 'Working Now'));
+      lh.appendChild(el('small', null, (W.length ? W.length + (W.length === 1 ? ' system' : ' systems') + ' working. ' : 'Not working on anything right now. ') + 'Checked at ' + hm(LV.at) + '.'));
+      lc.appendChild(lh);
+      if (W.length) {
+        var wl = el('div', 'sf-wl');
+        W.forEach(function(x){
+          var r = el('div', 'sf-w'), top = el('div', 'sf-wt');
+          top.appendChild(el('b', null, x.name)); if (x.since) top.appendChild(el('span', null, 'Since ' + hm(x.since)));
+          r.appendChild(top);
+          var N = x.notices || [];
+          if (N.length) { var u = el('ul'); N.forEach(function(nn){ var li = el('li'); li.appendChild(el('em', null, nn.n)); li.append(' ' + nn.what); u.appendChild(li); }); r.appendChild(u); }
+          wl.appendChild(r);
+        });
+        lc.appendChild(wl);
+      }
+      return lc;
+    }
+    return null;
+  }
   /* ---------- At a Glance (called Today until CN-212) ---------- */
   var tFilter = null;
   function paintToday(){
@@ -2143,6 +2148,7 @@ __DEFS__
       b.setAttribute('aria-pressed', String((tFilter || 'all') === k[0])); b.appendChild(el('b', null, String(k[2]))); b.appendChild(el('span', null, k[1]));
       b.disabled = !k[2] && k[0] !== 'all'; b.addEventListener('click', function(){ tFilter = k[0] === 'all' || tFilter === k[0] ? null : k[0]; paintToday(); }); figs.appendChild(b); });
     v.appendChild(figs);
+    var wn = workingNow(); if (wn) v.appendChild(wn);
     var card = el('section', 'cs2-card'); var ch = el('div', 'cs2-ch'); ch.appendChild(el('h2', null, 'Needs You')); ch.appendChild(el('small', null, L.length ? 'Each one opens where you act on it.' : '')); card.appendChild(ch);
     var shown = L.filter(function(x){ return !tFilter || x.kind === tFilter; });
     if (!shown.length) card.appendChild(el('p', 'cs2-calm', 'Nothing is waiting on you. Every Change Notice, failed job, To Rock Solid item and relay request is with someone else or done.'));
