@@ -2443,7 +2443,7 @@ __DEFS__
       rail.textContent = ''; rail.appendChild(rwBtn('fm-wb'));
       if (mode === 'flow') { rail.appendChild(el('h2', null, 'Where Work Flows')); rail.appendChild(el('p', 'fm-empty', 'Select a square to list the hand-offs between two groups.')); return; }
       if (!id || !S[id]) {
-        rail.appendChild(el('h2', null, 'Pick a System')); rail.appendChild(el('div', 'fm-sub', 'As of ' + longDate(D.asOf || '')));
+        rail.appendChild(el('h2', null, 'Pick a System')); rail.appendChild(el('div', 'fm-sub', 'As of ' + longDate([D.checkedOn || '', D.asOf || ''].sort().pop())));   /* checkedOn: confirmed current today by the copy (Dec 19, 2026) */
         var p = el('p', 'fm-empty'); p.innerHTML = 'Select any box to see <b>what it sends</b>, <b>what it receives</b> and from whom, in plain words. Select it again, or press Esc, to step back.'; rail.appendChild(p);
         var st = el('div', 'fm-stats'); /* the same three numbers, counted the same way, as the Map's hero (Jonna, Dec 5, 2026: "these don't align") */ [[(D.systems || []).filter(function(s){ return s.zone === 'apps'; }).length, 'MISMO systems'], [C.filter(function(c){ return c.how !== 'hand' && c.how !== 'soon' && !c.quiet; }).length, 'automatic hand-offs'], [(D.automations || []).reduce(function(n, g){ return n + ((g && g.items) || []).length; }, 0), 'jobs that run on their own']].forEach(function(x){ var d = el('div'); d.appendChild(el('b', null, String(x[0]))); d.appendChild(el('span', null, x[1])); st.appendChild(d); });
         rail.appendChild(st); rail.appendChild(el('p', 'fm-empty', 'The number on each box counts all its connections.')); return; }
