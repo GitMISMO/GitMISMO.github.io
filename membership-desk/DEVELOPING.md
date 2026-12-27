@@ -22,10 +22,10 @@ Pages (left menu): **Home** (the to-do list and how the work is going), **Paymen
 paid yet, Lenders and Non-Lenders apart), **Contact Updates** (send a change to a
 member's contacts straight into Member 360; every update is kept with who sent it and where it stands), **Case Management** (MISMO's cases from Aptify case management), **Completed**
 (what's been set up, a page at a time) and **Help**. The search box is **Look Up** (Dec 7, 2026): it also finds any company or person Member 360 knows and opens a read-only card (#look/<company> links from Member 360 notes open it). The foot of the menu shows **Aptify Data Updated** (the date of the
-latest weekly Aptify data) and Dark Mode.
+latest Aptify data) and Dark Mode.
 
-The to-do kinds: **Square Set-Ups** (from MISMO Money), **New Members**, **Free Memberships** and **IIF Lenders** (from
-Member 360). Each opens a set-up panel with everything needed to set the member up in Aptify. **Still Needed** details
+The to-do kinds: **Square Set-Ups** (from MISMO Money), **New Members**, **Free Memberships**, **IIF Lenders** and **Aptify
+Fixes** (something in Aptify to correct, with the steps written out; all from Member 360). Each opens a set-up panel with everything needed to set the member up in Aptify. **Still Needed** details
 (address, phone, website, contacts, member type, sector) can be filled in right on the set-up; they are optional and
 never stop a set-up being submitted. **Mark Set Up** records who did it and when, with the order number and the
 membership start and end dates.
@@ -92,7 +92,7 @@ same session as any change to one. Add fields; never rename or remove one anothe
 
 | Data (`membership-desk/data/...`) | Written by | Read by | What it holds |
 | --- | --- | --- | --- |
-| `todos` | Member 360, whenever someone with edit rights has it open | the desk | New members, free memberships and IIF lenders to set up; what Aptify shows done; Payment in Process items from Member 360 (`pip`) and paid marks (`invPaid`) |
+| `todos` | Member 360, whenever someone with edit rights has it open | the desk | New members, free memberships and IIF lenders to set up; Aptify fixes; what Aptify shows done; Payment in Process items from Member 360 (`pip`) and paid marks (`invPaid`) |
 | `applications` (+ `file/data/application-pdfs/<id>.pdf`) | Member 360's Membership Application PDFs job (member-360-data), on each application | the desk | Website applications (tests left out) and their PDFs: an application Member 360 hasn't listed yet shows on the To Do as a set-up built from the application alone, and Open the Application (PDF) reads the desk's own copy first (Nov 22, 2026) |
 | `square` | MISMO Money | the desk | Square special-rate members (TMC, Broker, ACUMA) to set up, set up and waiting for payment |
 | `member-360/square.json`, `member-360/todos.json` (files) | the Member 360 Copies job in membership-desk-data, on every push that changes `data/square.json` or `data/todos.json` | Member 360, through its own read-only relay key for this repository's `data/member-360/` folder only | Exact copies of `square` and `todos`, so people with Member 360 but not the Desk see Square Specials and Desk To-Dos (CN-377). Nothing else goes in that folder |
@@ -103,7 +103,7 @@ same session as any change to one. Add fields; never rename or remove one anothe
 | `invoices` | the desk | the desk, Member 360 | Invoices added on Payment in Process. Never deleted: Entered by Mistake only marks one |
 | `pageerrors` | the desk page itself, only when an error happens on someone's screen | the desk's Health Check (membership-desk-data) | Errors the page noted (what, where in the page, which page, who, when), 30 days and at most 200 notes (CN-313) |
 | `health-report` | the Health Check in membership-desk-data, every 6 hours | the Failure Watcher | Problems for Jonna in the shared health report shape: page errors in the last 24 hours and any file over 70% of 1 MB (CN-313) |
-| `cases` | the weekly Aptify email (MISMO Cases sheet); administrators can also drop the report on Case Management | the desk | MISMO-only case management numbers and the latest cases. Its date is the Aptify Data Updated date at the foot of the menu |
+| `cases` | the Aptify email, every weekday (MISMO Cases sheet), loaded the first time an administrator opens the desk after it; administrators can also drop the report on Case Management | the desk | MISMO-only case management numbers and the latest cases. Its date is the Aptify Data Updated date at the foot of the menu |
 
 The desk sends no email of its own.
 
