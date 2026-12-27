@@ -59,7 +59,7 @@ membership start and end dates.
   `.github/workflows/membership-desk-publish.yml` at the top of the repo. They only touch `membership-desk/`.
 - **Sign-in:** the shared `/assets/session.js`. Access is given person by person in People and Access
   (resources.mismo.org/initiative-hub/admin.html#people) under the project `membership-desk`. Administrators can also
-  drop the weekly case report on Case Management.
+  drop a case export on Case Management.
 - **Data:** saved through the save relay under `membership-desk/data/` (see Connections).
 
 The rest of the `GitMISMO.github.io` repo belongs to other systems (the resources.mismo.org home, MMS, forms and
@@ -137,7 +137,7 @@ The desk sends no email of its own.
   by session.js): never add a `.santa`, `#mismo-hat`, `data-season` rule or season script here.
 - GitHub's hourly limit (Nov 29, 2026, CN-117): every app shares the save relay's one GitHub account and its 5,000 calls
   an hour. The desk reads its files once when it opens and never on a timer, on focus or in a hidden tab (the version
-  check every 15 minutes reads resources.mismo.org, not the relay, and skips a hidden tab); the weekly cases read and the
+  check every 15 minutes reads resources.mismo.org, not the relay, and skips a hidden tab); the weekday cases read and the
   Shared Rules read happen once per open. Keep it that way: any re-read added later is every 2 minutes or more for busy
   files (3 when the tab is idle), 15 minutes or more for the rest, nothing while `document.hidden`, one catch-up read
   when it shows. The guard at the top of the first relay script wraps `fetch` for relay `/data/` and `/file/` calls: a
@@ -201,7 +201,7 @@ The desk sends no email of its own.
   on white; 4.5:1 is the minimum), so the desk's light mode uses #547086, the same navy-tinted shade, darker (4.6:1 or more on
   every light surface). Dark mode keeps the brand's #7a9db4. The Still Needed heading uses `--need-ink` (#8a5c10 light,
   #e0a83c dark). Every input has a name a screen reader can read (the read-only Set Up By, Added By and Sent By boxes use
-  `aria-label`). Case Management shows zeros, not an error, before the first weekly case report arrives.
+  `aria-label`). Case Management shows zeros, not an error, before the first case report arrives.
 
 ## Safety Net
 

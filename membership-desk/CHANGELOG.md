@@ -2,6 +2,7 @@
 
 One line per change people would notice, newest first.
 
+- 2026-12-27: Map Check (CN-761): a few lines on Case Management and the foot of the menu no longer say the Aptify cases arrive weekly (they arrive every weekday).
 - 2026-12-27: Map Check (CN-729): Help now says the case numbers come with the weekday Aptify data (it still said Jonna refreshed them each week); the developer guide lists Aptify Fixes.
 - 2026-12-13: Map Check (CN-509): the developer guide now mentions Look Up. Nothing changes on the page.
 - 2026-12-07: Behind the scenes (CN-377): the Square specials and the desk to-dos are also kept as copies in data/member-360/, so people with Member 360 but not the Desk see them in Member 360. Nothing changes on the page.
