@@ -93,13 +93,12 @@ allowed one by one by fingerprint, never with `'unsafe-inline'`.
 ## Publishing the Site (CN-232, Dec 6, 2026)
 
 resources.mismo.org is published by `.github/workflows/publish-the-site.yml` (Actions > Publish the Site), not by
-GitHub's own Pages build, once Settings > Pages > Source is **GitHub Actions**. Only a repository admin can switch it
-(the automation's key can't); until then (Dec 6, 2026) GitHub's own build still publishes each change as before and
-this job runs the checks on every change and marks each version that passed, so the gate is on from its next run once
-the source is switched. Merging to main still puts a change live, a few minutes later, for every tool in this
-repository.
+GitHub's own Pages build: Settings > Pages > Source is **GitHub Actions**. Merging to main still puts a change live, a
+few minutes later, for every tool in this repository.
 
-1. **Checks** run first: the three above, `_internal/check-signup-forms.py` and `_internal/check-cert-forms.py`. All use
+1. **Checks** run first: the three above, `_internal/check-signup-forms.py`, `_internal/check-cert-forms.py`,
+   `_internal/check-form-passes.py` and `_internal/check-points-application.py`. A page safety list left out of date by a
+   page change is rewritten and saved by the job first. All use
    made-up records and stand-ins for the flows and the relay; nothing is sent anywhere. (`check-points-page.py` needs a
    personal link from cms-data, so it is run by hand.)
 2. **Publish** builds the whole site with Jekyll exactly as before (`_internal/` and other `_` folders stay unpublished)
@@ -222,8 +221,9 @@ itself. Their page safety lists (CN-232) allow `challenges.cloudflare.com` in `s
   moment a form's `FLOW_ENDPOINT` is the relay's `/marketing-hq/signups/submit`, the same code sends it in the header.
 - **Every form** resets the widget after any send that didn't go (a token works once and lasts 5 minutes), and says the
   relay's answers in plain words: `CHECK_NEEDED`, `CHECK_FAILED`, `CHECK_UNAVAILABLE`. If Cloudflare's script can't
-  load, the form still sends; the relay decides. The relay ignores the token until the check is switched on for that
-  project (CN-163).
+  load, the form still sends; the relay decides. The relay ignores the token unless the check is switched on for that
+  project (`"turnstile": true` in `projects.json`): on for Submit an Idea's `hub-requests` since Dec 7, 2026 (CN-163),
+  not for `marketing-hq`, the sign-ups' project.
 - **Checks:** `python3 submit-an-idea/_build/check.py` and `python3 _internal/check-signup-forms.py` (both stand in for
   Cloudflare and send nothing).
 
@@ -242,8 +242,8 @@ sends as `relayPass`; the flow's first step asks the relay whether it is good.
 | `forms/comment`, `points`, `remediation`, `schedule` | the folder name (Remediation and Schedule: every call, the read when the page opens and each check-back included) |
 | `forms/request` | `request` (the request), `media-request-files` (each picture, to the Request Files flow) |
 
-- **Until passes are on** the relay answers 404 (or `FORM` for a form it doesn't list), and the page sends without a
-  pass, exactly as before. Nothing shows.
+- **Passes have been on since Dec 7, 2026** (CN-175: the `forms` project in `projects.json`). If the relay answers 404
+  (or `FORM` for a form it doesn't list), the page sends without a pass. Nothing shows.
 - **The check only when asked:** the page asks first without a token; only when the relay answers `CHECK_NEEDED` does a
   small "One Quick Check" card open with the Turnstile widget, and the pass is asked for again with its token in
   `X-Turnstile-Token` (again after `CHECK_FAILED`; Cancel stops the send). Cloudflare's script loads with the page.
@@ -253,8 +253,9 @@ sends as `relayPass`; the flow's first step asks the relay whether it is good.
 - **Relay limit:** 30 passes an hour per address, so Remediation and Schedule check back every 15 seconds (was 6) while a
   booking saves.
 - **FRAME for Regulators** (`forms/frame-regulators/`) is different: like Subscribe, it shows the widget above its
-  button and sends to the relay's `/marketing-hq/signups/submit` with the token; while the relay answers `FORM` (until
-  CN-175 lists `frame-regulator-request` in marketing-hq's `signupForms`) it sends straight to its flow as before.
+  button and sends to the relay's `/marketing-hq/signups/submit` with the token; while the relay answers `FORM` it sends
+  straight to its flow. It still does: marketing-hq's `signupForms` lists `frame-regulators`, but the page's form name is
+  `frame-regulator-request` (as of Dec 27, 2026).
 - Their page safety lists (`PASS_FORM` in `_internal/page-safety.py`) allow the relay and `challenges.cloudflare.com`.
 - **Check:** `python3 _internal/check-form-passes.py` (stands in for the relay, the flows and Cloudflare; runs in Publish
   the Site).
@@ -281,15 +282,17 @@ admin opens People & Access: the panel brings their keys into line and asks for 
 
 `_internal/projects.json` has a `mymismo` key for MyMISMO (resources.mismo.org/mymismo/, GitMISMO/mymismo).
 Its data is the private GitMISMO/mymismo-data, written only by the relay. `writable` is empty on purpose:
-staff pages save nothing there yet. `attendees: true` and `attendeeFeed` (Summit HQ's
-`data/feed-mymismo-attendees.json` in GitMISMO/summit-hq-data) are for relay request 13: attendee sign-in
-with the registration email and an emailed 6-digit code, an opt-in attendee directory and messages
-between attendees. The key does nothing until Perry deploys relay request 13. MyMISMO is public, so it
-has no People & Access entry.
+staff pages save nothing there. `attendees: true` and `attendeeFeed` (Summit HQ's
+`data/feed-mymismo-attendees.json` in GitMISMO/summit-hq-data) give attendee sign-in with the registration
+email and an emailed 6-digit code, an opt-in attendee directory and messages between attendees. The key is
+live on the deployed relay (Dec 2026), and also has `trivia`, `survey`, `scan`, `photos`, `mediaReviewers` and
+`mediaInbox` (where reviewed Summit photos go for MISMO Media). MyMISMO is public, so it has no People &
+Access entry.
 
 MyMISMO alerts and slides (CN-037, Nov 25, 2026): the `mymismo` key also has `push: true`, `alertSenders`
-(only jcritchley@mismo.org can press Send on an alert; nothing goes out automatically) and `slidesFeed`
+(only jcritchley@mismo.org can press Send on an alert; the only automatic ones are workgroup meeting reminders,
+`wgRemind`, since Dec 7, 2026, and session reminders, `sesRemind`, since Dec 9, 2026) and `slidesFeed`
 (MISMO Media's `data/feed-mymismo-slides.json` in the private GitMISMO/marketing-hq-data, branch main, since
 CN-064 on Nov 27, 2026; it was Summit HQ's GitMISMO/summit-hq-data before: slides uploaded by the MISMO team,
-downloadable only by signed-in attendees). These do nothing until Perry deploys relay request 14, and push
-also needs the two VAPID keys set on the function.
+downloadable only by signed-in attendees). Relay request 14 (Dec 7, 2026) and the two VAPID keys on the
+function make these work.

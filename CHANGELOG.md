@@ -4,6 +4,10 @@ What changed in this repository's own pages (the home page, `assets/`, `forms/`,
 tools with their own folder here (Membership Desk, Accounting Desk, Connected Systems, MMS, IM Review, AWG Review)
 keep their own changelogs.
 
+## Dec 27, 2026
+
+- **README brought up to date** (Map Check, CN-748): the site is published by Publish the Site (the Pages source is switched) and the checks it runs are all listed; the robot check and form passes are on; MyMISMO's relay key is live, with its automatic meeting and session reminders; FRAME for Regulators requests still go straight to their flow. No page change.
+
 ## Dec 15, 2026
 
 - **The points page carries on into the application** (CN-593, Update from Perry, rule 7b; replaces the page part of CN-591). `forms/points/` now has three steps (Your Email, Your Points, Your Application). With enough points, Your Points says so and Continue to My Application opens step 3 on the same page: the CMSP (New, Renewal) or AMSP (Renewal) application, with the points carried in. Short of points it says how many more are needed, lists the quickest ways to earn them and links to Earning Points on the CMSP page. Step 3 is `forms/cmsp/` or `forms/amsp/` shown inside the page (`?embed=points`, same engine, same checks, same send to the same flow): About You with the first name from the emailed link and the email entered on the page in this browser (both editable), Your Points as a one-line summary with Back to My Points, Your Leadership Team Reference (new CMSP), Enrollment Fee with the company's comps, and an Attestation showing only the printed name and date (title and company are still sent, copied from About You); no Evidence section. Then Application Sent. `forms/cmsp/` and `forms/amsp/` work unchanged at their own addresses. Nothing new is read or sent. The points page's page safety list now lets it show a page of this site (`frame-src 'self'`). New check `_internal/check-points-application.py` (added to Publish the Site); `check-cert-forms.py` and `check-form-passes.py` brought up to date with the Dec 8 Champion wording and the points page's list. Page safety lists rewritten (CN-592 had left three stale).
