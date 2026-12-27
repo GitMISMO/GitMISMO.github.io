@@ -531,7 +531,7 @@ function scoreMap() {
     await check('Who Keeps the Systems Updated (CN-208, CN-211): the Safety Worker is the fifth part, MISMO Money by pull request, never the website or Jonna’s, Perry’s or MBA IT’s items', async () => {
       const { page, errs } = await open(browser, '#who');
       const w = await page.evaluate(() => document.getElementById('v-who').textContent.replace(/\s+/g, ' '));
-      expect(/Five parts/.test(w) && /Safety Worker/.test(w) && /MISMO Money is covered too/.test(w) && /pull request/.test(w) && /check passes/.test(w) && /never touches the website/.test(w) && /Jonna, Perry or MBA IT/.test(w) && /Morning Summary/.test(w), 'the page does not describe the Safety Worker: ' + w.slice(0, 200));
+      expect(/Five parts/.test(w) && /Safety Worker/.test(w) && /MISMO Money is covered too/.test(w) && /pull request/.test(w) && /check passes/.test(w) && /never touches the website/.test(w) && /Jonna, Perry or MBA IT/.test(w) && !/Morning Summary/.test(w), 'the page does not describe the Safety Worker: ' + w.slice(0, 200));
       expect(!errs.length, 'page errors: ' + errs.join(' | ')); await page.close();
     });
     await check('At a Glance (CN-212): the menu, kicker, phone tab and search say At a Glance; #at-a-glance is its address and #today still opens it', async () => {

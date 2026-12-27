@@ -13,7 +13,7 @@ Connected Systems page, and so that giving someone access never affects or opens
 
 Left menu (CN-194, CN-196, CN-200, Dec 5, 2026; two groups since Dec 6, 2026): **How It Connects**: **Map** (first, and
 the opening page: the hero, then Full Map, Focus Map, Where Work Flows) and **How Work Moves** (Follow the Work); **How
-It’s Doing**: **At a Glance** (Needs You and System Health; called Today until CN-212), **Systems** (one page per system),
+It’s Doing**: **At a Glance** (Working Now since Dec 17, 2026, then Needs You and System Health; called Today until CN-212), **Systems** (one page per system),
 **Safety** (Readiness Scorecard, What Needs Doing, What Runs on Its Own), **Relay and AWS** (the save relay and MBA’s AWS
 account: the request with MBA IT, the asks for the next one, every request sent with its Word document), **Storage**
 (one bar per system against the relay's 1 MB limit, since Dec 7, 2026), **Claude API Usage** (automatic Claude run costs
@@ -109,8 +109,9 @@ asserts stop the build if anything else shifted. Rebuilding with the same stamp 
 ## Access
 
 Relay key `connected-systems` in `_internal/projects.json`: repo GitMISMO/connected-systems-data, `readable:
-["data/"]`, `writable: ["data/health-report.json"]` (CN-298, Dec 6, 2026: the page's page-error report, its only save).
-That repository holds nothing but the copy and that report, so the key reaches nothing else. People &
+["data/"]`, `writable: ["data/health-report.json", "data/relay-sent.json"]` (the page-error report, CN-298, Dec 6, 2026,
+and Mark as Sent, Dec 14, 2026: its only two saves). That repository holds nothing but the copy and those two files, so
+the key reaches nothing else. People &
 Access: the Connected Systems row in `assets/tools.json` (View is enough). It is also in Team HQ's `also` (CN-119, Nov 30, 2026):
 People & Access gives people with Team HQ Connected Systems at Team HQ's level, and since CN-027 it never removes or
 lowers it for people given Connected Systems on its own (they keep it).
@@ -132,8 +133,9 @@ lowers it for people given Connected Systems on its own (they keep it).
   Since CN-244 the install is `npm install --prefix /tmp/pw playwright axe-core` (the workflow pins playwright@1.63.0 and
   axe-core@4.14.1). See "Accessibility Scan" below.
 - Version stamp: `BUILD` in the page, shown at the foot of Help.
-- Nothing saves but the page-error report (CN-299, below): the stand-in db refuses every save, and the key may write only
-  `data/health-report.json`.
+- Nothing saves but the page-error report (CN-299, below) and Mark as Sent (`rrMarkSent()`, Jonna only, to
+  `data/relay-sent.json`; mismo-connections' `tools/relay-sent.mjs` then records it): the stand-in db refuses every save,
+  and the key may write only those two files.
 - System Health and incoming-data warnings live in Team HQ's Connected Systems (the record's own data); the copy job's
   failures reach the Failure Watcher like every other GitHub job.
 
@@ -202,10 +204,12 @@ systemsmap.json (asked for in CN-327).
   top, on docs or on current); it then replaces that part of `current`, so Team HQ's drawing and every section see the
   same lists. Otherwise the part in systemsmap.json stays. A part file that answers 404 (not copied yet) is not asked for
   again for 6 hours; any other failure just keeps the fallback. Only the map read can ask the person to sign in again.
-- Reads: the map once, then up to three small part reads, every 15 minutes (CN-117 still holds: nothing more on focus or
+- Reads: the map once, then the small part reads in `PARTS` (notices, failures, todos, storage, usage, and Vanessa and
+  Perry's changes in `data/csteam.json`), every 15 minutes (CN-117 still holds: nothing more on focus or
   showing the tab; a 429 pauses all of them). The tests count map reads and part reads separately.
 - From Dec 20, 2026 Team HQ's saves leave out any part whose own file is live, so these reads must stay.
-- Connected Systems writes none of these files (CN-295 part 2): its only save is the health report (CN-299, above).
+- Connected Systems writes none of these files (CN-295 part 2): its only saves are the health report (CN-299, above) and
+  Mark as Sent (`data/relay-sent.json`).
 - `check.mjs` checks `PARTS`, the seed rule and `readMap()`; `tests/back.cjs` checks a live csfailures.json replaces the
   failures, a seed csnotices.json does not, and each file is read once per open.
 
@@ -440,7 +444,7 @@ notice says Done. Nothing here reads anything new; it all comes from the record'
 
 - **Who Keeps the Systems Updated** (`#v-who`, `#who-sw`): the fifth part, in plain words: what it does each night, that
   MISMO Money is covered by pull request and goes live only when its check passes (CN-211), that it never touches the
-  website or items for Jonna, Perry or MBA IT, and that the Morning Summary says what it finished. `'Safety Worker'` is in
+  website or items for Jonna, Perry or MBA IT, (the Morning Summary was turned off on Dec 8, 2026, so it is no longer mentioned). `'Safety Worker'` is in
   `WHO_BOXES` (if the map ever gets a Safety Worker box, its panel links here) and in the menu search.
 - **Started items** (`swMap()`, `swOf()`, `swWord()`): an item is started when an open notice (status not Done or Not
   Needed; Needs Jonna counts as open) whose From starts with Safety Worker names its id, as the worker writes it in What
