@@ -1,5 +1,6 @@
 # Connected Systems: Changes
 
+- **Dec 27, 2026** — Weekly Map Check (CN-779): Help no longer says Needs You opens a relay or AWS ask; since Dec 13 those are on Relay and AWS only. DEVELOPING.md is corrected the same way.
 - **Dec 27, 2026** — Weekly Map Check (CN-747): Help no longer mentions the Morning Summary (turned off Dec 8) or GitHub issues for Perry, and says the page has one button that saves, Jonna’s Mark as Sent on Relay and AWS. DEVELOPING.md and the map text for Connected Systems are corrected the same way.
 - **Dec 19, 2026** — The map's **As of** date now shows the day it was last confirmed current (checked every 10 minutes), not only the last day something on it changed.
 - **Dec 17, 2026** — **Working Now** moved from Safety to the top of At a Glance, above Needs You, so what is working right now is the first thing you see.

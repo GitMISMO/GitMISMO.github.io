@@ -306,7 +306,8 @@ tab is first opened or the Safety and History search is used); nothing new is sa
   number); Failure Watcher Needs You rows counted once per job (`openFails()`, the CN-193 rule; opens the Needs You issue,
   `link`, in a new tab, with See in Failures beside it); To Rock Solid items whose who is `You`, leaving out those Team HQ
   puts in Coming Up Later (due more than 60 days out); and open items of the record's `requests` doc (the Relay and AWS
-  Requests (Jonna) list, not done and not `later`; open in To Rock Solid, where that list shows). `goFind()` opens the tab
+  Requests (Jonna) list, not done and not `later`; since Dec 13, 2026 these relay asks are no longer on Needs You, they are on Relay
+  and AWS). `goFind()` opens the tab
   and scrolls to the item. The figure boxes filter the list.
 - **System Health** (`healthOf()`): one light per system on the map. Red: an open Needs You failure of that system, or a red
   problem in its health report. Amber: a failure of it in the last 24 hours that isn't fixed yet (CN-202, below), an amber
@@ -327,7 +328,7 @@ tab is first opened or the Safety and History search is used); nothing new is sa
   and the number on each box counts all its connections. **The pick (`SEL`) is shared**: the Focus Map sets it; the Full Map
   reads it from Team HQ's panel (`teamSel()`) and `syncFull()` clicks that box (or closes the panel) when switching back.
   Opening a system page picks it too.
-- **Help** (`openHelp()`, `closeHelp()`): a right-hand panel (full width on a phone) with two tabs, Help and Who Keeps the
+- **Help** (`openHelp()`, `closeHelp()`): its own page since later on Dec 5, 2026 (at first a right-hand panel), with two tabs, Help and Who Keeps the
   Systems Updated (the CN-190 page, unchanged). The menu's Help button and the map boxes' "Who keeps the systems updated →"
   link open it. Escape, × and the scrim close it.
 - **Phone**: the tab bar is Map, At a Glance (Today until CN-212), Systems, Work, Safety and More (Help, Search, Dark Mode and every section). The
