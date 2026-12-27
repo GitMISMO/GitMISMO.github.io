@@ -149,6 +149,10 @@ with sync_playwright() as p:
     fresh((200, {'ok': True}))
     regulators()
     ck(not state['flow'] and 'Request Received' in pg.inner_text('body'), '...once the relay takes it, only through the relay')
+    for code, st in (('NOT_SET_UP', 503), ('NOT_SENT', 502)):
+        fresh((st, {'error': code}))
+        regulators()
+        ck(len(state['flow']) == 1 and 'Request Received' in pg.inner_text('body'), '...and when the relay answers ' + code + ', straight to its flow (CN-756)', state['flow'])
     fresh((403, {'error': 'CHECK_FAILED'}))
     regulators()
     ck(not state['flow'] and 'do the check again' in pg.inner_text('#msg'), '...and the relay’s CHECK_FAILED in plain words, nothing sent', pg.inner_text('#msg') if pg.query_selector('#msg') else '')

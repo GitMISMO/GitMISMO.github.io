@@ -6,6 +6,7 @@ keep their own changelogs.
 
 ## Dec 27, 2026
 
+- **A FRAME for Regulators request still arrives if the relay can't pass it on** (CN-756, approved by Jonna Dec 4). `forms/frame-regulators/` now sends straight to its flow when the relay answers `NOT_SET_UP` or `NOT_SENT`, as it already did for `FORM`. The form name is still not listed on the relay.
 - **README brought up to date** (Map Check, CN-748): the site is published by Publish the Site (the Pages source is switched) and the checks it runs are all listed; the robot check and form passes are on; MyMISMO's relay key is live, with its automatic meeting and session reminders; FRAME for Regulators requests still go straight to their flow. No page change.
 
 ## Dec 15, 2026
