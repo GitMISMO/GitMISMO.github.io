@@ -22,7 +22,7 @@ No AWS. No tickets. No one else has to do anything.
 3. Settings → Pages → Source: *Deploy from a branch*, branch `main`, folder `/`.
 4. Wait a minute. It is live at `resources.mismo.org/<repo-name>/`.
 
-Then tell whoever maintains the home page to add you to the tree — see section C.
+Then tell whoever maintains the home page to add your tool — see section C.
 
 ---
 
@@ -132,26 +132,21 @@ Limits: 50 files per commit, no path may start with `/` or contain `..`.
 
 ## C. Adding yourself to the home page
 
-The home page at `resources.mismo.org` renders from a single `APPS` array at the top
-of its `index.html`. Add one object:
+The home page at `resources.mismo.org` is built from lists near the top of `assets/home.js`:
 
 ```js
-{
-  name: 'Press Releases',
-  base: '/press-release',
-  color: 'var(--violet)',
-  desc: 'Draft, review and publish MISMO press releases.',
-  groups: [
-    { label: 'Published', leaves: [
-        { name:'Release archive', sub:'Everything published to date', href:'/', badge:'REL', tone:'app' } ] },
-    { label: 'Facilitator tools', leaves: [
-        { name:'Drafting console', sub:'Write and review a release', href:'/console.html', badge:'DRF', tag:'gated' } ] }
-  ]
-}
+// TOOLS: the tile. key is the tool's access key in assets/tools.json; sec is one of SECTIONS.
+{ key:'press-release', name:'Press Releases', c:'#2477B8', icon:'note', sec:'Standards & Tools' },
+
+// ENTRIES: what people come to do, as [task, page name, icon, address].
+'press-release': [['Write a release', 'Drafting Console', 'edit', '/press-release/console.html']],
+
+// TOOL_PATH: the tool's main page.
+'press-release': '/press-release/',
 ```
 
-Set `state: 'planned'` on a leaf to show it dimmed and unclickable before it
-exists, so the tree can show direction without shipping dead links.
+Add the words people might search with to `CONTEXT`. A person sees the tile only if they have access to
+the tool.
 
 ---
 

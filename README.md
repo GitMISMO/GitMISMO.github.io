@@ -1,8 +1,9 @@
 # resources.mismo.org
 
 The organization site for MISMO's internal tools. This repository is the **home page**
-for `resources.mismo.org`; every other tool is its own repository in the GitMISMO
-organization and appears at `resources.mismo.org/<repository-name>/`.
+for `resources.mismo.org`. Most tools are their own repository in the GitMISMO
+organization and appear at `resources.mismo.org/<repository-name>/`; a few have a folder
+here instead (among them the Membership Desk, Accounting Desk, Connected Systems and the MMS).
 
 That inheritance is the whole reason this repo is named `GitMISMO.github.io`. GitHub
 treats a repository named `<org>.github.io` as the organization's own site, and a custom
@@ -49,19 +50,14 @@ name at 16px, weight 500, #94c8e9. The right-hand group (Help, dark mode, sign-i
 
 ## Editing the home page
 
-Everything renders from the `APPS` array in `index.html`. Adding a tool is one object —
-name, folder, colour, description, its main pages (`entries`, always shown) and any other
-pages (`groups`, shown when the tool is expanded from its heading). The sidebar and the
-page counts follow from it, and the list sorts itself alphabetically, so a new entry lands
-in the right place wherever it is added.
+The tools, sections and tasks on the home page are lists near the top of `assets/home.js`, not in
+`index.html`. To add a tool: one line in `TOOLS` (its access key, name, colour, icon and section), its
+tasks in `ENTRIES`, its address in `TOOL_PATH`, and the words people search with in `CONTEXT`. Tools
+sort A to Z within their section, and each person sees only the tools they have access to.
 
-Two conventions the page relies on:
-
-- `base` must match the tool's **repository name exactly**, because on GitHub Pages the
-  path is the repository name.
-- Browser storage keys are namespaced `tools:<app>:<name>`. Every tool on this domain
-  shares one origin, so unprefixed keys collide and `localStorage.clear()` would wipe
-  other tools' unsaved work. See `ADDING-A-TOOL.md`.
+Browser storage keys are namespaced `tools:<app>:<name>`. Every tool on this domain shares one
+origin, so unprefixed keys collide and `localStorage.clear()` would wipe other tools' unsaved work.
+See `_internal/ADDING-A-TOOL.md`.
 
 ## Who can change what
 
@@ -174,7 +170,7 @@ as if on another day with `MISMO_TEST_DATE=2026-12-31 python3 _internal/check-ce
 
 First ask Perry which **section** it belongs in. Then add it to:
 
-1. **The home page** (`index.html`), in that section.
+1. **The home page** (`assets/home.js`), in that section.
 2. **The admin console**: `assets/tools.json` (its section is `group`) and `_internal/projects.json`.
 3. **Access**: who gets it, set in People & Access (ask Perry).
 4. **Its pages on the home page**: suggest which pages or tasks to show, and let Perry choose.
