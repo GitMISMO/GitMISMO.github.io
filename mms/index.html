@@ -2326,7 +2326,7 @@ p,.sub,.lede{text-wrap:pretty}
 
 
 <script>
-window.__mmsBuild={at:'2026-12-27T10:24:19Z',fp:'80aa1453'};
+window.__mmsBuild={at:'2026-12-29T16:23:58Z',fp:'e5d93eda'};
 /* ================= System Health, part 1 (Nov 7, 2026) =================
    From the very first line: note every error the page hits, and how each outside service last answered
    (the email flow, the Files flow, the Initiative Hub, the website feed, the IM and AWG portals, AI review,
@@ -2928,7 +2928,7 @@ function renderAll(){
 function counts(){
   const set=(id,n,warn)=>{ const b=$(id); if(!b) return; b.hidden=!n; b.textContent=n; b.classList.toggle('warn',!!warn); };
   set('#nav-mine',liveTickets().filter(t=>waitingOn(t)).length,true);
-  set('#nav-reviews',liveTickets().filter(t=>t.state==='active'&&['aireview','im','awg','designation'].includes(t.stage)).length);
+  set('#nav-reviews',liveTickets().filter(t=>t.state==='active'&&['aireview','im','awg','designation'].includes(t.stage)&&!(typeof rdWithFac==='function'&&rdWithFac(t))).length);
   set('#nav-gov',liveTickets().filter(t=>t.state==='active'&&govWaiting(t)).length);
   set('#nav-media',Object.values(S.media).filter(m=>m.status!=='Done'&&m.status!=='Canceled').length);
   set('#nav-arch',Object.values(S.arch||{}).filter(a=>(a.status==='Requested'&&isRole('pm'))||(['Approved','In Progress'].includes(a.status)&&isRole('architect'))).length,true);
@@ -4333,11 +4333,13 @@ function qWhere(all,groups,pos){ const g=groups.filter(x=>x[0].length); if(!g.le
   if(all.length===1) return pos+' other work request is '+esc(g[0][1])+'.';
   const parts=g.map(x=>x[0].length+' '+esc(x[1])); return pos+' other '+all.length+' work requests: '+(parts.length>1?parts.slice(0,-1).join(', ')+' and '+parts[parts.length-1]:parts[0])+'.'; }
 /* ---------------- Review Desk ---------------- */
+function rdWithFac(t){ return !!(t&&['aireview','im','awg'].includes(t.stage)&&t.sub==='updates'); }
 VIEWS.reviews=function(){
   const act=liveTickets().filter(t=>t.state==='active'), tab=S.revTab||'desk';
   const seg='<div class="seg" id="revtab"><button type="button" data-rt="desk" aria-pressed="'+(tab==='desk')+'">The Desk</button><button type="button" data-rt="trends" aria-pressed="'+(tab==='trends')+'">Designation Trends</button></div>';
   const subs=list=>{ const c={}; list.forEach(t=>{ const x=subChip(t).replace(/<[^>]+>/g,''); if(x) c[x]=(c[x]||0)+1; }); const e=Object.entries(c); return e.length?'<div class="lsub">'+e.map(([k,v])=>'<span>'+v+' '+esc(k.toLowerCase())+'</span>').join('')+'</div>':''; };
-  const lane=(key,title,sub,c)=>{ const L=act.filter(t=>t.stage===key).sort((a,b)=>urgency(a)-urgency(b)); return {key,title,n:L.length,c,sub:esc(sub),head:subs(L),items:L.map((t,i)=>card2(t,{next:true,act:true,i})),empty:'Nothing in this review'}; };
+  /* Dec 29, 2026 (Erin): sent back for updates is the facilitator's move, not a review's: it leaves the desk until it's resubmitted */
+  const lane=(key,title,sub,c)=>{ const L=act.filter(t=>t.stage===key&&!rdWithFac(t)).sort((a,b)=>urgency(a)-urgency(b)); return {key,title,n:L.length,c,sub:esc(sub),head:subs(L),items:L.map((t,i)=>card2(t,{next:true,act:true,i})),empty:'Nothing in this review'}; };
   const sd=k=>stageDef(k).color;
   return '<div class="pagehead slim"><div><h1>Review Desk</h1><div class="sub">Editor Review, IM, AWG and License Designation side by side. The oldest and most overdue float to the top.</div></div><div class="acts">'+seg+'</div></div>'+
     (tab==='trends'?trendsCard():lanesHtml('rev',[lane('aireview','Editor Review','Erin: editing and readiness',sd('aireview')),lane('im','IM Review','Information Management',sd('im')),lane('awg','AWG Review','Architecture Workgroup',sd('awg')),lane('designation','License Designation','Jonna approves the recommendation',sd('designation')),typeof rmLane==='function'?rmLane():null],'var(--lt-rev)'));
