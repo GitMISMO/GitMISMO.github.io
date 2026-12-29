@@ -4,6 +4,10 @@ What changed in this repository's own pages (the home page, `assets/`, `forms/`,
 tools with their own folder here (Membership Desk, Accounting Desk, Connected Systems, MMS, IM Review, AWG Review)
 keep their own changelogs.
 
+## Dec 29, 2026
+
+- **FRAME for Regulators requests now go through the save relay** (CN-756, Jonna said yes Dec 29). marketing-hq's `signupForms` lists `frame-regulator-request`, and also `mismo-matters-subscribe`, the name the Subscribe page sends (Subscribe still posts straight to its flow). The page still sends straight to its flow if the relay can't take a request.
+
 ## Dec 27, 2026
 
 - **Guides brought up to date** (Map Check, CN-780): README and `_internal/ADDING-A-TOOL.md` now say the home page's tools and tasks are listed in `assets/home.js` (not an `APPS` list in `index.html`), and README no longer says every tool has its own repository. No page change.

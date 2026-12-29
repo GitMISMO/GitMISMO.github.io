@@ -11,7 +11,7 @@
 <html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com 'sha256-3h/tJPCkMTKhu511h0i+wG0t1ImJ+fo9tdQySpY0rBs=' 'sha256-5oNAwBWKT0CtVSqNyOpmIcbS92HQ+pCNx0UmSHIPHVU=' 'sha256-XS6/nXKj/DI9xmENHKCeECbmPDkgyLBzTTmdzbuYV4Y=' 'unsafe-hashes' 'sha256-1jCCuaBRb5xSjVMEcphvN576evg5T/DuEkv0jTLxoRM=' 'sha256-jIeyNs+DiycVoRWZp0N01rDWANkLVCZk3Arb+g+y+WA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://higherlogicdownload.s3.amazonaws.com; connect-src 'self' https://default867e5d11bde4499fb45e61572f9f33.7c.environment.api.powerplatform.com https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com 'sha256-3h/tJPCkMTKhu511h0i+wG0t1ImJ+fo9tdQySpY0rBs=' 'sha256-XS6/nXKj/DI9xmENHKCeECbmPDkgyLBzTTmdzbuYV4Y=' 'sha256-hugAYcejWfu7uSwpIvW2E/PuD07WVbEMBWlDtgeX0oI=' 'unsafe-hashes' 'sha256-1jCCuaBRb5xSjVMEcphvN576evg5T/DuEkv0jTLxoRM=' 'sha256-jIeyNs+DiycVoRWZp0N01rDWANkLVCZk3Arb+g+y+WA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://higherlogicdownload.s3.amazonaws.com; connect-src 'self' https://default867e5d11bde4499fb45e61572f9f33.7c.environment.api.powerplatform.com https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="description" content="Request the MISMO FRAME artifacts for your agency.">
@@ -476,9 +476,9 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
   var FLOW_ENDPOINT = "https://default867e5d11bde4499fb45e61572f9f33.7c.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/22/workflows/079f28100f45415abc3b901e4de228b8/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=lTOTIX-ERFzdl0GX0LvXYSQRaRmu9cb9dRW-8l3sQjY";
   /* Since CN-173 (Jonna, Dec 4, 2026) requests go through the save relay's MISMO Media sign-ups door, like Subscribe,
      with the "I'm not a robot" token in an X-Turnstile-Token header; the relay checks it and passes the request on
-     unchanged to the same flow. Until the relay lists frame-regulator-request in marketing-hq's signupForms (CN-175) it
-     answers FORM, and the request goes straight to the flow above as before, so nothing breaks in between. The same when
-     the relay isn't connected to the flow (NOT_SET_UP) or the flow didn't take its post (NOT_SENT) (CN-756). */
+     unchanged to the same flow. marketing-hq's signupForms lists frame-regulator-request (CN-756). If the relay answers
+     FORM, isn't connected to the flow (NOT_SET_UP) or the flow didn't take its post (NOT_SENT), the request goes straight
+     to the flow above, so none is lost. */
   var SIGNUPS = "https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws/marketing-hq/signups/submit";
   var $ = function (id) { return document.getElementById(id); };
   /* Cloudflare Turnstile, the "I'm not a robot" check (CN-160, CN-173), just above the button. A token works once and
@@ -506,7 +506,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
     return fetch(SIGNUPS, { method: "POST", headers: headers(), body: JSON.stringify(body) }).then(function (r) {
       if (r.ok) return r;
       return r.json().catch(function () { return {}; }).then(function (j) {
-        /* not listed on the relay yet (CN-175), or the relay can't pass it on (CN-756): straight to the flow, as before */
+        /* the relay doesn't take the form or can't pass it on (CN-756): straight to the flow */
         if (j && (j.error === "FORM" || j.error === "NOT_SET_UP" || j.error === "NOT_SENT"))
           return fetch(FLOW_ENDPOINT, { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify(body) });
         var e = new Error("status " + r.status); e.check = CHECKS[j && j.error]; throw e;

@@ -250,10 +250,10 @@ sends as `relayPass`; the flow's first step asks the relay whether it is good.
   booking saves.
 - **FRAME for Regulators** (`forms/frame-regulators/`) is different: like Subscribe, it shows the widget above its
   button and sends to the relay's `/marketing-hq/signups/submit` with the token; when the relay answers `FORM`,
-  `NOT_SET_UP` or `NOT_SENT` it sends straight to its flow (CN-756). It still does: marketing-hq's `signupForms` lists
-  `frame-regulators`, but the page's form name is `frame-regulator-request` (as of Dec 27, 2026). Before listing it,
-  confirm that the flow files a request the relay passes on (the relay sends `application/json`; the page sends
-  `text/plain`): a flow that answers OK but doesn't file it would lose the request with no fallback.
+  `NOT_SET_UP` or `NOT_SENT` it sends straight to its flow (CN-756). marketing-hq's `signupForms` lists its form name,
+  `frame-regulator-request` (since Dec 29, 2026), so the relay takes it; keep the backup route straight to the flow.
+  `mismo-matters-subscribe`, the name `forms/subscribe/` sends, is listed too (Subscribe itself still posts straight to
+  its flow).
 - Their page safety lists (`PASS_FORM` in `_internal/page-safety.py`) allow the relay and `challenges.cloudflare.com`.
 - **Check:** `python3 _internal/check-form-passes.py` (stands in for the relay, the flows and Cloudflare; runs in Publish
   the Site).

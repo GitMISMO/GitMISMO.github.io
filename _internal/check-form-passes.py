@@ -145,7 +145,7 @@ with sync_playwright() as p:
     regulators()
     rel = [x for x in state['relay'] if x['url'].endswith('/marketing-hq/signups/submit')]
     ck(len(rel) == 1 and rel[0]['token'].startswith('tok-') and rel[0]['body'].get('form') == 'frame-regulator-request', 'FRAME for Regulators: goes to /marketing-hq/signups/submit with the token', state['relay'])
-    ck(len(state['flow']) == 1 and 'Request Received' in pg.inner_text('body'), '...and while the relay answers FORM (until CN-175), straight to its flow as before', state['flow'])
+    ck(len(state['flow']) == 1 and 'Request Received' in pg.inner_text('body'), '...and if the relay answers FORM, straight to its flow', state['flow'])
     fresh((200, {'ok': True}))
     regulators()
     ck(not state['flow'] and 'Request Received' in pg.inner_text('body'), '...once the relay takes it, only through the relay')
