@@ -22,6 +22,8 @@ async function get(url) {
   }
   throw new Error('Could not read ' + url);
 }
+/* Dec 29, 2026: MBA's listing spells MISMO as "MIMSO" in one title (Get to Know MIMSO, Nov 2, 2027); correct it in title, fullTitle and summary. */
+const fixName = (s) => String(s || '').replace(/\bMIMSO\b/g, 'MISMO');
 const decode = (s) => s.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&')
   .replace(/&#39;|&rsquo;|&#8217;/g, '’').replace(/&quot;/g, '"').replace(/&ndash;|&#8211;/g, '–')
   .replace(/&mdash;|&#8212;/g, '—').replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n)).replace(/\s+/g, ' ').trim();
@@ -69,7 +71,7 @@ async function main() {
     const html = await get(e.url);
     if (!html) continue;
     const h1 = (html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || [])[1];
-    const title = h1 ? decode(h1) : e.title;
+    const title = fixName(h1 ? decode(h1) : e.title);
     const text = decode(html);
     if (!/\bMISMO\b/i.test(e.title)) {
       // MBA's menus mention MISMO on every page, so only the event's own description counts.
@@ -80,7 +82,7 @@ async function main() {
     const t = text.match(re);
     // Short description for the webinar's own pop-up on the Education page (#webinar-<id>)
     const sm = text.match(/Non-Member Price\s*\$[\d.,]+\s*(.+?)\s*(?:Date and Time:|Objectives:|Speaker\(s\):|Similar Events)/i);
-    let summary = sm ? sm[1].trim() : '';
+    let summary = fixName(sm ? sm[1].trim() : '');
     if (summary.length > 700) { const cut = summary.slice(0, 700); const dot = cut.lastIndexOf('. '); summary = (dot > 200 ? cut.slice(0, dot + 1) : cut.replace(/\s+\S*$/, '') + '…'); }
     const [y, mo, d] = e.ymd.split('-').map(Number);
     const start = t ? t[4].replace(/\s+/g, ' ').toUpperCase() : '';
