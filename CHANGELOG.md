@@ -4,6 +4,10 @@ What changed in this repository's own pages (the home page, `assets/`, `forms/`,
 tools with their own folder here (Membership Desk, Accounting Desk, Connected Systems, MMS, IM Review, AWG Review)
 keep their own changelogs.
 
+## Jan 1, 2027
+
+- The New Year's celebration plays once per person: the first tool opened in January, then nothing more (no party hat the rest of the day, no fireworks again on hover or tap). It is remembered in browser storage and in a site cookie, so a full browser storage no longer makes every tool play it again (it played in Connected Systems and then Member 360).
+
 ## Dec 29, 2026
 
 - **FRAME for Regulators requests now go through the save relay** (CN-756, Jonna said yes Dec 29). marketing-hq's `signupForms` lists `frame-regulator-request`, and also `mismo-matters-subscribe`, the name the Subscribe page sends (Subscribe still posts straight to its flow). The page still sends straight to its flow if the relay can't take a request.

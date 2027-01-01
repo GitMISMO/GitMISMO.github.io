@@ -113,7 +113,7 @@
   var stored = ''; try { stored = localStorage.getItem('mismo.holiday') || ''; } catch (e) {}
   var preview = ask === 'preview' || ask === 'sleigh' || (!ask && stored === 'preview');
   var occ = preview ? 'christmas' : (ask && ask !== 'christmas' ? ask : (ask === 'christmas' ? 'christmas' : occasionOn(etToday())));
-  window.MismoHoliday = { on: !!occ, occasion: occ || '', preview: !!ask || preview, version: '2026-12-05b', calendar: { occasionOn: occasionOn, U: U } };
+  window.MismoHoliday = { on: !!occ, occasion: occ || '', preview: !!ask || preview, version: '2027-01-01', calendar: { occasionOn: occasionOn, U: U } };
   if (snowOnly) window.MismoHoliday.snowOnly = true;
   if (!occ) return;
   if (snowOnly && occ !== 'christmas') { window.MismoHoliday.on = false; return; }

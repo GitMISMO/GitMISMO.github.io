@@ -769,12 +769,20 @@
   function etDay() { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date()); } catch (e) { return new Date().toISOString().slice(0, 10); } }
   var today = etDay(), FIRST = true, active = true;
   if (OCC === 'newyear' && !PREVIEW) {
-    /* New Year's: once per person per year, the first time any tool opens in January; the hat stays that day */
-    var yr = today.slice(0, 4), seen = null, day = null;
-    try { seen = localStorage.getItem('mismo.newyear'); day = localStorage.getItem('mismo.newyear.day'); } catch (e) {}
-    if (seen !== yr) { FIRST = true; try { localStorage.setItem('mismo.newyear', yr); localStorage.setItem('mismo.newyear.day', today); } catch (e) {} }
-    else if (day === today) FIRST = false;
-    else active = false;
+    /* New Year's: once per person per year, the first time any tool opens in January, and then nothing more: no party
+       hat for the rest of the day and no fireworks again on hover or tap (Jonna, Jan 1, 2027: "2027 celebration should
+       only trigger once per person not each app they open"; it played in Connected Systems and then in Member 360).
+       Kept in browser storage AND a cookie for the whole site, so a full or unavailable storage can't make every tool
+       think it is the first time. */
+    var yr = today.slice(0, 4), seen = null;
+    try { seen = localStorage.getItem('mismo.newyear'); } catch (e) {}
+    if (seen !== yr) { try { var m = document.cookie.match(/(?:^|;\s*)mismo_newyear=(\d{4})/); if (m) seen = m[1]; } catch (e) {} }
+    if (seen === yr) active = false;
+    else {
+      FIRST = true;
+      try { localStorage.setItem('mismo.newyear', yr); } catch (e) {}
+      try { document.cookie = 'mismo_newyear=' + yr + '; path=/; max-age=' + 400 * 86400 + '; SameSite=Lax; Secure'; } catch (e) {}
+    }
   } else if (!PREVIEW) {
     var K = 'mismo.occ:' + OCC + ':' + today + ':' + tool;
     try { FIRST = !sessionStorage.getItem(K); sessionStorage.setItem(K, '1'); } catch (e) {}
